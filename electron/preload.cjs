@@ -86,6 +86,7 @@ contextBridge.exposeInMainWorld('exilado', {
     fetch: (ids, queryId) => ipcRenderer.invoke('price:fetch', ids, queryId),
     exchange: (league, query) => ipcRenderer.invoke('price:exchange', league, query),
     ninja: (league, type) => ipcRenderer.invoke('price:ninja', league, type),
+    logUnmatched: (list) => ipcRenderer.send('price:log-unmatched', list),
   },
   widgets: {
     sendState: (s) => ipcRenderer.send('widgets:state', s),

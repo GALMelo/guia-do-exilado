@@ -751,10 +751,68 @@
   .line {
     font-size: var(--fs-sm);
   }
-  .copy {
+  .actions {
     grid-column: 2;
     grid-row: 1 / span 3;
     align-self: center;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+.trade-btn {
+  border-color: rgba(110, 170, 230, 0.45);
+  background: linear-gradient(180deg, #24324a, #1a2436);
+  &:hover:not(:disabled) {
+    border-color: #6eaae6;
+  }
+}
+
+/* Busca rápida: filtros do trade */
+.trade-box {
+  .ico.trade {
+    color: var(--copper-2);
+  }
+  .t-grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 18px;
+    align-items: center;
+  }
+  .t-ctrl {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pmin input {
+    width: 72px;
+  }
+}
+.tseg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  > button {
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #1a1510;
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--fs-sm);
+    cursor: pointer;
+    &:hover {
+      border-color: var(--copper-dim);
+    }
+    &.on {
+      border-color: var(--copper);
+      background: rgba(194, 122, 67, 0.2);
+      color: #f4ebde;
+    }
+  }
+  .radio {
+    margin-left: 6px;
   }
 }
 .copy {

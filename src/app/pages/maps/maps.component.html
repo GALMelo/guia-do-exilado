@@ -230,6 +230,59 @@
       </div>
       </div>
 
+      <!-- Filtros do trade (só para o botão Buscar no Trade) -->
+      @let t = tOpt();
+      <div class="crit-box trade-box">
+        <div class="head">
+          <app-icon name="coins" [size]="22" class="ico trade" />
+          <span class="h-txt"><b>{{ 'mp.t.title' | t }}</b><small>{{ 'mp.t.d' | t }}</small></span>
+        </div>
+        <div class="t-grid">
+          <span class="lbl">{{ 'mp.t.league' | t }}</span>
+          <div class="t-ctrl">
+            <app-select [options]="leagueOptions()" [value]="trade.league()" (valueChange)="trade.setLeague($any($event))" />
+          </div>
+
+          <span class="lbl">{{ 'mp.t.tier' | t }}</span>
+          <div class="t-ctrl pmin">
+            <input type="number" min="1" max="16" [value]="t.tierMin" (change)="tradeNum('tierMin', $event, 1)" />
+            <span>–</span>
+            <input type="number" min="1" max="16" [value]="t.tierMax" (change)="tradeNum('tierMax', $event, 16)" />
+          </div>
+
+          <span class="lbl">{{ 'mp.t.rarity' | t }}</span>
+          <div class="t-ctrl tseg">
+            @for (r of rarities; track r) {
+              <button [class.on]="t.rarity === r" (click)="patchTrade({ rarity: r })">{{ r === 'any' ? ('mp.t.any' | t) : data.term('rarity.' + r) }}</button>
+            }
+          </div>
+
+          <span class="lbl">{{ 'mp.t.state' | t }}</span>
+          <div class="t-ctrl tseg">
+            <button [class.on]="t.corrupted === 'any'" (click)="patchTrade({ corrupted: 'any' })">{{ 'mp.t.both' | t }}</button>
+            <button [class.on]="t.corrupted === 'yes'" (click)="patchTrade({ corrupted: 'yes' })">{{ data.term('corrupted') }}</button>
+            <button [class.on]="t.corrupted === 'no'" (click)="patchTrade({ corrupted: 'no' })">{{ 'mp.t.not' | t: { x: data.term('corrupted') } }}</button>
+            <label class="radio"><button type="button" class="check" [class.on]="t.delirious" (click)="patchTrade({ delirious: !t.delirious })" role="switch" [attr.aria-checked]="t.delirious">
+              @if (t.delirious) {
+                <app-icon name="check" [size]="14" [stroke]="2.8" />
+              }
+            </button> {{ 'mp.t.delirious' | t }}</label>
+          </div>
+
+          <span class="lbl">{{ 'mp.t.price' | t }}</span>
+          <div class="t-ctrl pmin">
+            <input type="number" min="0" [value]="t.priceMin || ''" placeholder="—" (change)="tradeNum('priceMin', $event, 0)" />
+            <span>–</span>
+            <input type="number" min="0" [value]="t.priceMax || ''" placeholder="—" (change)="tradeNum('priceMax', $event, 0)" />
+            <span class="tseg">
+              @for (c of currencies; track c.id) {
+                <button [class.on]="t.priceCurrency === c.id" (click)="patchTrade({ priceCurrency: c.id })">{{ data.gameName(c.en) }}</button>
+              }
+            </span>
+          </div>
+        </div>
+      </div>
+
       <!-- Resultado -->
       @let s = search();
       <div class="result">
@@ -256,11 +309,19 @@
           <p class="muted">{{ 'map.regex.hint' | t }}</p>
         }
 
-        <button class="copy" (click)="copySearch()" [disabled]="!s.text">
-          <app-icon name="copy" [size]="18" /> {{ 'mp.q.copy' | t }}
-        </button>
+        <div class="actions">
+          <button class="copy" (click)="copySearch()" [disabled]="!s.text">
+            <app-icon name="copy" [size]="18" /> {{ 'mp.q.copy' | t }}
+          </button>
+          <button class="copy trade-btn" (click)="openTrade()" [disabled]="tradeBusy()" [title]="'mp.t.open.d' | t">
+            <app-icon name="globe" [size]="18" /> {{ 'mp.t.open' | t }}
+          </button>
+        </div>
         @if (s.text && (s.noToken.length || s.cut.length) && !regexOpen()) {
           <p class="muted warn">{{ 'map.regex.skipped' | t: { list: modLabels([...s.noToken, ...s.cut]).join(', ') } }}</p>
+        }
+        @if (tradeSkipped().length) {
+          <p class="muted warn">{{ 'mp.t.skipped' | t: { list: modLabels(tradeSkipped()).join(', ') } }}</p>
         }
       </div>
     </section>

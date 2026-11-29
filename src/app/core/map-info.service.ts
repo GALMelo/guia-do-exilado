@@ -222,10 +222,11 @@ export class MapInfoService {
   }
 
   /**
-   * Busca por dois critérios independentes: excluir perigosos (a partir de N caveiras) e/ou
-   * encontrar interessantes (a partir de N estrelas; "all" = todos os desejados, senão pelo menos um).
+   * Mods que cada critério da Busca rápida pega (ids do Guia, mais importantes primeiro): perigosos a partir de
+   * N caveiras e desejados a partir de N estrelas (inclui as propriedades, ex.: "p-rarity"). Usado pela busca
+   * do jogo (regex) e pelo "Buscar no Trade".
    */
-  searchBy(o: { avoid: boolean; avoidSkulls: number; find: boolean; minStars: number; all: boolean }): MapSearch {
+  searchModsBy(o: { avoidSkulls: number; minStars: number }): { avoid: string[]; want: string[] } {
     const mods = this.data.mapMods().filter((m) => m.id !== '000' && !m.legacy);
     const avoidMin = rankOfSkulls(Math.max(1, o.avoidSkulls));
     const avoid = mods
@@ -236,6 +237,15 @@ export class MapInfoService {
       .filter((m) => this.interest(m.id) >= Math.max(1, o.minStars))
       .sort((a, b) => this.interest(b.id) - this.interest(a.id))
       .map((m) => m.id);
+    return { avoid, want };
+  }
+
+  /**
+   * Busca por dois critérios independentes: excluir perigosos (a partir de N caveiras) e/ou
+   * encontrar interessantes (a partir de N estrelas; "all" = todos os desejados, senão pelo menos um).
+   */
+  searchBy(o: { avoid: boolean; avoidSkulls: number; find: boolean; minStars: number; all: boolean }): MapSearch {
+    const { avoid, want } = this.searchModsBy(o);
     return buildMapSearch(
       { avoid, want, findMode: o.all ? 'all' : 'any', mins: {}, useAvoid: o.avoid, useFind: o.find },
       this.searchTokens(),

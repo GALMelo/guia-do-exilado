@@ -1708,6 +1708,11 @@ function registerIpc() {
   ipcMain.handle('price:fetch', priceCall((ids, queryId) => trade.fetchListings(ids, String(queryId))));
   ipcMain.handle('price:exchange', priceCall((league, query) => trade.exchange(String(league), query)));
   ipcMain.handle('price:ninja', priceCall((league, type) => trade.ninja(String(league), String(type))));
+  // "Buscar no Trade" (Mapas): mods de waystone que não acharam ID no site (só id e texto do padrão, curtos).
+  ipcMain.on('price:log-unmatched', (_e, list) => {
+    if (!Array.isArray(list) || !list.length) return;
+    dlog('trade waystone: mods sem ID', list.slice(0, 60).map((m) => `${String(m?.id).slice(0, 8)}: ${String(m?.text).slice(0, 120)}`));
+  });
   ipcMain.handle('channel:get', () => channel?.status ?? null);
   ipcMain.handle('channel:refresh', () => channel?.check());
   ipcMain.handle('update:get', () => updater?.status ?? null);

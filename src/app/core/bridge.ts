@@ -55,6 +55,8 @@ export interface ExiladoPriceApi {
   fetch(ids: string[], queryId: string): Promise<PriceReply<unknown[]>>;
   exchange(league: string, query: unknown): Promise<PriceReply<{ id: string; total: number; result: unknown[] }>>;
   ninja(league: string, type: string): Promise<PriceReply<{ rates: Record<string, number>; primary: string; lines: Record<string, { name: string; value: number; change: number | null; volume: number | null; detailsId: string; image: string; spark: number[] }> } | null>>;
+  /** Registra no log de diagnóstico os mods de waystone sem ID no site de trade. */
+  logUnmatched(list: { id: string; text: string }[]): void;
 }
 
 export interface ExiladoBridge {
@@ -201,6 +203,7 @@ function browserFallback(): ExiladoBridge {
       fetch: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       exchange: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       ninja: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      logUnmatched: (list) => console.warn('trade waystone: mods sem ID', list),
     },
     widgets: {
       sendState: () => {},

@@ -17,7 +17,8 @@ const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'poe.ninja']);
 const MAX_WAIT_MS = 1500;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const NINJA_TTL_MS = 30 * 60 * 1000;
-const DATA_TTL_MS = 12 * 60 * 60 * 1000;
+/** Stats, itens e estáticos do site: atualizados no máximo 1x por dia. */
+const DATA_TTL_MS = 24 * 60 * 60 * 1000;
 /** Tipos do poe.ninja que têm preços de câmbio (o id do grupo "static" do trade é o mesmo nome). */
 const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach']);
 
@@ -101,7 +102,8 @@ class TradeClient {
 
   userAgent() {
     const base = (app.userAgentFallback || '').replace(/\s+Electron\/\S+/i, '').replace(/\s+guia-do-exilado\/\S+/i, '');
-    return `${base} GuiaDoExilado/${app.getVersion()}`.trim();
+    // Identifica o app e o contato público do projeto (pedido da GGG para ferramentas de terceiros).
+    return `${base} GuiaDoExilado/${app.getVersion()} (+https://github.com/zahduk/guia-do-exilado)`.trim();
   }
 
   cached(key, ttl) {
@@ -165,7 +167,18 @@ class TradeClient {
     const hit = this.cached('leagues', 30 * 60 * 1000);
     if (hit) return hit;
     // Os dois pedidos saem juntos (o poe.ninja diz qual é a liga corrente).
-    const [j, st] = await Promise.all([this.http(`${GGG}/api/trade2/data/leagues`), this.http(`${NINJA}/poe2/api/data/index-state`).catch(() => null)]);
+    let j;
+    let st;
+    try {
+      [j, st] = await Promise.all([this.http(`${GGG}/api/trade2/data/leagues`), this.http(`${NINJA}/poe2/api/data/index-state`).catch(() => null)]);
+      this.writeDisk('trade-leagues.json', j);
+    } catch (err) {
+      // Sem o site: a última lista guardada em disco (sem prazo), para a busca continuar funcionando.
+      j = this.readDisk('trade-leagues.json', 0, true);
+      if (!j) throw err;
+      st = null;
+      this.log('preço: ligas indisponíveis, usando cache antigo');
+    }
     const list = (j.result || []).map((l) => ({ id: l.id, text: l.text || l.id }));
     let suggested = '';
     try {
@@ -174,7 +187,8 @@ class TradeClient {
     } catch {
       /* sem o poe.ninja, usa o primeiro item que não é Standard nem Hardcore */
     }
-    if (!suggested) suggested = list.find((l) => !/^(HC |Hardcore|Standard|SSF)/i.test(l.id))?.id || list[0]?.id || 'Standard';
+    // Sem o poe.ninja: a primeira liga de desafio (mesma regra de `defaultLeague` em core/waystone-trade.ts).
+    if (!suggested) suggested = list.find((l) => !/standard|hardcore|ruthless|ssf|\bhc\b/i.test(l.id))?.id || list[0]?.id || 'Standard';
     return this.remember('leagues', { list, suggested });
   }
 
@@ -185,26 +199,45 @@ class TradeClient {
     if (id) await this.ninja(id, 'Currency').catch(() => null);
   }
 
-  /** Dados do site (stats, items, static) em inglês: guardados em disco por 12 h. */
-  async data() {
-    const mem = this.cached('data', DATA_TTL_MS);
-    if (mem) return mem;
-    const file = path.join(this.dataDir, 'trade-data-en.json');
+  /** Arquivo em disco: fresco (dentro do prazo) ou, com `stale`, o que houver (fallback quando o site falha). */
+  readDisk(name, ttl, stale = false) {
+    const file = path.join(this.dataDir, name);
     try {
       const st = fs.statSync(file);
-      if (Date.now() - st.mtimeMs < DATA_TTL_MS) return this.remember('data', JSON.parse(fs.readFileSync(file, 'utf8')));
+      if (stale || Date.now() - st.mtimeMs < ttl) return JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch {
       /* sem cache em disco */
     }
-    const [stats, items, stat] = await Promise.all([this.http(`${GGG}/api/trade2/data/stats`), this.http(`${GGG}/api/trade2/data/items`), this.http(`${GGG}/api/trade2/data/static`)]);
-    const data = { stats: stats.result, items: items.result, static: stat.result, at: Date.now() };
+    return undefined;
+  }
+
+  writeDisk(name, value) {
     try {
       fs.mkdirSync(this.dataDir, { recursive: true });
-      fs.writeFileSync(file, JSON.stringify(data));
+      fs.writeFileSync(path.join(this.dataDir, name), JSON.stringify(value));
     } catch {
       /* só não guarda em disco */
     }
-    return this.remember('data', data);
+  }
+
+  /** Dados do site (stats, items, static) em inglês: baixados no máximo 1x por dia; se o site falhar, usa o cache antigo. */
+  async data() {
+    const mem = this.cached('data', DATA_TTL_MS);
+    if (mem) return mem;
+    const name = 'trade-data-en.json';
+    const fresh = this.readDisk(name, DATA_TTL_MS);
+    if (fresh) return this.remember('data', fresh);
+    try {
+      const [stats, items, stat] = await Promise.all([this.http(`${GGG}/api/trade2/data/stats`), this.http(`${GGG}/api/trade2/data/items`), this.http(`${GGG}/api/trade2/data/static`)]);
+      const data = { stats: stats.result, items: items.result, static: stat.result, at: Date.now() };
+      this.writeDisk(name, data);
+      return this.remember('data', data);
+    } catch (err) {
+      const old = this.readDisk(name, DATA_TTL_MS, true);
+      if (!old) throw err;
+      this.log('preço: dados do site indisponíveis, usando cache antigo', { at: old.at });
+      return this.remember('data', old);
+    }
   }
 
   async search(league, query) {

@@ -34,6 +34,11 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 
 A checagem de preço tem duas janelas: `#/price` (filtros e lista) e `#/price-tip` (prévia do item do anúncio sob o mouse). A prévia é uma janela transparente que ignora o mouse (`setIgnoreMouseEvents`), posicionada por `placePriceTip()` ao lado da janela de preço; o renderer envia `price:tip` (item simplificado por `core/price/price-tip.ts` + topo da linha) e `price:tip-size`.
 
+**Buscar no Trade (waystones):** `core/waystone-trade.ts` monta a consulta e a URL do site de trade (módulo puro, testado com
+`npm test`); `core/waystone-trade.service.ts` junta os critérios de Mapas, os filtros do cartão Filtros do Trade, a liga
+(`config.price.league`, a mesma da Economia e da checagem de preço) e os IDs dos stats (`price:data`, cache de 24 h com fallback),
+e abre a URL com `files.openExternal`. Mods sem ID vão para o `debug.log` por `price:log-unmatched`.
+
 ### Overlays e zoom
 
 Cada overlay carrega por uma origem própria (`gde://overlay`, `gde://item`, `gde://regex`): o zoom do Chromium vale por

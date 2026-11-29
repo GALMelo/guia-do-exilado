@@ -6,6 +6,8 @@ import { I18n, TPipe } from '../../core/i18n/i18n';
 import { FARM_PRESETS, MapInfoService, rankOfSkulls, skullsOf } from '../../core/map-info.service';
 import { MAP_MOD_TYPES, MapModType } from '../../core/map-mods-pt';
 import { SEARCH_LIMIT } from '../../core/map-regex';
+import type { PriceCurrency, WaystoneRarity } from '../../core/waystone-trade';
+import { DEFAULT_TRADE_FILTERS, WaystoneTradeFilters, WaystoneTradeService } from '../../core/waystone-trade.service';
 import { IconComponent } from '../../shared/icon.component';
 import { ItemSettingsComponent } from '../../shared/feature-settings.component';
 import { SelectComponent, SelectOption } from '../../shared/select.component';
@@ -21,6 +23,7 @@ interface SearchOpts {
   all: boolean;
 }
 const SEARCH_KEY = 'gde.mapsearch.v2';
+const TRADE_KEY = 'gde.waystonetrade.v1';
 const DEFAULT_OPTS: SearchOpts = { avoid: true, avoidSkulls: 3, find: true, minStars: 1, all: false };
 const PRESET_ICON: Record<string, string> = { currency: 'coins', sustain: 'bag', rares: 'skull', custom: 'sliders' };
 
@@ -39,7 +42,7 @@ const PRESET_ICON: Record<string, string> = { currency: 'coins', sustain: 'bag',
   styleUrl: './maps.component.scss',
 })
 export class MapsComponent {
-  private data = inject(DataService);
+  protected data = inject(DataService);
   protected maps = inject(MapInfoService);
   protected cfg = inject(ConfigService);
   private i18n = inject(I18n);
@@ -185,9 +188,14 @@ export class MapsComponent {
     effect(() => {
       try {
         localStorage.setItem(SEARCH_KEY, JSON.stringify(this.sOpt()));
+        localStorage.setItem(TRADE_KEY, JSON.stringify(this.tOpt()));
       } catch {
         /* sem espaço */
       }
+    });
+    // Ligas e IDs do trade só quando a Busca rápida é aberta (cache do processo principal).
+    effect(() => {
+      if (this.view() === 'search') void this.trade.load();
     });
   }
 
@@ -205,6 +213,67 @@ export class MapsComponent {
 
   protected modLabels(ids: string[]): string[] {
     return ids.map((id) => this.maps.label(id));
+  }
+
+  /* ---------------- Buscar no Trade ---------------- */
+
+  protected readonly trade = inject(WaystoneTradeService);
+  protected readonly tOpt = signal<WaystoneTradeFilters>(this.loadTradeOpts());
+  protected readonly rarities: WaystoneRarity[] = ['any', 'normal', 'magic', 'rare'];
+  protected readonly currencies: { id: PriceCurrency; en: string }[] = [
+    { id: 'exalted', en: 'Exalted Orb' },
+    { id: 'divine', en: 'Divine Orb' },
+  ];
+  protected readonly leagueOptions = computed<SelectOption[]>(() => {
+    const list = this.trade.leagues();
+    const cur = this.trade.league();
+    const opts = list.map((l) => ({ value: l.id, label: l.text }));
+    return opts.some((o) => o.value === cur) ? opts : [{ value: cur, label: cur }, ...opts];
+  });
+  protected readonly tradeBusy = signal(false);
+  /** Mods do Guia que a última busca no trade deixou de fora. */
+  protected readonly tradeSkipped = signal<string[]>([]);
+
+  private loadTradeOpts(): WaystoneTradeFilters {
+    try {
+      return { ...DEFAULT_TRADE_FILTERS, ...(JSON.parse(localStorage.getItem(TRADE_KEY) ?? '{}') as Partial<WaystoneTradeFilters>) };
+    } catch {
+      return DEFAULT_TRADE_FILTERS;
+    }
+  }
+
+  protected patchTrade(p: Partial<WaystoneTradeFilters>): void {
+    this.tOpt.update((o) => ({ ...o, ...p }));
+  }
+
+  /** Campos numéricos: tier entre 1 e 16 (mín ≤ máx); preço ≥ 0. Vazio volta ao padrão. */
+  protected tradeNum(key: 'tierMin' | 'tierMax' | 'priceMin' | 'priceMax', ev: Event, fallback: number): void {
+    const el = ev.target as HTMLInputElement;
+    let v = el.value === '' ? fallback : Number(el.value);
+    if (!Number.isFinite(v)) v = fallback;
+    const o = this.tOpt();
+    if (key === 'tierMin' || key === 'tierMax') {
+      v = Math.min(16, Math.max(1, Math.round(v)));
+      if (key === 'tierMin' && v > o.tierMax) this.patchTrade({ tierMax: v });
+      if (key === 'tierMax' && v < o.tierMin) this.patchTrade({ tierMin: v });
+    } else v = Math.max(0, v);
+    this.patchTrade({ [key]: v });
+    el.value = key.startsWith('price') && !v ? '' : String(v);
+  }
+
+  protected async openTrade(): Promise<void> {
+    this.tradeBusy.set(true);
+    try {
+      const r = await this.trade.open(this.sOpt(), this.tOpt());
+      if ('error' in r) {
+        this.flash(this.i18n.t('mp.t.error', { msg: r.error }));
+        return;
+      }
+      this.tradeSkipped.set(r.skipped);
+      this.flash(this.i18n.t('mp.t.opened', { league: r.league }));
+    } finally {
+      this.tradeBusy.set(false);
+    }
   }
 
   protected async copySearch(): Promise<void> {
