@@ -141,11 +141,11 @@
       "blocks": [
         {
           "t": "p",
-          "text": "Na aba **Regex**, o **Criar** monta a busca enquanto você clica nos equipamentos e modificadores, mostra o Regex pronto e tem o botão **Copiar Regex**. A **Biblioteca** traz algumas buscas prontas para a campanha e **Meus RegEx** guarda as suas."
+          "text": "Na aba **Regex**, o **Criar** monta a busca enquanto você clica nos equipamentos e modificadores, mostra o Regex pronto e tem o botão **Copiar Regex**. A **Biblioteca** traz algumas buscas prontas para a campanha e **Salvos** guarda as suas."
         },
         {
           "t": "p",
-          "text": "Marque a **estrela** de uma busca e ela aparece no **menu rápido (F6)** dentro do jogo, ao lado do vendedor. Na aba **Mapas**, a busca rápida monta o Regex dos waystones com base nos critérios que você escolheu."
+          "text": "Marque a **estrela** de uma busca e ela aparece no **menu rápido (F6)** dentro do jogo, ao lado do vendedor. Em **Regex → Mapas**, a busca rápida monta o Regex dos waystones com base nos critérios que você escolheu."
         },
         {
           "t": "callout",

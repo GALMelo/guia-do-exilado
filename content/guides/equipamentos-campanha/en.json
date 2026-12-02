@@ -258,7 +258,7 @@
       "blocks": [
         {
           "t": "p",
-          "text": "In the **Regex** tab, open **My RegEx** and click **New string**. Give it a name (for example, \"Campaign bows\") and write each search above on one line of the **Variants**. Then **mark the star**: the search starts showing up in the **quick menu (F6)** inside the game."
+          "text": "In the **Regex** tab, open **Saved** and click **New string**. Give it a name (for example, \"Campaign bows\") and write each search above on one line of the **Variants**. Then **mark the star**: the search starts showing up in the **quick menu (F6)** inside the game."
         },
         {
           "t": "p",

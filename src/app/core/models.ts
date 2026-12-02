@@ -63,6 +63,8 @@ export interface SavedString {
   name: string;
   category: string;
   variants: string[];
+  /** Builder that made it (missing = vendor or written by hand). */
+  kind?: 'tablet' | 'relic' | 'base';
   /** Favorite: appears first and in the vendor suggestion in Campaign. */
   fav?: boolean;
 }

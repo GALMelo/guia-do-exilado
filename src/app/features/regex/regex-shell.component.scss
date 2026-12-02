@@ -1,0 +1,47 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Category cards: what the search is for */
+.cats {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px var(--page-x) 0;
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 6px;
+    line-height: 1.2;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: #16120e;
+    color: var(--text-2);
+    font-size: var(--fs-md);
+    cursor: pointer;
+    &:hover {
+      color: var(--text);
+      border-color: #6a5a46;
+    }
+    &.on {
+      background: #3a2a1a;
+      border-color: #b58547;
+      color: #f6dcb2;
+    }
+  }
+  @media (max-width: 760px) {
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

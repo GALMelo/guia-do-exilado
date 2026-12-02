@@ -1,0 +1,46 @@
+.cls {
+  display: block;
+  margin-bottom: 12px;
+}
+.attrs {
+  margin-bottom: 12px;
+}
+.bases {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 6px;
+}
+.rar {
+  margin-top: 16px;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  .ck {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.min {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  input {
+    width: 68px;
+    text-align: right;
+  }
+}
+.saved-search {
+  margin-bottom: 14px;
+}
+.rename {
+  flex: 1;
+  min-width: 12rem;
+  padding: 6px 10px;
+}
+.seg.small button {
+  font-size: var(--fs-sm);
+}

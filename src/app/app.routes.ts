@@ -17,7 +17,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'campanha' },
       { path: 'campanha', loadComponent: () => import('./features/campaign/campaign.component').then((m) => m.CampaignComponent) },
       { path: 'atos', redirectTo: 'campanha' },
-      { path: 'mapas', loadComponent: () => import('./features/maps/maps.component').then((m) => m.MapsComponent) },
+      // Maps live inside Regex (they are searches too).
+      { path: 'mapas', redirectTo: () => inject(Router).parseUrl('/regex?type=maps') },
       { path: 'guias', loadComponent: () => import('./features/guides/guides.component').then((m) => m.GuidesComponent) },
       { path: 'builds', loadComponent: () => import('./features/builds/builds.component').then((m) => m.BuildsComponent) },
       { path: 'economia', loadComponent: () => import('./features/economy/economy.component').then((m) => m.EconomyComponent) },

@@ -1120,10 +1120,18 @@
 }
 @media (max-width: 1100px) {
   .vendor3 {
+    flex: none;
     grid-template-rows: none;
   }
-  .vendor3 .col {
+  .vendor3 .col,
+  .vendor3 .col.summary {
     height: auto;
     overflow: visible;
   }
+}
+.col-head {
+  flex-wrap: wrap;
+}
+.seg button {
+  white-space: nowrap;
 }

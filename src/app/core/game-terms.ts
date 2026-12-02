@@ -29,6 +29,8 @@ export const GAME_TERMS: Record<string, GameTerm> = {
   'rarity.magic': { en: 'Magic', pt: 'Mágico', ptF: 'Mágica', ptPl: 'Mágicos', ptFPl: 'Mágicas', enPl: 'Magic' },
   'rarity.rare': { en: 'Rare', pt: 'Raro', ptF: 'Rara', ptPl: 'Raros', ptFPl: 'Raras', enPl: 'Rares' },
   'rarity.unique': { en: 'Unique', pt: 'Único', ptF: 'Única', ptPl: 'Únicos', ptFPl: 'Únicas', enPl: 'Uniques' },
+  tablet: { en: 'Tablet', pt: 'Tábua', g: 'f' },
+  relic: { en: 'Relic', pt: 'Relíquia', g: 'f' },
   'stat.rarity': { en: 'Rarity', pt: 'Raridade', g: 'f' },
   'stat.rares': { en: 'Rares', pt: 'Raros' },
   'stat.waystones': { en: 'Waystones', pt: 'Pedras-guia', g: 'f' },

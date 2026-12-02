@@ -314,12 +314,26 @@ function magicBase(item: ParsedItem): string {
 const DEFENCE_CLASSES = /^(Body Armours|Helmets|Gloves|Boots|Shields)$/;
 
 /**
- * poe2db modifier page for the item: "Body_Armours_dex", "Helmets_str_int", "Bows"...
+ * Classes whose modifiers are listed on the page of each base, and how that base appears in the item name.
+ * A magic item copied without modifier headers keeps its affixes in the name, so only the base itself is taken.
+ */
+const BASE_PAGES: [RegExp, RegExp][] = [
+  [/^Tablets?$/, /[A-Za-z]+ Tablet\b/],
+  [/^Relics?$/, /[A-Za-z]+ Relic\b/],
+  [/^Jewels?$/, /(Time-Lost )?\b(Ruby|Emerald|Sapphire|Diamond)\b/],
+];
+
+/**
+ * poe2db modifier page for the item: "Body_Armours_dex", "Helmets_str_int", "Bows", "Overseer Tablet"...
  * The defense tells the attribute: Armour = str, Evasion = dex, Energy Shield = int.
  */
 export function modifiersPage(item: ParsedItem): string {
   const cls = item.itemClass.trim();
   if (!cls) return '';
+  const pattern = BASE_PAGES.find(([c]) => c.test(cls))?.[1];
+  // A normal item has no separate base line: its name is the base.
+  const base = pattern?.exec(item.base || item.name)?.[0];
+  if (base) return base;
   if (!DEFENCE_CLASSES.test(cls)) return cls;
   const has = (re: RegExp) => item.properties.some((p) => re.test(p.label));
   const attrs = [

@@ -138,11 +138,11 @@
       "blocks": [
         {
           "t": "p",
-          "text": "In the **Regex** tab, **Build Regex** builds the search while you click on gear and modifiers, shows the finished Regex and has the **Copy Regex** button. The **Library** brings some ready-made searches for the campaign and **My RegEx** keeps yours."
+          "text": "In the **Regex** tab, **Create** builds the search while you click on gear and modifiers, shows the finished Regex and has the **Copy Regex** button. The **Library** brings some ready-made searches for the campaign and **Saved** keeps yours."
         },
         {
           "t": "p",
-          "text": "Mark the **star** of a search and it shows up in the **quick menu (F6)** inside the game, next to the vendor. In the **Maps** tab, the quick search builds the Regex for waystones based on the criteria you chose."
+          "text": "Mark the **star** of a search and it shows up in the **quick menu (F6)** inside the game, next to the vendor. In **Regex → Maps**, the quick search builds the Regex for waystones based on the criteria you chose."
         },
         {
           "t": "callout",
@@ -169,7 +169,7 @@
             ],
             [
               "Too much is highlighted",
-              "Use a more specific search from the Library or from Build Regex"
+              "Use a more specific search from the Library or from Create"
             ],
             [
               "The search is cut off",

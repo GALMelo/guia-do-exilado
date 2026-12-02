@@ -213,7 +213,7 @@
             <span class="d">{{ 'set.ov.map.d' | t }}</span>
           </div>
           <div class="set-ctrl">
-            <button class="link-btn" (click)="$event.preventDefault(); open('/mapas')">{{ 'set.more' | t }}</button>
+            <button class="link-btn" (click)="$event.preventDefault(); open('/regex?type=maps')">{{ 'set.more' | t }}</button>
             <input type="checkbox" class="toggle" [checked]="c().mapInfo.enabled" (change)="patchBool('mapInfo', 'enabled', $event)" />
           </div>
         </label>

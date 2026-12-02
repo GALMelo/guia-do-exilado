@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
@@ -10,8 +12,19 @@ import { REGEX_LIBRARY } from './regex-library';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { IconComponent } from '../../shared/icon.component';
 import { RegexSettingsComponent } from '../../shared/feature-settings.component';
+import { MapsComponent } from '../maps/maps.component';
+import { ModRegexComponent } from './mod-regex.component';
+import { ModRegexState, RegexCategory } from './mod-regex.state';
 
 type Tab = 'vendor' | 'library' | 'saved' | 'settings';
+
+const CATEGORIES: { id: RegexCategory; icon: string }[] = [
+  { id: 'vendor', icon: 'swords' },
+  { id: 'maps', icon: 'map' },
+  { id: 'tablet', icon: 'layers' },
+  { id: 'relic', icon: 'gem' },
+  { id: 'base', icon: 'shield' },
+];
 
 /**
  * Regex module: generates searches and only copies them to the clipboard.
@@ -19,18 +32,23 @@ type Tab = 'vendor' | 'library' | 'saved' | 'settings';
  */
 @Component({
   selector: 'app-regex',
-  imports: [TPipe, IconComponent, FormsModule, RegexSettingsComponent, ClickOutsideDirective],
+  imports: [TPipe, IconComponent, FormsModule, RegexSettingsComponent, ClickOutsideDirective, MapsComponent, ModRegexComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regex.component.html',
-  styleUrl: './regex.component.scss',
+  styleUrls: ['./regex.component.scss', './regex-shell.component.scss'],
 })
 export class RegexComponent {
   protected cfg = inject(ConfigService);
   protected i18n = inject(I18n);
 
   protected readonly limit = SEARCH_LIMIT;
-  /** Initial tab; accepts #/regex?tab=library|saved (links and tests). */
-  protected readonly tab = signal<Tab>((/[?&]tab=(library|saved|settings)/.exec(location.hash)?.[1] as Tab) ?? 'vendor');
+  protected readonly categoryList = CATEGORIES;
+  /** What the searches are for (remembered while the app is open). */
+  protected readonly category = inject(ModRegexState).category;
+  /** Initial tab: Saved when it has something to show; accepts #/regex?tab=vendor|library|saved (links and tests). */
+  protected readonly tab = signal<Tab>(
+    (/[?&]tab=(vendor|library|saved|settings)/.exec(location.hash)?.[1] as Tab) ?? (this.cfg.config().regex.saved.some((s) => !s.kind || s.fav) ? 'saved' : 'vendor'),
+  );
   protected readonly toast = signal('');
 
   /* ---------- Vendor ---------- */
@@ -326,6 +344,15 @@ export class RegexComponent {
   });
 
   constructor() {
+    // Accepts #/regex?type=maps|tablet|relic|base (links, the old Maps address and tests).
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((q) => {
+        const type = CATEGORIES.find((c) => c.id === q.get('type'));
+        // A link to a tab without a type (the Campaign favorites) means the vendor page.
+        if (type) this.category.set(type.id);
+        else if (q.has('tab')) this.category.set('vendor');
+      });
     // With no favorites in the library, opens on "All"; with favorites, starts on them (as in F6).
     if (this.libAll().some((e) => e.fav)) this.libSection.set('favs');
   }
@@ -367,7 +394,11 @@ export class RegexComponent {
   /** Category filter ('' = all) and open filter menu. */
   protected readonly catFilter = signal('');
   protected readonly filtersOpen = signal(false);
-  protected readonly categories = computed(() => [...new Set(this.cfg.config().regex.saved.map((s) => s.category.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+  /** Only what this page can show: builder searches appear here just when they are favorites. */
+  protected readonly categories = computed(() => {
+    const shown = this.cfg.config().regex.saved.filter((s) => !s.kind || (s.fav && s.variants.length));
+    return [...new Set(shown.map((s) => s.category.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  });
   protected readonly importing = signal<string | null>(null);
   protected readonly editing = signal<SavedString | null>(null);
   protected readonly editVariants = signal('');
@@ -395,7 +426,7 @@ export class RegexComponent {
     const q = this.savedFilter().trim().toLowerCase();
     return this.cfg
       .config()
-      .regex.saved.filter((s) => !(s.fav && s.variants.length))
+      .regex.saved.filter((s) => !(s.fav && s.variants.length) && !s.kind)
       .filter((s) => !this.catFilter() || s.category === this.catFilter())
       .filter((s) => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q)));
   });
@@ -464,7 +495,7 @@ export class RegexComponent {
 
   /** Whole collection as text (to share along with build guides). */
   protected async exportCollection(): Promise<void> {
-    const items = this.cfg.config().regex.saved.map(({ name, category, variants, fav }) => ({ name, category, variants, fav: !!fav }));
+    const items = this.cfg.config().regex.saved.map(({ name, category, variants, fav, kind }) => ({ name, category, variants, fav: !!fav, kind }));
     await bridge.clipboard.write(JSON.stringify({ app: 'guia-do-exilado', kind: 'regex-collection', items }));
     this.flash(this.i18n.t('regex.saved.exported'));
   }
@@ -482,6 +513,7 @@ export class RegexComponent {
           category: String(i.category ?? '').slice(0, 40),
           variants: i.variants.filter((v) => typeof v === 'string').map((v) => v.slice(0, 500)).slice(0, 10),
           fav: !!i.fav,
+          kind: ['tablet', 'relic', 'base'].includes(i.kind ?? '') ? i.kind : undefined,
         }));
       if (!items.length) throw new Error();
       this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: [...items, ...c.regex.saved] } }));

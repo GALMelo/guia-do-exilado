@@ -68,6 +68,13 @@ IMPLIED.
 - **[poedb / poe2db](https://poe2db.tw/)**: dados de áreas e níveis usados pelo Exile-UI.
 - Faixas de nível recomendadas por área: Exile-UI.
 
+## Buscas de tábuas, relíquias e bases
+
+`public/data/regex/` (modificadores e bases, em inglês e português) é gerado por `scripts/import-poe2db-regex.mjs` a partir do
+[poe2db](https://poe2db.tw/). As formas no singular de linhas de tábuas e relíquias, a linha de raridade de monstros de
+Expedição e os dados de joias, frascos e patuás vêm do [poe.re](https://github.com/veiset/poe.re) (poe2.re), de Vegard Veiset;
+o texto do jogo pertence à Grinding Gear Games. As buscas são calculadas pelo app.
+
 ## Nomes em português
 
 `public/data/names-pt.json` (classes, bases, itens únicos e áreas) foi gerado por

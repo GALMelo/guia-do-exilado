@@ -7,6 +7,8 @@
     "build": "npm run content && ng build",
     "check:i18n": "node scripts/check-i18n.mjs",
     "test:craft": "node --no-warnings scripts/test-craft-engine.mjs",
+    "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
+    "regex:data": "node scripts/import-poe2db-regex.mjs",
     "craft:data": "node scripts/import-poe2db-craft.mjs",
     "icons": "node scripts/import-icons.mjs",
     "icons:extra": "node scripts/import-poe2db-icons.mjs",
