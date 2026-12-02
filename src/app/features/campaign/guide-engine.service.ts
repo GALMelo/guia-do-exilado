@@ -21,6 +21,8 @@ export class GuideEngine {
 
   private readonly currentId = signal<string | null>(null);
   private lastManual = 0;
+  /** The last step was completed (there is no next step to move to). */
+  private readonly ended = signal(false);
   /** Allows going back to a previous act (opened the app or switched characters). */
   private allowBackward = true;
   /** After dying, the next area is just the respawn (town or checkpoint). */
@@ -70,12 +72,15 @@ export class GuideEngine {
 
   readonly acts = computed(() => [...new Set(this.data.allSteps().map((s) => s.act))].sort((a, b) => a - b));
 
+  readonly finished = computed(() => this.ended() && this.isLast());
+
   stepsOfAct(act: number): FlatStep[] {
     return this.steps().filter((s) => s.act === act);
   }
 
   init(): void {
     this.currentId.set(this.state.get().guide.stepId);
+    this.ended.set(!!this.state.get().guide.finished);
     this.log.area$.subscribe((ev) => this.onArea(ev.areaId, ev.initial));
     this.log.login$.subscribe(() => {
       // Went back to character selection: the next one may be at another point of the campaign.
@@ -87,8 +92,13 @@ export class GuideEngine {
   }
 
   next(manual = true): void {
-    if (!this.hasNext()) return;
-    this.setIndex(this.index() + 1, manual);
+    if (this.hasNext()) this.setIndex(this.index() + 1, manual);
+    else if (this.current()) this.setEnded(true);
+  }
+
+  private setEnded(ended: boolean): void {
+    this.ended.set(ended);
+    this.state.update((s) => (s.guide.finished = ended), true);
   }
 
   prev(): void {
@@ -114,6 +124,7 @@ export class GuideEngine {
     const step = this.steps()[i];
     if (!step) return;
     if (manual) this.lastManual = Date.now();
+    if (step.id !== this.current()?.id) this.setEnded(false);
     this.currentId.set(step.id);
     this.state.update((s) => (s.guide.stepId = step.id), true);
   }
@@ -136,6 +147,12 @@ export class GuideEngine {
     if (!initial && Date.now() - this.lastManual < MANUAL_GRACE_MS) return;
     const cur = this.current();
     if (!cur) return;
+
+    // Arrived at the destination of the last step (also when the app opens there): the campaign is over.
+    if (this.isLast() && cur.target === areaId) {
+      this.setEnded(true);
+      return;
+    }
 
     if (!initial && cur.target && cur.target === areaId) {
       this.next(false);

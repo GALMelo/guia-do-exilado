@@ -168,6 +168,24 @@
     overflow: hidden;
     white-space: nowrap;
   }
+  &.bonus {
+    align-items: flex-start;
+    font-size: 20px;
+    color: #f0c58a;
+    app-icon {
+      flex: none;
+      margin-top: 4px;
+    }
+    /* Up to two lines: the place comes last and must stay readable. */
+    .bonus-text {
+      min-width: 0;
+      overflow: hidden;
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+  }
   &.opt {
     .opt-text {
       flex: 0 1 auto;

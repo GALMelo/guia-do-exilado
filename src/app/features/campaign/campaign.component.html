@@ -67,7 +67,7 @@
                   <app-icon [name]="routeIcon(st)" [size]="16" [stroke]="1.8" class="q-ic" />
                 }
                 <span class="q-name">{{ areaName(st.area) }}</span>
-                @if (rewardList(st).length) {
+                @if (rewardList(st).length || rewards.bonusesOf(st).length) {
                   <app-icon name="gift" [size]="14" class="q-gift" />
                 }
               </button>
@@ -99,6 +99,34 @@
 
             <div class="rule"></div>
 
+            @let bns = rewards.bonusesOf(s);
+            @if (bns.length) {
+              <div class="blk">
+                <span class="k"><app-icon name="gift" [size]="15" /> {{ 'camp.permHere' | t }}</span>
+                <ul class="step-bonus">
+                  @for (b of bns; track $index) {
+                    <li>
+                      <b>{{ b.title }}</b>
+                      @if (rewards.bonusPlace(b, areaName(s.area)); as place) {
+                        <span class="place">{{ place }}</span>
+                      }
+                      <p>{{ b.how }}</p>
+                      @if (b.options?.length) {
+                        <ul>
+                          @for (o of b.options; track o) {
+                            <li>{{ o }}</li>
+                          }
+                        </ul>
+                      }
+                      @if (b.warn) {
+                        <p class="warn">⚠ {{ b.warn }}</p>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
             @let rws = rewardList(s);
             @if (rws.length) {
               <div class="blk">
@@ -124,7 +152,7 @@
                 <span class="k"><app-icon name="plus" [size]="15" /> {{ 'camp.optionals' | t }}</span>
                 <ul class="optionals">
                   @for (o of s.optionals; track $index) {
-                    @let op = rewards.optional(o);
+                    @let op = rewards.optionalOf(s, o);
                     <li>
                       <app-guide-text [text]="op.text" />
                       @if (op.reward.length) {
@@ -154,7 +182,7 @@
             <div class="actions">
               <button class="btn small" (click)="guide.prev()" [disabled]="!guide.hasPrev()"><app-icon name="arrowLeft" [size]="16" /> {{ 'campaign.back' | t }}</button>
               <button class="btn small ghost" (click)="resetGuide()" [title]="'campaign.reset' | t"><app-icon name="reset" [size]="15" /></button>
-              <button class="btn small primary" (click)="guide.next()" [disabled]="!guide.hasNext()">
+              <button class="btn small primary" (click)="guide.next()" [disabled]="!guide.hasNext() && guide.finished()">
                 {{ (guide.hasNext() ? 'campaign.next' : 'campaign.end') | t }} <app-icon name="arrowRight" [size]="16" />
               </button>
             </div>
@@ -192,62 +220,7 @@
 
   <!-- ===================== Permanent rewards ===================== -->
   @if (view() === 'rewards') {
-    @let pm = perm();
-    <div class="scroll">
-      <section class="rw-head">
-        <div class="rw-sums">
-          <div class="sum"><span class="n">{{ pm.passive.got }}/{{ pm.passive.total }}</span><span class="l">{{ 'camp.sum.passive' | t }}</span></div>
-          <div class="sum"><span class="n">{{ pm.spirit.got }}/{{ pm.spirit.total }}</span><span class="l">Spirit</span></div>
-        </div>
-        <div class="rw-count">
-          <span class="lbl">{{ 'camp.collected' | t }}</span>
-          <span class="big">{{ pm.got }}/{{ pm.total }}</span>
-        </div>
-        <app-icon name="gift" [size]="40" class="rw-gift" />
-      </section>
-      <div class="rw-bar"><div class="fill" [style.width.%]="pm.total ? (pm.got / pm.total) * 100 : 0"></div></div>
-
-      @for (c of cats; track c) {
-        @if (pm.groups[c].length) {
-          <section class="rw-cat">
-            <header>
-              <app-icon [name]="catIcon[c]" [size]="24" class="c-ic" />
-              <div class="c-t">
-                <b>{{ 'camp.cat.' + c | t }}</b>
-                <small>{{ 'camp.cat.' + c + 'Sub' | t }}</small>
-              </div>
-              <span class="c-n">{{ pm.groups[c].filter(x => x.done).length }}/{{ pm.groups[c].length }}</span>
-            </header>
-            <ul>
-              @for (r of pm.groups[c]; track $index) {
-                <li [class.done]="r.done">
-                  <span class="ck">@if (r.done) { <app-icon name="check" [size]="15" [stroke]="2.6" /> }</span>
-                  <div class="r-body">
-                    <div class="r-line">
-                      <b class="r-t">{{ r.b.title }}</b>
-                      <span class="r-w">{{ r.b.where }}</span>
-                      <span class="r-a">{{ i18n.actLabel(r.b.act, true) }}</span>
-                    </div>
-                    <p class="r-how">{{ r.b.how }}</p>
-                    @if (r.b.options?.length) {
-                      <ul class="r-opts">
-                        @for (o of r.b.options; track o) {
-                          <li>{{ o }}</li>
-                        }
-                      </ul>
-                    }
-                    @if (r.b.warn) {
-                      <p class="r-warn">⚠ {{ r.b.warn }}</p>
-                    }
-                  </div>
-                  <button class="link" (click)="goToStep(r.stepId)">{{ 'campaign.goTo' | t }}</button>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-      }
-    </div>
+    <div class="scroll"><app-campaign-rewards (goTo)="goToStep($event)" /></div>
   }
 
   <!-- ===================== Performance ===================== -->
@@ -306,7 +279,7 @@
         </thead>
         <tbody>
           @for (a of perfActs(); track a.act) {
-            <tr [class.cur]="a.current" (click)="guide.goToAct(a.act); view.set('progress')">
+            <tr [class.cur]="a.current" (click)="goToAct(a.act)">
               <td class="n">{{ i18n.actLabel(a.act) }}</td>
               <td class="w">
                 <div class="bar"><span [style.width.%]="a.pct"></span></div>

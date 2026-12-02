@@ -18,6 +18,8 @@ export interface CampaignBonus {
   warn?: string;
   /** Only after finishing everything (last step of the act). */
   atEnd?: boolean;
+  /** Text as written, before the game words are swapped (used by the search). Filled at load time. */
+  written?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -41,8 +43,16 @@ export class DataService {
   readonly bonuses = computed<CampaignBonus[]>(() => {
     const pt = this.bonusesPt();
     const en = this.bonusesEn();
-    if (this.cfg.config().ui?.lang !== 'en' || en.length !== pt.length) return pt;
-    return pt.map((b, i) => ({ ...b, ...en[i] }));
+    const list = this.cfg.config().ui?.lang !== 'en' || en.length !== pt.length ? pt : pt.map((b, i) => ({ ...b, ...en[i] }));
+    // Game names and terms follow the game language; `where` stays as written (it is localized when shown).
+    return list.map((b) => ({
+      ...b,
+      written: [b.title, b.how, ...(b.options ?? []), b.warn].filter(Boolean).join(' '),
+      title: this.localize(b.title),
+      how: this.localize(b.how),
+      options: b.options?.map((o) => this.localize(o)),
+      warn: b.warn && this.localize(b.warn),
+    }));
   });
   /** Portuguese names (poe2db): classes, bases, uniques and areas, indexed by the English name. */
   readonly namesPt = signal<{ classes: Record<string, string>; bases: Record<string, string>; uniques: Record<string, string>; areas: Record<string, string>; items: Record<string, string>; monsters: Record<string, string> }>({ classes: {}, bases: {}, uniques: {}, areas: {}, items: {}, monsters: {} });
@@ -139,7 +149,7 @@ export class DataService {
     const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return pairs
       .sort((a, b) => b[0].length - a[0].length)
-      .map(([en, pt]) => ({ en, pt, re: new RegExp('(^|[^\\p{L}])' + esc(en) + '(?![\\p{L}])', 'gu') }));
+      .map(([en, pt]) => ({ en, pt, article: /^(O|A|Os|As) /.test(pt), re: new RegExp('(^|[^\\p{L}])(The )?' + esc(en) + '(?![\\p{L}])', 'gu') }));
   });
 
   /** Takes the game names and terms mentioned in the text (guides, campaign, builds) to the game language, whatever the text language. */
@@ -147,10 +157,11 @@ export class DataService {
     if (!text) return text;
     const mode = this.namesMode();
     const names = this.namesPt();
-    if (names !== this.localizeNames || mode !== this.localizeMode) {
+    const setup = mode + (this.cfg.config().ui?.lang ?? '');
+    if (names !== this.localizeNames || setup !== this.localizeSetup) {
       this.localizeCache.clear();
       this.localizeNames = names;
-      this.localizeMode = mode;
+      this.localizeSetup = setup;
     }
     const hit = this.localizeCache.get(text);
     if (hit !== undefined) return hit;
@@ -162,14 +173,16 @@ export class DataService {
 
   private localizeCache = new Map<string, string>();
   private localizeNames: unknown = null;
-  private localizeMode = '';
+  private localizeSetup = '';
 
   private localizeRaw(text: string, mode: 'en' | 'pt'): string {
     let out = text;
     if (mode === 'pt') {
-      for (const { en, pt, re } of this.ptPairs()) {
+      const english = this.cfg.config().ui?.lang === 'en';
+      for (const { en, pt, article, re } of this.ptPairs()) {
         if (!out.includes(en)) continue;
-        out = out.replace(re, (_m, pre: string) => pre + pt);
+        // An English "The" goes away when the Portuguese name brings its own article, or in Portuguese text.
+        out = out.replace(re, (_m, pre: string, the?: string) => pre + (english && !article ? (the ?? '') : '') + pt);
       }
     }
     return swapGameTerms(out, mode);

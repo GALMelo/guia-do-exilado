@@ -51,6 +51,8 @@ export class HudSyncService {
     const here = this.log.areaId();
     const focus = cfg.guide.showOptionals && here ? (step?.optionals ?? []).find((o) => typeof o !== 'string' && o.area === here) : undefined;
     const focusInfo = focus ? this.rewards.optional(focus) : null;
+    const bonuses = step ? this.rewards.bonusesOf(step).filter((b) => !focus || b.area === here) : [];
+    const focusItems = focusInfo ? this.rewards.withoutBonuses({ items: focusInfo.reward }, bonuses).items : [];
     const town = !!step && (step.kind === 'town' || /town/i.test(step.area ?? '')) && !focus;
     const favs = cfg.regex.saved.filter((x) => x.fav && x.variants.length).length;
     return {
@@ -59,18 +61,16 @@ export class HudSyncService {
       stepTitle: focusInfo ? focusInfo.text : step ? this.data.localize(step.title) : '',
       stepKind: focus ? 'optional' : (step?.kind ?? 'quest'),
       stepNotes: focus ? [] : (step?.notes ?? []),
-      optionals: focus || !cfg.guide.showOptionals ? [] : (step?.optionals ?? []).map((o) => this.rewards.optional(o)),
-      rewards: focusInfo
-        ? focusInfo.reward.length
-          ? [{ items: focusInfo.reward }]
-          : []
-        : (step?.rewards ?? []).map((r) => this.rewards.forReward(r)).filter((r) => r.items.length),
+      optionals: focus || !cfg.guide.showOptionals ? [] : (step?.optionals ?? []).map((o) => this.rewards.optionalOf(step!, o)),
+      rewards: focusInfo ? (focusItems.length ? [{ items: focusItems }] : []) : step ? this.rewards.forStep(step) : [],
+      bonuses: bonuses.map((b) => ({ title: b.title, where: this.rewards.bonusPlace(b, this.data.areaName(focus && here ? here : step?.area)) })),
       destination: !focus && step?.target ? this.data.areaName(step.target) : '',
       optionalFocus: !!focus,
       vendorTip: town && favs ? { count: favs, key: cfg.hotkeys.regexMenu || '' } : undefined,
       progress: this.i18n.t('campaign.step', { n: this.guide.index() + 1, total: this.guide.steps().length }),
       hasPrev: this.guide.hasPrev(),
-      hasNext: this.guide.hasNext(),
+      // On the last step the arrow finishes the campaign, so it stays on until then.
+      hasNext: !!step && (this.guide.hasNext() || !this.guide.finished()),
       timer: {
         enabled: cfg.timer.enabled && cfg.hud.showTimers,
         total: this.timer.totalLabel(),

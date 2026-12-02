@@ -211,6 +211,8 @@ export interface HudSnapshot {
   stepNotes: string[];
   optionals: { text: string; reward: RewardItem[] }[];
   rewards: { from?: string; items: RewardItem[] }[];
+  /** Permanent bonuses of the step: title and, when it is another place, where. */
+  bonuses: { title: string; where: string }[];
   destination: string;
   /** The HUD is showing an optional (the player entered its area). */
   optionalFocus?: boolean;
@@ -253,7 +255,7 @@ export interface TimerRun {
 }
 
 export interface PersistedState {
-  guide: { stepId: string | null };
+  guide: { stepId: string | null; finished?: boolean };
   timer: {
     run: TimerRun | null;
     currentAct: number;

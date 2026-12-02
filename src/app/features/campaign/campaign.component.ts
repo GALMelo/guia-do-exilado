@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { Router } from '@angular/router';
 import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
-import { CampaignBonus, DataService } from '../../core/data.service';
+import { DataService } from '../../core/data.service';
+import { CampaignRewardsComponent } from './campaign-rewards.component';
 import { GuideEngine } from './guide-engine.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { LevelService } from './level.service';
@@ -16,9 +17,6 @@ import { CampaignSettingsComponent } from '../../shared/feature-settings.compone
 import { IconComponent } from '../../shared/icon.component';
 
 type View = 'progress' | 'rewards' | 'perf' | 'settings';
-type Cat = 'resist' | 'spirit' | 'passive' | 'vitals' | 'choice' | 'other';
-const CATS: Cat[] = ['passive', 'spirit', 'resist', 'vitals', 'choice', 'other'];
-const CAT_ICON: Record<Cat, string> = { resist: 'shield', spirit: 'spark', passive: 'route', vitals: 'heart', choice: 'sliders', other: 'gem' };
 
 /**
  * Campaign: progression (route, current step, area information), permanent rewards
@@ -26,7 +24,7 @@ const CAT_ICON: Record<Cat, string> = { resist: 'shield', spirit: 'spark', passi
  */
 @Component({
   selector: 'app-campaign',
-  imports: [TPipe, IconComponent, GuideTextComponent, RewardLineComponent, SceneComponent, CampaignSettingsComponent],
+  imports: [TPipe, IconComponent, GuideTextComponent, RewardLineComponent, SceneComponent, CampaignSettingsComponent, CampaignRewardsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign.component.html',
   styleUrl: './campaign.component.scss',
@@ -53,8 +51,6 @@ export class CampaignComponent {
   protected readonly step = this.guide.current;
   protected readonly viewSteps = computed(() => this.guide.stepsOfAct(this.viewAct()));
   protected readonly acts = this.guide.acts;
-  protected readonly cats = CATS;
-  protected readonly catIcon = CAT_ICON;
 
   constructor() {
     effect(() => this.viewAct.set(this.guide.currentAct()));
@@ -85,7 +81,7 @@ export class CampaignComponent {
 
   /** Important rewards of the step (disappears when there is none). */
   protected rewardList(s: FlatStep) {
-    return (s.rewards ?? []).map((r) => this.rewards.forReward(r)).filter((r) => r.items.length);
+    return this.rewards.forStep(s);
   }
 
   /** Step icon on the route (legend): boss, optional, town, NPC, travel. */
@@ -104,10 +100,12 @@ export class CampaignComponent {
     }
   }
 
+  /** How many steps are behind: the current one only counts once the campaign is finished. */
+  private readonly stepsDone = computed(() => this.guide.index() + (this.guide.finished() ? 1 : 0));
+
   protected stepState(s: FlatStep): 'done' | 'current' | 'todo' {
     const idx = this.guide.steps().findIndex((x) => x.id === s.id);
-    const cur = this.guide.index();
-    return idx < cur ? 'done' : idx === cur ? 'current' : 'todo';
+    return idx < this.stepsDone() ? 'done' : idx === this.guide.index() ? 'current' : 'todo';
   }
 
   protected inArea(s: FlatStep): boolean {
@@ -124,10 +122,10 @@ export class CampaignComponent {
   /** Progress strip per act (I, II, III, IV, Int. I...): how much of each act is done. */
   protected readonly strip = computed(() => {
     const all = this.guide.steps();
-    const cur = this.guide.index();
+    const behind = this.stepsDone();
     return this.guide.acts().map((act) => {
       const steps = all.filter((s) => s.act === act);
-      const done = steps.filter((s) => all.indexOf(s) < cur).length;
+      const done = steps.filter((s) => all.indexOf(s) < behind).length;
       return { act, pct: steps.length ? (done / steps.length) * 100 : 0, current: this.guide.currentAct() === act };
     });
   });
@@ -150,7 +148,9 @@ export class CampaignComponent {
   }
 
   protected resetGuide(): void {
-    if (confirm(this.i18n.t('campaign.resetConfirm'))) this.guide.reset();
+    if (!confirm(this.i18n.t('campaign.resetConfirm'))) return;
+    this.guide.reset();
+    this.showCurrentAct();
   }
 
   /** Position of the current step in the whole campaign (0..n). */
@@ -161,49 +161,33 @@ export class CampaignComponent {
 
   /* ---------------- Permanent rewards ---------------- */
 
-  /** Position (in the whole guide) where each bonus is obtained: the first step of its area in the act. */
-  private pos(b: { act: number; area: string | null; atEnd?: boolean }): number {
-    const all = this.data.allSteps();
-    if (b.atEnd) {
-      for (let i = all.length - 1; i >= 0; i--) if (all[i].act === b.act) return i;
-    }
-    const i = all.findIndex((s) => s.act === b.act && (s.area === b.area || s.target === b.area));
-    if (i >= 0) return i;
-    for (let k = all.length - 1; k >= 0; k--) if (all[k].act === b.act) return k;
-    return 0;
-  }
-
-  /** All permanent campaign bonuses by type, checked off by guide progress. */
-  protected readonly perm = computed(() => {
-    const all = this.data.allSteps();
-    const cur = this.step();
-    const curPos = cur ? all.findIndex((s) => s.id === cur.id) : -1;
-    const groups: Record<Cat, { b: CampaignBonus; done: boolean; stepId: string }[]> = { resist: [], spirit: [], passive: [], vitals: [], choice: [], other: [] };
-    for (const b of this.data.bonuses()) {
-      const p = this.pos(b);
-      groups[b.cat].push({ b, done: p < curPos, stepId: all[p]?.id ?? '' });
-    }
-    const total = CATS.reduce((n, c) => n + groups[c].length, 0);
-    const got = CATS.reduce((n, c) => n + groups[c].filter((x) => x.done).length, 0);
-    const points = (c: Cat) => ({ got: groups[c].filter((x) => x.done).reduce((n, x) => n + (x.b.value ?? 0), 0), total: groups[c].reduce((n, x) => n + (x.b.value ?? 0), 0) });
-    return { groups, total, got, passive: points('passive'), spirit: points('spirit') };
-  });
-
   protected goToStep(id: string): void {
     this.guide.goTo(id);
+    this.showCurrentAct();
     this.view.set('progress');
+  }
+
+  protected goToAct(act: number): void {
+    this.guide.goToAct(act);
+    this.showCurrentAct();
+    this.view.set('progress');
+  }
+
+  /** After jumping to a step: the list may be showing another act, and its effect only reacts when the current act changes. */
+  private showCurrentAct(): void {
+    this.viewAct.set(this.guide.currentAct());
   }
 
   /* ---------------- Performance ---------------- */
 
   protected readonly perfActs = computed(() => {
     const all = this.guide.steps();
-    const cur = this.guide.index();
+    const behind = this.stepsDone();
     const run = this.timer.run();
     const best = this.best();
     return this.guide.acts().map((act) => {
       const steps = all.filter((s) => s.act === act);
-      const done = steps.filter((s) => all.indexOf(s) < cur).length;
+      const done = steps.filter((s) => all.indexOf(s) < behind).length;
       const secs = act <= TIMER_ACTS ? (run?.acts[act - 1] ?? 0) : 0;
       const rec = act <= TIMER_ACTS ? (best?.acts[act - 1] ?? 0) : 0;
       return {

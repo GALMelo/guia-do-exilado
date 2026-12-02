@@ -31,6 +31,12 @@
           }
           <span class="title"><app-guide-text [text]="tp.pre" [iconSize]="23" /><em><app-guide-text [text]="tp.hl" [iconSize]="23" /></em><app-guide-text [text]="tp.post" [iconSize]="23" /></span>
         </div>
+        @for (b of s.bonuses; track $index) {
+          <div class="line bonus">
+            <app-icon name="gift" [size]="19" [stroke]="2.2" />
+            <span class="bonus-text">{{ b.where ? b.title + ' · ' + b.where : b.title }}</span>
+          </div>
+        }
         @for (r of s.rewards.slice(0, 2); track $index) {
           <div class="line rw">
             <app-reward-line class="rw-line" [from]="r.from" [items]="r.items" [iconSize]="20" />
