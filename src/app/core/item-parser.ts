@@ -25,6 +25,10 @@ export interface ItemMod {
   tier?: number;
   tags?: string;
   lines: ModPart[][];
+  /** Linhas sem o bônus da qualidade (catalisador): base do editor de catalisador. Só existe quando o jogo aplicou o bônus. */
+  baseLines?: ModPart[][];
+  /** Bônus de qualidade (%) já aplicado nas linhas (catalisador atual). */
+  incr?: number;
   /** Média da qualidade da rolagem (0..1) nos valores com faixa. */
   roll?: number;
 }
@@ -47,6 +51,8 @@ export interface ParsedItem {
   sanctified: boolean;
   unidentified: boolean;
   mirrored: boolean;
+  /** "Foil Unique": único com arte alternativa (preço próprio). */
+  foil: boolean;
   advanced: boolean;
   prefixes: number;
   suffixes: number;
@@ -83,7 +89,12 @@ const RANGE = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/
 function scaleByQuality(parts: ModPart[], tags: string | undefined): void {
   const m = /(\d+(?:\.\d+)?)%\s*Increased/i.exec(tags ?? '');
   if (!m) return;
-  const k = 1 + parseFloat(m[1]) / 100;
+  scaleParts(parts, parseFloat(m[1]));
+}
+
+/** Aumenta em `pct`% os números de uma linha de modificador (arredondando como o jogo). */
+export function scaleParts(parts: ModPart[], pct: number): void {
+  const k = 1 + pct / 100;
   const scale = (v: number, dp: number) => {
     const f = 10 ** dp;
     return Math.round(v * k * f) / f;
@@ -165,6 +176,7 @@ export function parseItem(raw: string): ParsedItem | null {
     sanctified: false,
     unidentified: false,
     mirrored: false,
+    foil: false,
     advanced: false,
     prefixes: 0,
     suffixes: 0,
@@ -174,12 +186,13 @@ export function parseItem(raw: string): ParsedItem | null {
   let afterItemLevel = false;
   for (const sec of sections.slice(1)) {
     const first = sec[0];
-    if (sec.length === 1 && /^(Corrupted|Twice Corrupted|Unidentified|Mirrored|Sanctified)$/.test(first)) {
+    if (sec.length === 1 && /^(Corrupted|Twice Corrupted|Unidentified|Mirrored|Sanctified|Foil Unique)$/.test(first)) {
       if (first === 'Corrupted') item.corrupted = true;
       if (first === 'Twice Corrupted') item.corrupted = item.twiceCorrupted = true;
       if (first === 'Unidentified') item.unidentified = true;
       if (first === 'Mirrored') item.mirrored = true;
       if (first === 'Sanctified') item.sanctified = true;
+      if (first === 'Foil Unique') item.foil = true;
       continue;
     }
     if (first.startsWith('Item Level: ')) {
@@ -244,6 +257,11 @@ export function parseItem(raw: string): ParsedItem | null {
         }
         const { text: t } = cleanSuffix(l.replace(/\s+—\s+Unscalable Value$/, '').replace(LEGACY_RANGE, ''));
         const { parts, rolls } = parseLine(t);
+        const incr = /(\d+(?:\.\d+)?)%\s*Increased/i.exec(cur.tags ?? '');
+        if (incr) {
+          (cur.baseLines ??= []).push(JSON.parse(JSON.stringify(parts)) as ModPart[]);
+          cur.incr = parseFloat(incr[1]);
+        }
         scaleByQuality(parts, cur.tags);
         cur.lines.push(parts);
         if (rolls.length) cur.roll = ((cur.roll ?? 0) * (cur.lines.length - 1) + rolls.reduce((a, b) => a + b, 0) / rolls.length) / cur.lines.length;

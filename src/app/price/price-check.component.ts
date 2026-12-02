@@ -8,12 +8,14 @@ import { ItemLangService } from '../core/item-lang.service';
 import { IconsService } from '../core/icons.service';
 import { CURRENCY_OPTIONS, LISTED_OPTIONS, applyQuality, applyRange, buildPlan, withRange, type ItemFilterState, type Listing, type ListedOption, type NumFilter, type PricePlan, type StatFilter } from '../core/price/price-build';
 import { PriceDataService, type AnointData, type Augment } from '../core/price/price-data.service';
+import { socketedAugments } from '../core/price/price-extraction';
+import { CATALYSTS, applyCatalyst, canCatalyst, catalystAmounts, type CatalystType } from '../core/price/price-catalyst';
 import { PriceService, type ListingRow } from '../core/price/price.service';
 import { ClickOutsideDirective } from '../shared/click-outside.directive';
 import { NumFieldComponent } from './num-field.component';
 
 /** Filtros numéricos editáveis (mín/máx) da faixa de chips. */
-type NumKey = 'ilvl' | 'quality' | 'gemLevel' | 'tier' | 'sockets' | 'reqLevel';
+type NumKey = 'ilvl' | 'quality' | 'gemLevel' | 'tier' | 'sockets' | 'gemSockets' | 'reqLevel';
 
 interface NumChip {
   key: NumKey;
@@ -75,6 +77,90 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
 
   /** Anúncios mostrados: até 20 (duas páginas), como o Exiled Exchange 2. */
   protected readonly rows = computed(() => this.svc.listings().slice(0, 10));
+
+  /* ---------- Editor de catalisador (anéis, amuletos e joias), como o Exiled Exchange 2 ---------- */
+  protected readonly catOpen = signal(false);
+  protected readonly catSel = signal<{ id: string; amount: number } | null>(null);
+  private readonly catPrices = signal<Map<string, number>>(new Map());
+
+  protected readonly canCat = computed(() => {
+    const it = this.item();
+    const p = this.plan();
+    return !!it && !!p && p.mode === 'search' && canCatalyst(it);
+  });
+
+  protected readonly catAmounts = computed(() => catalystAmounts(this.item()?.itemClass ?? ''));
+
+  /** Tipos de catalisador com ícone, nome e preço por unidade (poe.ninja). */
+  protected readonly catRows = computed(() => {
+    const jewel = this.item()?.itemClass === 'Jewels';
+    const sel = this.catSel();
+    return CATALYSTS.map((c) => {
+      const tradeId = jewel ? c.refined : c.normal;
+      const entry = this.data.currency(tradeId);
+      return { id: c.id, name: entry?.text ?? tradeId, icon: entry?.image ?? '', tags: c.tags.join(', '), unit: this.catPrices().get(tradeId) ?? null, on: sel?.id === c.id };
+    });
+  });
+
+  /** Custo total do catalisador escolhido (preço por unidade × quantidade de qualidade). */
+  protected readonly catCost = computed(() => {
+    const sel = this.catSel();
+    const row = sel ? this.catRows().find((r) => r.id === sel.id) : null;
+    return row && row.unit !== null && sel ? row.unit * sel.amount : null;
+  });
+
+  protected async toggleCat(): Promise<void> {
+    this.catOpen.set(!this.catOpen());
+    if (this.catOpen()) this.catPrices.set(await this.svc.loadCatalystPrices());
+  }
+
+  /** Escolhe o tipo (de novo = tira) e a quantidade; refaz os filtros com os valores simulados. */
+  protected pickCatalyst(id: string | null, amount?: number): void {
+    const cur = this.catSel();
+    const amounts = this.catAmounts();
+    let next: { id: string; amount: number } | null;
+    if (id === null) next = cur && amount !== undefined ? { id: cur.id, amount } : cur;
+    else if (cur?.id === id && amount === undefined) next = null;
+    else next = { id, amount: amount ?? cur?.amount ?? amounts.find((a) => a > 0) ?? 20 };
+    if (next && next.amount === 0) next = null;
+    this.catSel.set(next);
+    const it = this.item();
+    const p = this.plan();
+    if (!it || !p) return;
+    const type: CatalystType | null = next ? (CATALYSTS.find((c) => c.id === next!.id) ?? null) : null;
+    const edited = type && next ? applyCatalyst(it, type, next.amount) : it;
+    this.augPicked.set('');
+    this.plan.set(this.withDefaults(buildPlan(edited, this.data, this.rangePct(), p.preset === 'base' ? 'base' : 'pseudo')));
+    this.dirty.set(true);
+  }
+
+  /* ---------- Valor de extração (Σ), como o Exiled Exchange 2 ---------- */
+  private readonly augPrices = signal<Map<string, number>>(new Map());
+
+  /**
+   * Compensa comprar o item só pelas runas? Soma o preço das runas encaixadas, tira o Orb of Extraction e compara com o anúncio mais barato.
+   * Só aparece quando há lucro.
+   */
+  protected readonly extraction = computed(() => {
+    const it = this.item();
+    const first = this.svc.listings()[0]?.div;
+    if (!it || first == null) return null;
+    const runes = socketedAugments(it, this.augAll()).filter((r) => this.augPrices().has(r.name.toLowerCase()));
+    if (!runes.length) return null;
+    const total = runes.reduce((sum, r) => sum + r.count * (this.augPrices().get(r.name.toLowerCase()) ?? 0), 0);
+    const orb = this.svc.toDiv('orb-of-extraction', 1);
+    if (orb === null) return null;
+    const profit = total - orb;
+    if (profit <= 0 || first >= profit) return null;
+    return { total, orb, profit, names: runes.map((r) => (r.count > 1 ? `${r.count}× ${r.name}` : r.name)).join(', ') };
+  });
+
+  /** Carrega o que o Σ precisa (lista de runas e preços) quando o item tem runas encaixadas. */
+  private async loadExtraction(it: ParsedItem): Promise<void> {
+    if (!it.mods.some((m) => m.kind === 'rune')) return;
+    if (!this.augAll().length) this.augAll.set(await this.data.augments());
+    this.augPrices.set(await this.svc.loadAugmentPrices());
+  }
   /** Há mais anúncios do que os 10 mostrados: o botão leva ao site. */
   protected readonly moreOnSite = computed(() => this.svc.total() > this.rows().length);
   protected readonly hasGemCols = computed(() => !!this.plan()?.gem);
@@ -82,7 +168,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   /** Colunas da tabela de anúncios: olho, preço, [nível, Q], [DPS], [iLvl], [conta], listado. */
   protected readonly cols = computed(() => {
     const p = this.plan();
-    return ['22px', 'minmax(0,1fr)', ...(this.hasGemCols() ? ['34px', '34px'] : []), ...(this.hasDps() ? ['46px'] : []), ...(p?.isWaystone ? [] : ['36px']), ...(this.cfgSeller() ? ['88px'] : []), '74px'].join(' ');
+    return ['22px', 'minmax(0,1fr)', ...(this.hasGemCols() ? ['34px', '34px'] : []), ...(this.hasDps() ? ['46px'] : []), ...(p?.isWaystone ? [] : ['36px']), ...(this.cfgSeller() ? ['88px'] : []), '74px', '22px'].join(' ');
   });
 
   /** Margem da busca: 0 na correspondência exata; senão a margem das configurações (padrão 10%, "Amplo"). */
@@ -220,8 +306,9 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     if (f.ilvl.min !== null && !p.unique && !p.gem && !p.isWaystone) out.push({ key: 'ilvl', label: 'price.ilvl', max: false });
     if (p.isWaystone && f.tier.min) out.push({ key: 'tier', label: 'price.tier', max: true });
     if (p.gem) out.push({ key: 'gemLevel', label: 'price.gemLevel', max: true });
+    if (p.gem && f.gemSockets.min) out.push({ key: 'gemSockets', label: 'price.gemSockets', max: false });
     if (f.quality.min) out.push({ key: 'quality', label: 'price.quality', max: false });
-    if (f.sockets.min) out.push({ key: 'sockets', label: 'price.sockets', max: false });
+    if (!p.gem && f.sockets.min) out.push({ key: 'sockets', label: 'price.sockets', max: false });
     if (f.reqLevel.max && !p.gem && !p.unique && !p.isWaystone) out.push({ key: 'reqLevel', label: 'price.reqLevel', max: false, maxOnly: true });
     return out;
   });
@@ -418,8 +505,9 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
       this.problem.set(err);
       return;
     }
-    const plan = buildPlan(parsed, this.data, this.rangePct());
+    const plan = this.withDefaults(buildPlan(parsed, this.data, this.rangePct()));
     this.plan.set(plan);
+    void this.loadExtraction(parsed);
     if (plan.stats.some((s) => s.tag === 'enchant')) {
       void this.data.anoints().then((a) => this.anoints.set(a));
       void this.svc.loadOils();
@@ -429,6 +517,12 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
       return;
     }
     await this.search();
+  }
+
+  /** Configuração "marcar todos os filtros": liga todos os modificadores visíveis (como o EE2). */
+  private withDefaults(plan: PricePlan): PricePlan {
+    if (!this.cfg.config().price.defaultAll || plan.mode !== 'search' || plan.statsIgnored) return plan;
+    return { ...plan, stats: plan.stats.map((s) => (s.kind === 'stat' && !s.hidden && s.tradeId ? { ...s, enabled: true } : s)) };
   }
 
   /** Executa a pesquisa com os filtros atuais. */
@@ -560,8 +654,8 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   }
 
   /** Espelhado/santificado: alterna qualquer → sim → não (como o corrompido). */
-  protected cycleFlag(key: 'mirrored' | 'sanctified'): void {
-    const order: ('any' | 'yes' | 'no')[] = ['any', 'yes', 'no'];
+  protected cycleFlag(key: 'mirrored' | 'sanctified' | 'foil'): void {
+    const order: ('any' | 'yes' | 'no')[] = key === 'foil' ? ['any', 'yes'] : ['any', 'yes', 'no'];
     const cur = this.plan()?.filters[key] ?? 'any';
     this.setFilter(key, order[(order.indexOf(cur) + 1) % order.length]);
   }

@@ -157,6 +157,11 @@
               {{ (p.filters.corrupted === 'yes' ? 'price.corrupted' : p.filters.corrupted === 'no' ? 'price.clean' : 'price.corruptedAny') | t }}
             </button>
           }
+          @if (p.foilItem) {
+            <button class="cp" [class.on]="p.filters.foil === 'yes'" [class.red]="p.filters.foil === 'yes'" (click)="cycleFlag('foil')" [title]="'price.flagHint' | t">
+              {{ 'price.foil.' + p.filters.foil | t }}
+            </button>
+          }
           @if (showFlags()) {
             <button class="cp" [class.on]="p.filters.mirrored !== 'any'" [class.red]="p.filters.mirrored === 'yes'" [class.grn]="p.filters.mirrored === 'no'" (click)="cycleFlag('mirrored')" [title]="'price.flagHint' | t">
               @if (icon('Mirror of Kalandra'); as v) {
@@ -211,6 +216,35 @@
                     </button>
                   } @empty {
                     <p class="note small">{{ 'price.augNone' | t }}</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        @if (canCat()) {
+          <div class="aug" (appClickOutside)="catOpen.set(false)">
+            <button class="tg" [class.on]="catOpen() || catSel()" (click)="toggleCat()">{{ 'price.cat' | t }}{{ catSel() ? ': ' + catSel()!.id + ' ' + catSel()!.amount + '%' : '' }}</button>
+            @if (catOpen()) {
+              <div class="aug-p">
+                <div class="aug-bar">
+                  @for (a of catAmounts(); track a) {
+                    <button class="tg" [class.on]="(catSel()?.amount ?? 0) === a" (click)="pickCatalyst(null, a)" [disabled]="!catSel() && a > 0">{{ a }}%</button>
+                  }
+                  @if (catCost() !== null) {
+                    <span class="note small">{{ svc.format(catCost()) }}</span>
+                  }
+                </div>
+                <div class="aug-list">
+                  @for (r of catRows(); track r.id) {
+                    <button class="aug-i" [class.on]="r.on" (click)="pickCatalyst(r.id)">
+                      @if (r.icon) {
+                        <img [src]="r.icon" alt="" />
+                      }
+                      <span class="an">{{ r.name }}</span>
+                      <span class="at">{{ r.tags }}{{ r.unit !== null ? ' · ' + svc.format(r.unit) : '' }}</span>
+                    </button>
                   }
                 </div>
               </div>
@@ -461,6 +495,7 @@
                 <span>{{ 'price.th.seller' | t }}</span>
               }
               <span>{{ 'price.th.listed' | t }}</span>
+              <span></span>
             </div>
             @for (r of rows(); track r.id) {
               <div class="tr hov" [class.tipped]="tipId() === r.id">
@@ -480,6 +515,15 @@
                   @if (r.count > 1) {
                     <small class="x2">×{{ r.count }}</small>
                   }
+                  @if (r.mine) {
+                    <small class="x2">{{ 'price.you' | t }}</small>
+                  }
+                  @if (r.demand) {
+                    <small class="x2" [title]="'price.demandHint' | t">{{ 'price.demand' | t }}</small>
+                  }
+                  @if (r.gone) {
+                    <small class="x2 bad">{{ 'price.gone' | t }}</small>
+                  }
                 </span>
                 @if (hasGemCols()) {
                   <span class="c-m">{{ r.level ?? '' }}</span>
@@ -495,9 +539,33 @@
                   <span class="c-m who" [title]="r.ign ? r.ign + ' (' + r.account + ')' : r.account">{{ r.ign || r.account }}</span>
                 }
                 <span class="c-m" [title]="r.agoFull">{{ r.ago }}</span>
+                @if (r.whisper) {
+                  <button class="eye-b" [disabled]="r.gone" (click)="svc.whisper(r)" [title]="'price.whisper' | t" aria-label="whisper">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+                  </button>
+                } @else {
+                  <button class="eye-b" [disabled]="r.gone || !svc.tradeUrl()" (click)="openTrade()" [title]="'price.noWhisper' | t" aria-label="open on site">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+                  </button>
+                }
               </div>
             }
           </div>
+          @if (svc.likelyFixed() && p.filters.currency !== 'exalted_divine') {
+            <p class="note fixed">
+              {{ 'price.fixedNote' | t }}
+              <button class="lnk" (click)="setCurrency('exalted_divine')">{{ 'price.fixedBtn' | t }}</button>
+            </p>
+          }
+          @if (extraction(); as ex) {
+            <div class="extract" [title]="ex.names">
+              <b>Σ</b>
+              <span>{{ 'price.extract.runes' | t }} {{ svc.format(ex.total) }}</span>
+              <span>− {{ 'price.extract.orb' | t }} {{ svc.format(ex.orb) }}</span>
+              <span>= <b>{{ svc.format(ex.profit) }}</b></span>
+              <small>{{ ex.names }}</small>
+            </div>
+          }
           @if (moreOnSite() && svc.tradeUrl()) {
             <button class="more-site" (click)="openTrade()">{{ 'price.moreOnSite' | t: { n: rate(svc.total()) } }} ↗</button>
           }

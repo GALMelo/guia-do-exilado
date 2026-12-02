@@ -31,6 +31,14 @@ export interface ListingRow {
   dps: number | null;
   /** Prévia do item (janela ao passar o mouse). */
   tip: TipItem | null;
+  /** Anúncio da própria conta (nome da conta nas configurações). */
+  mine: boolean;
+  /** O site marca o anúncio como já vendido/retirado. */
+  gone: boolean;
+  /** O site marca o item como muito procurado. */
+  demand: boolean;
+  /** Mensagem de sussurro pronta, fornecida pelo site ('@vendedor Hi, I would like to buy...'). */
+  whisper: string;
 }
 
 export interface BulkRow {
@@ -65,7 +73,8 @@ export interface NinjaRef {
 
 interface FetchedItem {
   id: string;
-  listing: { indexed: string; price?: { amount: number; currency: string }; fee?: number; account: { name: string; lastCharacterName?: string; online?: { status?: string } | null } };
+  gone?: boolean;
+  listing: { whisper?: string; in_demand?: boolean; indexed: string; price?: { amount: number; currency: string }; fee?: number; account: { name: string; lastCharacterName?: string; online?: { status?: string } | null } };
   item: TradeItem & { properties?: { name: string; values: [string, number][] }[] };
 }
 
@@ -189,6 +198,45 @@ export class PriceService {
     this.values.set(r.data.primary || 'divine', 1);
   }
 
+  /** Preço (em Divine) de runas e núcleos d'alma pelo nome, do poe.ninja; usado no valor de extração. */
+  private augmentPrices: Promise<Map<string, number>> | null = null;
+  private augmentLeague = '';
+
+  loadAugmentPrices(): Promise<Map<string, number>> {
+    const lg = this.league();
+    if (!this.augmentPrices || this.augmentLeague !== lg) {
+      this.augmentLeague = lg;
+      this.augmentPrices = (async () => {
+        const out = new Map<string, number>();
+        for (const type of ['Runes', 'SoulCores']) {
+          const r = await bridge.price.ninja(lg, type);
+          if (!r.ok || !r.data) continue;
+          for (const l of Object.values(r.data.lines)) out.set(l.name.toLowerCase(), l.value);
+        }
+        return out;
+      })();
+    }
+    return this.augmentPrices;
+  }
+
+  /** Preço (em Divine) de cada catalisador pelo id do site (poe.ninja, tipo Breach). */
+  private catalystPrices: Promise<Map<string, number>> | null = null;
+  private catalystLeague = '';
+
+  loadCatalystPrices(): Promise<Map<string, number>> {
+    const lg = this.league();
+    if (!this.catalystPrices || this.catalystLeague !== lg) {
+      this.catalystLeague = lg;
+      this.catalystPrices = (async () => {
+        const out = new Map<string, number>();
+        const r = await bridge.price.ninja(lg, 'Breach');
+        if (r.ok && r.data) for (const [id, l] of Object.entries(r.data.lines)) out.set(id, l.value);
+        return out;
+      })();
+    }
+    return this.catalystPrices;
+  }
+
   async loadOils(): Promise<void> {
     const lg = this.league();
     if (!lg || this.oilLeague === lg) return;
@@ -258,6 +306,22 @@ export class PriceService {
     this.retry.set(retry);
   }
 
+  /**
+   * Aviso de preço fixado (EE2): com muitos anúncios e poucos em moedas comuns, os preços provavelmente são de brincadeira/fixados
+   * em moedas baratas; o jogador pode filtrar só Exalted/Divine.
+   */
+  readonly likelyFixed = computed(() => {
+    const rows = this.listings();
+    if (rows.length <= 15) return false;
+    const common = rows.filter((r) => /chaos|exalted|divine/i.test(r.currency) || (/^(aug|regal|transmute)$/i.test(r.currency) && r.amount < 30));
+    return common.length < 5;
+  });
+
+  /** Sussurra ao vendedor: manda a mensagem pronta do site para o chat do jogo (uma mensagem por clique). */
+  whisper(row: ListingRow): void {
+    if (row.whisper) bridge.price.whisper(row.whisper);
+  }
+
   /** Link para abrir a mesma busca no site de trade. */
   tradeUrl(): string {
     const id = this.queryId();
@@ -286,7 +350,9 @@ export class PriceService {
 
   private async runSearch(plan: PricePlan, listing: Listing, my: number): Promise<void> {
     const league = this.league();
-    const s = await bridge.price.search(league, buildSearchQuery(plan, listing));
+    let s = await bridge.price.search(league, buildSearchQuery(plan, listing));
+    // O site recusa buscas com muitos filtros (cada grupo "especial OU normal" vale 2): tenta de novo sem esses grupos.
+    if (!s.ok && /too complex/i.test(s.error) && plan.stats.some((x) => (x.enabled && x.anyOrigin && x.alt) || (!x.enabled && x.kind === 'stat'))) s = await bridge.price.search(league, buildSearchQuery(plan, listing, undefined, true));
     if (my !== this.token) return;
     if (!s.ok) return this.fail(s.error, s.retry);
     this.total.set(s.data.total);
@@ -309,7 +375,20 @@ export class PriceService {
     );
   }
 
+  /**
+   * Sussurro montado no formato do jogo, para quando o site não manda o texto pronto (alguns anúncios vêm sem ele).
+   * Precisa do nome do personagem; sem ele não há para quem sussurrar.
+   */
+  private buildWhisper(r: FetchedItem, price: { amount: number; currency: string } | undefined, currencyText: string | undefined): string {
+    const ign = r.listing.account.lastCharacterName;
+    const name = r.item.name || r.item.typeLine || r.item.baseType;
+    if (!ign || !name) return '';
+    const cost = price ? ` listed for ${price.amount} ${currencyText ?? price.currency}` : '';
+    return `@${ign} Hi, I would like to buy your ${name}${cost} in ${this.league()}`;
+  }
+
   private toRows(items: FetchedItem[]): ListingRow[] {
+    const mine = this.cfg.config().price.accountName.trim().toLowerCase();
     return items.map((r) => {
       const price = r.listing.price;
       const cur = price ? this.data.currency(price.currency) : undefined;
@@ -335,6 +414,10 @@ export class PriceService {
         count: 1,
         dps: typeof r.item.extended?.dps === 'number' ? r.item.extended.dps : null,
         tip: toTip(r.item),
+        mine: !!mine && r.listing.account.name.toLowerCase() === mine,
+        gone: !!r.gone,
+        demand: !!r.listing.in_demand,
+        whisper: typeof r.listing.whisper === 'string' && r.listing.whisper ? r.listing.whisper : this.buildWhisper(r, price, cur?.text),
       };
     });
   }

@@ -251,6 +251,9 @@ class TradeClient {
     const hit = this.cached(key, CACHE_TTL_MS);
     if (hit) return hit;
     const j = await this.http(`${GGG}/api/trade2/fetch/${ids.join(',')}?query=${queryId}&realm=poe2`, { gate: 'fetch' });
+    // Diagnóstico (sem dados pessoais): quantos anúncios vieram com sussurro pronto, online ou com compra imediata.
+    const rs = (j.result || []).filter(Boolean);
+    this.log('preço: anúncios', { n: rs.length, sussurro: rs.filter((r) => r.listing && r.listing.whisper).length, token: rs.filter((r) => r.listing && r.listing.whisper_token).length, online: rs.filter((r) => r.listing && r.listing.account && r.listing.account.online).length, imediata: rs.filter((r) => r.listing && r.listing.fee != null).length });
     return this.remember(key, (j.result || []).filter(Boolean));
   }
 

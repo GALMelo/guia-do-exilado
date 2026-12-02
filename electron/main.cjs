@@ -2024,6 +2024,15 @@ function registerIpc() {
       return { ok: false, error: String(err.message || err), retry: err.retry || 0 };
     }
   };
+  // Sussurro ao vendedor: uma mensagem de chat por clique do jogador, só com o PoE2 em foco (mesma regra do /hideout).
+  // Só vale o texto que o site de trade entrega ('@conta ...'); nunca comandos '/'.
+  let lastWhisperAt = 0;
+  ipcMain.on('price:whisper', (_e, text) => {
+    const msg = String(text || '').split(/\r?\n/)[0].trim();
+    if (!/^@\S+ \S/.test(msg) || msg.length > 256 || Date.now() - lastWhisperAt < 3000) return;
+    lastWhisperAt = Date.now();
+    void sendChatCommand(msg);
+  });
   ipcMain.handle('price:leagues', priceCall(() => trade.leagues()));
   ipcMain.handle('price:data', priceCall(() => trade.data()));
   ipcMain.handle('price:stats-pt', priceCall(() => trade.statsPt()));

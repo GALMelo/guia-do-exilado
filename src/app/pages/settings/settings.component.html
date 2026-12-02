@@ -274,6 +274,32 @@
           <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().price.showSeller" (change)="patchBool('price', 'showSeller', $event)" /></div>
         </label>
 
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.account' | t }}</span>
+            <span class="d">{{ 'set.price.account.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <input class="text" [ngModel]="c().price.accountName" (change)="patchPrice({ accountName: $any($event.target).value.trim() })" placeholder="Nome#1234" />
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.private' | t }}</span>
+            <span class="d">{{ 'set.price.private.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <input class="text" [ngModel]="c().price.league" (change)="patchPrice({ league: $any($event.target).value.trim() })" placeholder="My League (PL12345)" />
+          </div>
+        </div>
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.all' | t }}</span>
+            <span class="d">{{ 'set.price.all.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().price.defaultAll" (change)="patchBool('price', 'defaultAll', $event)" /></div>
+        </label>
+
         <h3 class="set-group gap">{{ 'set.price.keys' | t }}</h3>
         <div class="set-row">
           <div class="set-label">

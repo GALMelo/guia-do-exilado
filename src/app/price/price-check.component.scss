@@ -58,6 +58,24 @@
   overflow-y: auto;
 }
 
+.extract {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 15px;
+  small {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 13px;
+  }
+}
+
 .note {
   margin: 6px 0;
   color: var(--text-2);

@@ -111,7 +111,7 @@ export interface AppConfig {
   };
   hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string };
   /** Checagem de preço (modelo do Exiled Exchange 2). */
-  price: { enabled: boolean; league: string; statRange: number; exact: boolean; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean };
+  price: { enabled: boolean; league: string; statRange: number; exact: boolean; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean; accountName: string; defaultAll: boolean };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
   ui: { lang: UiLang; gameNames: GameNamesMode; /** O jogador escolheu o idioma do jogo à mão: a detecção automática não mexe mais. */ gameNamesManual?: boolean; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; };

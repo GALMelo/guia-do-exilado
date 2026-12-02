@@ -90,6 +90,7 @@ contextBridge.exposeInMainWorld('exilado', {
     fetch: (ids, queryId) => ipcRenderer.invoke('price:fetch', ids, queryId),
     exchange: (league, query) => ipcRenderer.invoke('price:exchange', league, query),
     ninja: (league, type) => ipcRenderer.invoke('price:ninja', league, type),
+    whisper: (text) => ipcRenderer.send('price:whisper', text),
   },
   widgets: {
     sendState: (s) => ipcRenderer.send('widgets:state', s),

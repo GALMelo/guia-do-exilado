@@ -141,3 +141,7 @@ As artes de fundo (uma por ato, em `public/art/`, ver [ARTE_PROMPTS.md](ARTE_PRO
 (geradas por IA a partir de texto). A imagem dos interlúdios (`ato-5/6/7.webp`) parece uma captura do jogo; com a decisão do autor
 da seção "Auditoria de 2026-11-29" (imagens da GGG/PoE2 liberadas, app gratuito e sem monetização) isso deixou de ser pendência
 obrigatória, só uma preferência estética.
+
+## Decisão do autor (2026-12-02): sussurro ao vendedor
+
+Na lista do price check, o botão de balão envia **uma mensagem de chat** (o sussurro pronto que o site de trade entrega no anúncio ou, quando ele não vem, um texto no mesmo formato montado pelo app com o personagem, o item, o preço e a liga) por **clique do jogador**, só com o PoE2 em foco, pelo mesmo caminho do `/hideout` (Enter, Ctrl+V, Enter = uma ação, como já registrado acima). Só vale texto que começa com `@personagem` (nunca comando `/`), uma linha, no máximo 256 caracteres e no máximo um a cada 3 s. Anúncio sem personagem para sussurrar ganha um botão que só abre a busca no site. Não há login nem o token do site: a **viagem ao esconderijo do vendedor não foi feita** (exige sessão logada). A previsão de preço do poeprices.info **não foi feita**: o domínio está à venda (GoDaddy) e o serviço não existe mais; enviar o item para lá seria enviar a um terceiro desconhecido.

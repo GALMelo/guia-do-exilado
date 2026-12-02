@@ -60,6 +60,8 @@ export interface ExiladoPriceApi {
   search(league: string, query: unknown): Promise<PriceReply<{ id: string; result: string[]; total: number; inexact: boolean }>>;
   fetch(ids: string[], queryId: string): Promise<PriceReply<unknown[]>>;
   exchange(league: string, query: unknown): Promise<PriceReply<{ id: string; total: number; result: unknown[] }>>;
+  /** Manda a mensagem de sussurro de um anúncio para o chat do jogo (uma mensagem por clique). */
+  whisper(text: string): void;
   ninja(league: string, type: string): Promise<PriceReply<{ rates: Record<string, number>; primary: string; lines: Record<string, { name: string; value: number; change: number | null; volume: number | null; detailsId: string; image: string; spark: number[] }> } | null>>;
 }
 
@@ -211,6 +213,7 @@ function browserFallback(): ExiladoBridge {
       fetch: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       exchange: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       ninja: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      whisper: () => {},
     },
     widgets: {
       sendState: () => {},

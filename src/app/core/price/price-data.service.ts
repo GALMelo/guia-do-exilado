@@ -80,6 +80,7 @@ export class PriceDataService {
   private staticById = new Map<string, StaticEntry>();
   private optionStats: OptionStat[] = [];
   private uniqueByBase = new Map<string, string[]>();
+  private baseTypes = new Set<string>();
   private augmentList: Promise<Augment[]> | null = null;
   private anointData: Promise<AnointData> | undefined;
   private loading: Promise<string | null> | null = null;
@@ -108,6 +109,7 @@ export class PriceDataService {
     }
     for (const g of r.data.items as RawItemGroup[]) {
       for (const e of g.entries ?? []) {
+        if (e.type) this.baseTypes.add(e.type.toLowerCase());
         if (!e.flags?.unique || !e.name || !e.type) continue;
         const k = e.type.toLowerCase();
         const list = this.uniqueByBase.get(k) ?? [];
@@ -155,6 +157,11 @@ export class PriceDataService {
       if (hit !== undefined) return { id: o.id, type: o.type, option: hit };
     }
     return null;
+  }
+
+  /** O site de trade conhece esta base (qualquer item que ele vende, mesmo sem categoria própria no app). */
+  hasType(base: string): boolean {
+    return this.baseTypes.has(base.toLowerCase());
   }
 
   /** Únicos possíveis para uma base (resolver de itens não identificados). */
