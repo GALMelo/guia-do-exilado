@@ -13,7 +13,7 @@
     }
   </nav>
 
-  <!-- Ajuda e Configurações: ficam ao lado dos botões da janela (minimizar, maximizar, fechar) -->
+  <!-- Help and Settings: next to the window buttons (minimize, maximize, close) -->
   <div class="tools">
     @if (problem()) {
       <button type="button" class="tool alert" (click)="openProblem()" [title]="problem()! | t" [attr.aria-label]="problem()! | t">!</button>

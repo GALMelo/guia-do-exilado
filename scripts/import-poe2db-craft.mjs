@@ -1,10 +1,10 @@
-// Gera os dados do simulador de Craft (public/data/craft/*.json) a partir do PoE2DB (poe2db.tw), em inglês e português.
-// Uso: node scripts/import-poe2db-craft.mjs [slug ...]      (sem argumentos, importa todas as classes da lista)
+// Generates the Craft simulator data (public/data/craft/*.json) from PoE2DB (poe2db.tw), in English and Portuguese.
+// Usage: node scripts/import-poe2db-craft.mjs [slug ...]      (without arguments, imports every class in the list)
 //
-// O PoE2DB entrega, em cada página de classe (ex.: /us/Bows), um objeto JSON "new ModsView({...})" com os modificadores
-// (tier a tier: nível, peso, família, texto com faixas), as essências e os modificadores profanados, e a lista de bases em HTML.
-// As páginas são guardadas em scripts/.cache-poe2db/ (fora do Git) para não pedir de novo; pausa entre pedidos.
-// Fonte creditada no app e em docs/NOTICE: PoE2DB (poe2db.tw). Os pesos são os do arquivo do jogo que o site publica.
+// On each class page (e.g. /us/Bows) PoE2DB delivers a JSON object "new ModsView({...})" with the modifiers
+// (tier by tier: level, weight, family, text with ranges), the essences and desecrated modifiers, and the base list in HTML.
+// Pages are cached in scripts/.cache-poe2db/ (outside Git) to avoid requesting them again; pause between requests.
+// Source credited in the app and in docs/NOTICE: PoE2DB (poe2db.tw). The weights are the game file ones the site publishes.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -13,7 +13,7 @@ const cacheDir = path.join(import.meta.dirname, '.cache-poe2db');
 const outDir = path.join(root, 'public', 'data', 'craft');
 const UA = 'Mozilla/5.0 (compatible; guia-do-exilado-import; +https://github.com/zahduk/guia-do-exilado)';
 
-/** Classes de item suportadas: slug da página do PoE2DB, grupo e rótulos. `kind` ajuda a escolher a interface (armadura, arma...). */
+/** Supported item classes: PoE2DB page slug, group and labels. `kind` helps choose the interface (armour, weapon...). */
 export const CLASSES = [
   { slug: 'Bows', group: 'weapon', kind: 'bow' },
   { slug: 'Rings', group: 'jewellery', kind: 'ring' },
@@ -53,7 +53,7 @@ const text = (html) =>
     .replace(/[ \t]+/g, ' ')
     .trim();
 
-/** Extrai o objeto do "new ModsView({...})" contando as chaves (respeitando textos entre aspas). */
+/** Extracts the "new ModsView({...})" object by counting braces (respecting quoted strings). */
 function modsView(html) {
   const key = 'new ModsView(';
   const i = html.indexOf(key);
@@ -84,7 +84,7 @@ const idOf = (hover) => decodeURIComponent(String(hover ?? '')).replace(/^[?]s=/
 const tagsOf = (row) => (row.mod_no ?? []).map((h) => (/data-tag="([^"]+)"/.exec(h) || [])[1]).filter(Boolean);
 const linkName = (html) => text(/>([^<]+)<\/a>/.exec(String(html))?.[1] ?? html);
 
-/** Linha de modificador (um tier). */
+/** Modifier line (one tier). */
 function modRow(r, pt, src) {
   const out = {
     id: r.hover ? idOf(r.hover) : r.Code ?? '',
@@ -116,7 +116,7 @@ function modRow(r, pt, src) {
   return out;
 }
 
-/** Une as listas em inglês e português (mesma ordem; confere pela família e nível). */
+/** Merges the English and Portuguese lists (same order; checked by family and level). */
 function zip(en, pt, src, filter) {
   const rows = [];
   en.forEach((r, i) => {
@@ -127,7 +127,7 @@ function zip(en, pt, src, filter) {
   return rows;
 }
 
-/** Bases do item (cartões em HTML). */
+/** Item bases (HTML cards). */
 function bases(html, slug) {
   const m = new RegExp(`id="(${slug}Item|[A-Za-z]+BaseItem)"`).exec(html);
   const start = m ? m.index : -1;
@@ -150,7 +150,7 @@ function bases(html, slug) {
     .filter(Boolean);
 }
 
-/** Efeitos de runas, núcleos de alma e ídolos que se encaixam nos soquetes (por classe). */
+/** Effects of runes, soul cores and idols that fit the sockets (per class). */
 function socketRows(en, pt) {
   return en.map((r, i) => ({
     name: { en: linkName(r.Name), pt: pt[i] ? linkName(pt[i].Name) : linkName(r.Name) },
@@ -160,7 +160,7 @@ function socketRows(en, pt) {
   }));
 }
 
-/** Outras fontes de modificador da classe (cada uma com o nome do que a dá): influências, Árvore Gênese, Otherworldly, implícitos. */
+/** Other modifier sources of the class (each named after what grants it): influences, Genesis Tree, Otherworldly, implicits. */
 const SOURCES = [
   ['soul', 'soul'],
   ['destruction', 'destruction'],
@@ -196,7 +196,7 @@ function sources(en, pt) {
 
 const pageTitle = (html, slug) => (/<title>([^<]*?)s+-s+PoE2DB/.exec(html)?.[1] ?? slug).replace(/&amp;/g, '&');
 
-/** Baixa a imagem da base para dentro do app (public/icons/bases) e devolve o caminho local; sem rede, mantém o endereço do PoE2DB. */
+/** Downloads the base image into the app (public/icons/bases) and returns the local path; offline, keeps the PoE2DB address. */
 const imgDir = path.join(root, 'public', 'icons', 'bases');
 async function localImage(url) {
   if (!url) return '';

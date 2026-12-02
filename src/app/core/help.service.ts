@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-/** Abre e fecha a Central de ajuda (atalhos, suporte e versão). */
+/** Opens and closes the Help center (hotkeys, support and version). */
 @Injectable({ providedIn: 'root' })
 export class HelpService {
   readonly open = signal(false);

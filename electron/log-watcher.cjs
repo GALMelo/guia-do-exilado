@@ -1,11 +1,11 @@
 'use strict';
 /**
- * LogWatcher — "tail" do Client.txt do Path of Exile 2.
+ * LogWatcher — "tail" of the Path of Exile 2 Client.txt.
  *
- * Apenas lê o arquivo de log que o próprio jogo grava no disco (prática
- * aceita pela GGG). Nenhuma interação com o processo do jogo.
+ * Only reads the log file the game itself writes to disk (a practice
+ * accepted by GGG). No interaction with the game process.
  *
- * Eventos emitidos (via callback):
+ * Emitted events (through the callback):
  *   { type: 'area',  areaId, areaLevel, seed, time, initial }
  *   { type: 'level', character, className, level, time, initial }
  *   { type: 'login', time, initial }
@@ -18,13 +18,13 @@ const POLL_MS = 500;
 
 const RE_AREA = /Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?/;
 const RE_LEVEL = /\] : (.+?) \(([^)]+)\) is now level (\d+)/;
-// "Connected to xxx.login.pathofexile2.com" (login/seleção de personagem) ou abertura do log (jogo iniciado).
-// "] : Nome has been slain." / "has committed suicide." (morte do personagem)
+// "Connected to xxx.login.pathofexile2.com" (login/character selection) or log opening (game started).
+// "] : Name has been slain." / "has committed suicide." (character death)
 const RE_DEATH = /] : (.+?) (?:has been slain|has committed suicide).?$/;
 const RE_LOGIN = /connected to [^ ]*\.login\.|\*{5} LOG FILE OPENING/i;
 const RE_TIME = /^(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2})/;
 
-// IDs de área bugados no PoE2 (mesma correção usada pelo Exile-UI).
+// Bugged area IDs in PoE2 (same fix used by Exile-UI).
 const BUGGED_IDS = { c_g2_9_2_: 'c_g2_9_2', c_g3_16_: 'c_g3_16' };
 
 function parseLine(line) {
@@ -33,7 +33,7 @@ function parseLine(line) {
   if (m) {
     let areaId = m[2].toLowerCase();
     if (BUGGED_IDS[areaId]) areaId = BUGGED_IDS[areaId];
-    // Algumas áreas aparecem com prefixo "c_" no log; os dados usam o ID sem ele.
+    // Some areas show up with a "c_" prefix in the log; the data uses the ID without it.
     areaId = areaId.replace(/^c_(?=(g|p)\d)/, '');
     return { type: 'area', areaId, areaLevel: Number(m[1]), seed: m[3] || null, time };
   }
@@ -86,7 +86,7 @@ class LogWatcher {
     this.timer = null;
   }
 
-  /** Lê o final do arquivo para recuperar a área e o nível atuais. */
+  /** Reads the end of the file to recover the current area and level. */
   backscan(size) {
     const start = Math.max(0, size - BACKSCAN_BYTES);
     const len = size - start;
@@ -110,7 +110,7 @@ class LogWatcher {
       }
       if (lastLevel) this.emit({ ...lastLevel, initial: true });
       if (lastArea) this.emit({ ...lastArea, initial: true });
-      // Último evento foi um login sem área depois: está na tela de login/seleção de personagem.
+      // Last event was a login with no area after it: the player is on the login/character selection screen.
       if (loginAfterArea) this.emit({ type: 'login', time: null, initial: true });
     } finally {
       fs.closeSync(fd);
@@ -125,10 +125,10 @@ class LogWatcher {
       try {
         st = fs.statSync(this.file);
       } catch {
-        return; // arquivo sumiu temporariamente (jogo recriando o log)
+        return; // file disappeared for a moment (the game is recreating the log)
       }
       if (st.size < this.offset) {
-        // Arquivo foi recriado/truncado (ex.: LatestClient.txt em nova sessão).
+        // File was recreated/truncated (e.g. LatestClient.txt in a new session).
         this.offset = 0;
         this.partial = '';
       }

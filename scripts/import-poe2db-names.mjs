@@ -1,9 +1,9 @@
 /**
- * Gera public/data/names-pt.json (inglês → português) a partir das páginas em /pt/ do poe2db.tw:
- * - classes de item (Gloves → Luvas), bases (Sirenscale Gloves → ...), áreas (The Riverbank → Margem do Rio).
- * Faz uma requisição por vez, com pausa, para não sobrecarregar o site. Crédito no NOTICE.md.
+ * Generates public/data/names-pt.json (English → Portuguese) from the poe2db.tw /pt/ pages:
+ * - item classes (Gloves → Luvas), bases (Sirenscale Gloves → ...), areas (The Riverbank → Margem do Rio).
+ * One request at a time, with a pause, so the site is not overloaded. Credit in NOTICE.md.
  *
- * Uso: node scripts/import-poe2db-names.mjs
+ * Usage: node scripts/import-poe2db-names.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,7 +59,7 @@ for (const cat of CATEGORIES) {
   console.log(cat, '→', classes[slugToName(cat)], n, 'bases');
 }
 
-// Únicos: <a class="UniqueItem" href="/pt/Mageblood"><span class="uniqueName">Sangue Mágico</span>
+// Uniques: <a class="UniqueItem" href="/pt/Mageblood"><span class="uniqueName">Sangue Mágico</span>
 const uniques = {};
 const uhtml = await get('Unique_item');
 await sleep(600);
@@ -75,7 +75,7 @@ const areaData = JSON.parse(fs.readFileSync(path.resolve('public/data/areas.json
 const slug = (name) => encodeURIComponent(name.replace(/ /g, '_')).replace(/%27/g, "'");
 for (const a of areaData.areas) {
   if (areas[a.name]) continue;
-  // No poe2db várias áreas têm "The" no começo (ex.: The Bone Pits).
+  // On poe2db several areas start with "The" (e.g. The Bone Pits).
   for (const candidate of [a.name, 'The ' + a.name, a.name.replace(/^The /, '')]) {
     const html = await get(slug(candidate));
     await sleep(500);

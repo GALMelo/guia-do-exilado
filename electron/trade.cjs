@@ -1,10 +1,10 @@
 'use strict';
 /**
- * Checagem de preço: acesso ao site de trade da GGG e ao poe.ninja (somente o processo principal fala com a rede).
+ * Price check: access to the GGG trade site and poe.ninja (only the main process talks to the network).
  *
- * Segue o modelo do Exiled Exchange 2 (MIT): consulta pública do site de trade, um pedido por ação do jogador,
- * limites de taxa lidos dos cabeçalhos `X-Rate-Limit-*` (se a espera passar de 1,5 s, não enfileira: avisa),
- * cache de 5 minutos e lista fechada de hosts. Nada do jogo é enviado, só a consulta de busca do item.
+ * Follows the Exiled Exchange 2 model (MIT): public trade site query, one request per player action,
+ * rate limits read from the `X-Rate-Limit-*` headers (if the wait exceeds 1.5 s it does not queue: it warns),
+ * 5 minute cache for searches and a closed list of hosts. Nothing from the game is sent, only the item search query.
  */
 const { app, net } = require('electron');
 const fs = require('node:fs');
@@ -12,15 +12,19 @@ const path = require('node:path');
 
 const GGG = 'https://www.pathofexile.com';
 const NINJA = 'https://poe.ninja';
-/** Só estes hosts são acessados. */
+/** Only these hosts are accessed. */
 const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'br.pathofexile.com', 'poe.ninja']);
-/** Site de trade em português: só a lista de modificadores, para traduzir itens copiados num cliente em português. */
+/** Portuguese trade site: only the modifier list, to translate items copied from a Portuguese client. */
 const GGG_PT = 'https://br.pathofexile.com';
 const MAX_WAIT_MS = 1500;
 const CACHE_TTL_MS = 5 * 60 * 1000;
-const NINJA_TTL_MS = 30 * 60 * 1000;
+/** poe.ninja prices stay in memory only. Same rhythm as Awakened PoE Trade: checked every 4 min, downloaded
+ *  again after 31 min and only for what was used in the last 20 min. */
+const PRICE_CHECK_MS = 4 * 60 * 1000;
+const PRICE_AGE_MS = 31 * 60 * 1000;
+const PRICE_INTEREST_MS = 20 * 60 * 1000;
 const DATA_TTL_MS = 12 * 60 * 60 * 1000;
-/** Tipos do poe.ninja que têm preços de câmbio (o id do grupo "static" do trade é o mesmo nome). */
+/** poe.ninja types that have exchange prices (the trade "static" group id has the same name). */
 const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach']);
 
 const { tr } = require('./lang.cjs');
@@ -33,13 +37,13 @@ class TradeError extends Error {
 }
 
 /**
- * Limites de uma família de pedidos (search, fetch, exchange). Como o RateLimiter do Exiled Exchange 2,
- * cada regra tem a PRÓPRIA lista de pedidos: uma lista única fazia os pedidos que o servidor já contava
- * numa janela longa (6 h) parecerem pedidos "de agora" nas janelas curtas e bloqueava por minutos.
+ * Limits of a request family (search, fetch, exchange). Like the RateLimiter of Exiled Exchange 2,
+ * each rule has its OWN request list: a single list made requests the server already counted
+ * in a long window (6 h) look like requests made "now" in the short windows, blocking for minutes.
  */
 class RateGate {
   constructor(rules) {
-    this.rules = rules.map((r) => ({ max: r.max, period: r.period, hits: [] })); // o servidor corrige a cada resposta
+    this.rules = rules.map((r) => ({ max: r.max, period: r.period, hits: [] })); // the server corrects it on every response
     this.blockedUntil = 0;
   }
 
@@ -47,7 +51,7 @@ class RateGate {
     r.hits = r.hits.filter((t) => now - t < r.period * 1000);
   }
 
-  /** Quantos ms faltam para poder enviar mais um pedido. */
+  /** How many ms until one more request can be sent. */
   waitMs() {
     const now = Date.now();
     let wait = Math.max(0, this.blockedUntil - now);
@@ -63,7 +67,7 @@ class RateGate {
     for (const r of this.rules) r.hits.push(now);
   }
 
-  /** Ajusta limites e contagem ao que o servidor informou (ex.: "5:10:60,15:60:300" e o estado "1:10:0,1:60:0"). */
+  /** Adjusts limits and counts to what the server reported (e.g. "5:10:60,15:60:300" and the state "1:10:0,1:60:0"). */
   sync(headers) {
     const names = (headers.get('x-rate-limit-rules') || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
     if (!names.length) return;
@@ -76,13 +80,13 @@ class RateGate {
       limits.forEach((part, i) => {
         const [max, period] = part.split(':').map(Number);
         if (!(max > 0 && period > 0)) return;
-        // Folga de 1 s na janela para a diferença de relógio entre nós e o servidor.
+        // 1 s of slack in the window for the clock difference between us and the server.
         const key = `${max}:${period + 1}`;
         const r = old.get(key) ?? { max, period: period + 1, hits: [] };
         next.push(r);
         this.prune(r, now);
         const [hits, , restricted] = (states[i] || '').split(':').map(Number);
-        // O servidor conta também pedidos de outros programas na mesma rede: soma o que faltar só nesta regra.
+        // The server also counts requests from other programs on the same network: add the missing ones to this rule only.
         for (let k = r.hits.length; k < (hits || 0); k++) r.hits.push(now);
         if (restricted > 0) this.blockedUntil = Math.max(this.blockedUntil, now + restricted * 1000);
       });
@@ -100,6 +104,11 @@ class TradeClient {
       exchange: new RateGate([{ max: 5, period: 15 }, { max: 10, period: 90 }]),
     };
     this.cache = new Map();
+    /** poe.ninja prices by league and type: { value, interest, loading }. */
+    this.prices = new Map();
+    this.priceTimer = null;
+    /** Leagues, kept for the whole session. */
+    this.leagueList = null;
     this.dataDir = path.join(app.getPath('userData'), 'price-data');
   }
 
@@ -119,13 +128,13 @@ class TradeClient {
     return value;
   }
 
-  async http(url, { method = 'GET', body, gate } = {}) {
+  async http(url, { method = 'GET', body, gate, fresh } = {}) {
     const host = new URL(url).host;
     if (!ALLOWED_HOSTS.has(host)) throw new TradeError(tr('Host não permitido', 'Host not allowed'));
     const g = gate ? this.gates[gate] : null;
     if (g) {
       const wait = g.waitMs();
-      // Como o Exiled Exchange 2: não enfileira quando a espera é longa; avisa o jogador.
+      // Like Exiled Exchange 2: does not queue when the wait is long; warns the player.
       if (wait > MAX_WAIT_MS) throw new TradeError(tr(`Aguarde ${Math.ceil(wait / 1000)} s para pesquisar de novo.`, `Wait ${Math.ceil(wait / 1000)} s before searching again.`), { retry: Math.ceil(wait / 1000) });
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       g.record();
@@ -137,6 +146,8 @@ class TradeClient {
         method,
         headers: { Accept: 'application/json', 'User-Agent': this.userAgent(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
+        // `fresh`: do not accept a copy still kept by the browser engine.
+        ...(fresh ? { cache: 'no-cache' } : {}),
       });
     } catch (err) {
       throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
@@ -153,7 +164,7 @@ class TradeClient {
     try {
       json = JSON.parse(text);
     } catch {
-      /* resposta que não é JSON (ex.: página do Cloudflare) */
+      /* response that is not JSON (e.g. a Cloudflare page) */
     }
     if (!res.ok || json === null) {
       const msg = json?.error?.message || (res.status === 403 ? tr('O site de trade recusou o acesso (403).', 'The trade site refused access (403).') : tr(`Resposta inesperada do site (${res.status}).`, `Unexpected response from the site (${res.status}).`));
@@ -165,33 +176,36 @@ class TradeClient {
 
   /* ---------------------------------------------------------------- */
 
-  async leagues() {
-    const hit = this.cached('leagues', 30 * 60 * 1000);
-    if (hit) return hit;
-    // Os dois pedidos saem juntos (o poe.ninja diz qual é a liga corrente).
-    const [j, st] = await Promise.all([this.http(`${GGG}/api/trade2/data/leagues`), this.http(`${NINJA}/poe2/api/data/index-state`).catch(() => null)]);
+  /** Asked once per session, like Awakened PoE Trade; `force` (refresh button) asks again. */
+  async leagues(force = false) {
+    if (this.leagueList && !force) return this.leagueList;
+    // Both requests go out together (poe.ninja tells which league is current).
+    const [j, st] = await Promise.all([this.http(`${GGG}/api/trade2/data/leagues`, { fresh: force }), this.http(`${NINJA}/poe2/api/data/index-state`, { fresh: force }).catch(() => null)]);
     const list = (j.result || []).map((l) => ({ id: l.id, text: l.text || l.id }));
     let suggested = '';
     try {
       const cur = (st?.economyLeagues || []).find((l) => l.indexed && !l.hardcore && l.name !== 'Standard' && list.some((x) => x.id === l.name));
       suggested = cur?.name || '';
     } catch {
-      /* sem o poe.ninja, usa o primeiro item que não é Standard nem Hardcore */
+      /* without poe.ninja, use the first item that is neither Standard nor Hardcore */
     }
     if (!suggested) suggested = list.find((l) => !/^(HC |Hardcore|Standard|SSF)/i.test(l.id))?.id || list[0]?.id || 'Standard';
-    return this.remember('leagues', { list, suggested });
+    const result = { list, suggested };
+    // An incomplete answer (poe.ninja down) is not kept: the next call tries again.
+    if (list.length && st) this.leagueList = result;
+    return result;
   }
 
-  /** Carrega dados, liga e preços de câmbio antes do primeiro uso (falhas aqui não importam). */
+  /** Loads data, league and exchange prices before first use (failures here do not matter). */
   async warmUp(league, pt = false) {
-    // Quem usa o jogo em português: já deixa a tradução pronta (o primeiro pedido ao site br leva alguns segundos).
+    // Players with the game in Portuguese: have the translation ready (the first request to the br site takes a few seconds).
     if (pt) void this.statsPt().catch(() => null);
     const [, l] = await Promise.allSettled([this.data(), this.leagues()]);
     const id = league || (l.status === 'fulfilled' ? l.value.suggested : '');
     if (id) await this.ninja(id, 'Currency').catch(() => null);
   }
 
-  /** Dados do site (stats, items, static) em inglês: guardados em disco por 12 h. */
+  /** Site data (stats, items, static) in English: cached on disk for 12 h. */
   async data() {
     const mem = this.cached('data', DATA_TTL_MS);
     if (mem) return mem;
@@ -200,7 +214,7 @@ class TradeClient {
       const st = fs.statSync(file);
       if (Date.now() - st.mtimeMs < DATA_TTL_MS) return this.remember('data', JSON.parse(fs.readFileSync(file, 'utf8')));
     } catch {
-      /* sem cache em disco */
+      /* no disk cache */
     }
     const [stats, items, stat] = await Promise.all([this.http(`${GGG}/api/trade2/data/stats`), this.http(`${GGG}/api/trade2/data/items`), this.http(`${GGG}/api/trade2/data/static`)]);
     const data = { stats: stats.result, items: items.result, static: stat.result, at: Date.now() };
@@ -208,12 +222,12 @@ class TradeClient {
       fs.mkdirSync(this.dataDir, { recursive: true });
       fs.writeFileSync(file, JSON.stringify(data));
     } catch {
-      /* só não guarda em disco */
+      /* just not saved to disk */
     }
     return this.remember('data', data);
   }
 
-  /** Modificadores no site em português (br): ligam o texto em português ao id, igual nos dois idiomas. Guardado em disco por 12 h. */
+  /** Modifiers from the Portuguese (br) site: link the Portuguese text to the id, the same in both languages. Cached on disk for 12 h. */
   async statsPt() {
     const mem = this.cached('data-pt', DATA_TTL_MS);
     if (mem) return mem;
@@ -222,16 +236,16 @@ class TradeClient {
       const st = fs.statSync(file);
       if (Date.now() - st.mtimeMs < DATA_TTL_MS) return this.remember('data-pt', JSON.parse(fs.readFileSync(file, 'utf8')));
     } catch {
-      /* sem cache em disco */
+      /* no disk cache */
     }
-    // Modificadores, itens e moedas em português: mesmas listas e mesma ordem do site em inglês (ids iguais).
+    // Modifiers, items and currencies in Portuguese: same lists in the same order as the English site (same ids).
     const [stats, items, stat] = await Promise.all([this.http(`${GGG_PT}/api/trade2/data/stats`), this.http(`${GGG_PT}/api/trade2/data/items`), this.http(`${GGG_PT}/api/trade2/data/static`)]);
     const data = { stats: stats.result, items: items.result, static: stat.result };
     try {
       fs.mkdirSync(this.dataDir, { recursive: true });
       fs.writeFileSync(file, JSON.stringify(data));
     } catch {
-      /* só não guarda em disco */
+      /* just not saved to disk */
     }
     return this.remember('data-pt', data);
   }
@@ -251,7 +265,7 @@ class TradeClient {
     const hit = this.cached(key, CACHE_TTL_MS);
     if (hit) return hit;
     const j = await this.http(`${GGG}/api/trade2/fetch/${ids.join(',')}?query=${queryId}&realm=poe2`, { gate: 'fetch' });
-    // Diagnóstico (sem dados pessoais): quantos anúncios vieram com sussurro pronto, online ou com compra imediata.
+    // Diagnostics (no personal data): how many listings came with a ready whisper, online or with instant buyout.
     const rs = (j.result || []).filter(Boolean);
     this.log('preço: anúncios', { n: rs.length, sussurro: rs.filter((r) => r.listing && r.listing.whisper).length, token: rs.filter((r) => r.listing && r.listing.whisper_token).length, online: rs.filter((r) => r.listing && r.listing.account && r.listing.account.online).length, imediata: rs.filter((r) => r.listing && r.listing.fee != null).length });
     return this.remember(key, (j.result || []).filter(Boolean));
@@ -266,13 +280,51 @@ class TradeClient {
     return this.remember(key, { id: j.id, total: j.total || 0, result });
   }
 
-  /** Preços de câmbio do poe.ninja por tipo (Currency, Fragments...), em unidades da moeda primária (Divine). */
-  async ninja(league, type) {
+  /**
+   * poe.ninja exchange prices by type (Currency, Fragments...), in units of the primary currency (Divine).
+   * `at` is when they were downloaded. If a new download fails, the old prices keep being used;
+   * with `force` (refresh button) the failure is reported, so the player knows they were not updated.
+   */
+  async ninja(league, type, force = false) {
     if (!NINJA_TYPES.has(type)) return null;
-    const key = `ninja:${league}:${type}`;
-    const hit = this.cached(key, NINJA_TTL_MS);
-    if (hit) return hit;
-    const j = await this.http(`${NINJA}/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`);
+    const key = `${league}:${type}`;
+    let entry = this.prices.get(key);
+    if (!entry) this.prices.set(key, (entry = { league, type, value: null, interest: 0, loading: null }));
+    entry.interest = Date.now();
+    this.watchPrices();
+    if (entry.value && !force && Date.now() - entry.value.at < PRICE_AGE_MS) return entry.value;
+    try {
+      return await this.downloadPrices(entry);
+    } catch (err) {
+      if (entry.value && !force) return entry.value;
+      throw err;
+    }
+  }
+
+  /** One download at a time per entry: callers that arrive meanwhile wait for the same one. */
+  downloadPrices(entry) {
+    entry.loading ??= this.fetchPrices(entry.league, entry.type)
+      .then((value) => (entry.value = value))
+      .finally(() => (entry.loading = null));
+    return entry.loading;
+  }
+
+  /** Background renewal while the prices are being used; stops costing anything when nobody asks for them. */
+  watchPrices() {
+    if (this.priceTimer) return;
+    this.priceTimer = setInterval(() => {
+      const now = Date.now();
+      for (const e of this.prices.values()) {
+        if (!e.value || now - e.value.at < PRICE_AGE_MS || now - e.interest > PRICE_INTEREST_MS) continue;
+        void this.downloadPrices(e).catch(() => null);
+      }
+    }, PRICE_CHECK_MS);
+    this.priceTimer.unref?.();
+  }
+
+  async fetchPrices(league, type) {
+    // Always revalidated with the site: our memory is the cache, so `at` is the real time of the prices.
+    const j = await this.http(`${NINJA}/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`, { fresh: true });
     const names = new Map((j.items || []).map((i) => [i.id, i]));
     const lines = {};
     for (const l of j.lines || []) {
@@ -287,11 +339,11 @@ class TradeClient {
         spark: Array.isArray(l.sparkline?.data) ? l.sparkline.data : [],
       };
     }
-    // A moeda primária (Divine) não tem linha própria: entra com valor 1 para o conversor e os cartões.
+    // The primary currency (Divine) has no line of its own: it enters with value 1 for the converter and the cards.
     const primary = j.core?.primary || 'divine';
     const pit = names.get(primary);
     if (pit && !lines[primary]) lines[primary] = { name: pit.name, value: 1, change: null, volume: null, detailsId: pit.detailsId || '', image: pit.image || '', spark: [] };
-    return this.remember(key, { rates: j.core?.rates || {}, primary: j.core?.primary || 'divine', lines });
+    return { rates: j.core?.rates || {}, primary, lines, at: Date.now() };
   }
 }
 

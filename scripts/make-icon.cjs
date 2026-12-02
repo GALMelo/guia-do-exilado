@@ -1,4 +1,4 @@
-// Gera build/icon.png (512x512) a partir do estandarte. Uso: npx electron scripts/make-icon.cjs
+// Generates build/icon.png (512x512) from the banner. Usage: npx electron scripts/make-icon.cjs
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');

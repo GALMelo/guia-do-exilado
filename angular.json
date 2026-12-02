@@ -49,6 +49,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*.{webp,png,jpg,jpeg,svg}",
+                "input": "content",
+                "output": "content"
               }
             ],
             "styles": [

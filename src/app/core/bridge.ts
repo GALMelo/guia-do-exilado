@@ -35,34 +35,36 @@ export interface HudCommand {
   type: 'prev' | 'next' | 'openRoute' | 'pause' | 'close';
 }
 
-/** Resposta dos pedidos de preço (o processo principal nunca lança: devolve ok/erro). */
+/** Response of price requests (the main process never throws: it returns ok/error). */
 export type PriceReply<T> = { ok: true; data: T } | { ok: false; error: string; retry?: number };
 
 export interface ExiladoPriceApi {
   onShow(cb: (p: { text: string; locked: boolean }) => void): Unsub;
   size(height: number): void;
   close(): void;
-  /** Fixa a janela: ela só fecha pelo ×, Esc ou desafixando (útil para tirar print). */
+  /** Pins the window: it only closes with ×, Esc or unpinning (useful for a screenshot). */
   pin(on: boolean): void;
   dragStart(): void;
   dragEnd(): void;
-  /** Prévia do anúncio sob o mouse (null = saiu da linha); `rowTop` = topo da linha na janela de preço, em px. */
+  /** Preview of the listing under the mouse (null = left the row); `rowTop` = top of the row in the price window, in px. */
   tip(item: unknown | null, rowTop: number): void;
   onTip(cb: (item: unknown) => void): Unsub;
   tipSize(height: number): void;
-  /** Pede o teclado para digitar num campo (a janela normalmente não rouba o foco do jogo). */
+  /** Asks for the keyboard to type in a field (the window normally does not steal focus from the game). */
   focus(): void;
   blur(): void;
-  leagues(): Promise<PriceReply<{ list: { id: string; text: string }[]; suggested: string }>>;
+  /** Kept for the whole session; `force` asks the site again. */
+  leagues(force?: boolean): Promise<PriceReply<{ list: { id: string; text: string }[]; suggested: string }>>;
   data(): Promise<PriceReply<{ stats: unknown[]; items: unknown[]; static: unknown[] }>>;
-  /** Modificadores do site em português (br), para traduzir itens de um cliente em português. */
+  /** Modifiers from the Portuguese (br) trade site, to translate items from a Portuguese client. */
   statsPt(): Promise<PriceReply<{ stats: unknown[]; items: unknown[]; static: unknown[] }>>;
   search(league: string, query: unknown): Promise<PriceReply<{ id: string; result: string[]; total: number; inexact: boolean }>>;
   fetch(ids: string[], queryId: string): Promise<PriceReply<unknown[]>>;
   exchange(league: string, query: unknown): Promise<PriceReply<{ id: string; total: number; result: unknown[] }>>;
-  /** Manda a mensagem de sussurro de um anúncio para o chat do jogo (uma mensagem por clique). */
+  /** Sends the whisper message of a listing to the game chat (one message per click). */
   whisper(text: string): void;
-  ninja(league: string, type: string): Promise<PriceReply<{ rates: Record<string, number>; primary: string; lines: Record<string, { name: string; value: number; change: number | null; volume: number | null; detailsId: string; image: string; spark: number[] }> } | null>>;
+  /** poe.ninja prices (memory only, renewed while in use); `force` downloads now. `at` = download time. */
+  ninja(league: string, type: string, force?: boolean): Promise<PriceReply<{ at: number; rates: Record<string, number>; primary: string; lines: Record<string, { name: string; value: number; change: number | null; volume: number | null; detailsId: string; image: string; spark: number[] }> } | null>>;
 }
 
 export interface ExiladoBridge {
@@ -94,7 +96,7 @@ export interface ExiladoBridge {
   };
   obs: {
     status(): Promise<ObsStatus>;
-    /** O OBS quer ver o app aberto (ligado/desligado): a janela principal grava o próprio DOM só enquanto isso vale. */
+    /** OBS wants to see the open app (on/off): the main window records its own DOM only while this holds. */
     onAppView(cb: (on: boolean) => void): Unsub;
     onAppSnapshot(cb: () => void): Unsub;
     appEvent(payload: { base: string; event: unknown }): void;
@@ -123,7 +125,7 @@ export interface ExiladoBridge {
     size(height: number): void;
     hide(): void;
     interactive(on: boolean): void;
-    /** Abre o Craft of Exile com o item (texto copiado do jogo) já importado. */
+    /** Opens Craft of Exile with the item (text copied from the game) already imported. */
     craftOfExile(text: string): void;
   };
   price: ExiladoPriceApi;
@@ -152,7 +154,7 @@ export interface ExiladoBridge {
   };
 }
 
-/** Implementação de navegador (ng serve sem Electron) para desenvolver a interface. */
+/** Browser implementation (ng serve without Electron) to develop the interface. */
 function browserFallback(): ExiladoBridge {
   const noop = () => () => {};
   const read = <T>(k: string): T | null => {
@@ -163,6 +165,7 @@ function browserFallback(): ExiladoBridge {
     }
   };
   const write = (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v));
+  const appOnly = () => ((read<AppConfig>('gde-config')?.ui?.lang ?? navigator.language).startsWith('en') ? 'Only available in the app.' : 'Disponível só no aplicativo.');
   return {
     isElectron: false,
     config: {
@@ -206,13 +209,13 @@ function browserFallback(): ExiladoBridge {
       tipSize: () => {},
       focus: () => {},
       blur: () => {},
-      leagues: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
-      data: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
-      statsPt: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
-      search: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
-      fetch: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
-      exchange: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
-      ninja: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      leagues: async () => ({ ok: false, error: appOnly() }),
+      data: async () => ({ ok: false, error: appOnly() }),
+      statsPt: async () => ({ ok: false, error: appOnly() }),
+      search: async () => ({ ok: false, error: appOnly() }),
+      fetch: async () => ({ ok: false, error: appOnly() }),
+      exchange: async () => ({ ok: false, error: appOnly() }),
+      ninja: async () => ({ ok: false, error: appOnly() }),
       whisper: () => {},
     },
     widgets: {
@@ -249,7 +252,7 @@ declare global {
 
 export const bridge: ExiladoBridge = window.exilado ?? browserFallback();
 
-/** Status da live do autor (vem do arquivo público de status no GitHub). */
+/** Status of the author's live stream (comes from the public status file on GitHub). */
 export interface ChannelStatus {
   live: boolean;
   title: string;

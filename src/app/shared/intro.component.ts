@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, signal } from '@angular/core';
 import { EmblemComponent } from './emblem.component';
 
-/** A abertura toca uma vez por execução do app (a janela pode ser reaberta várias vezes). */
+/** The intro plays once per app run (the window can be reopened several times). */
 let played = false;
 
-/** Tempo com o estandarte à vista antes de esmaecer (mais 0,5 s de esmaecer). */
+/** Time with the banner in view before fading (plus 0.5 s of fade). */
 const SHOW_MS = 1100;
 
 /**
- * Abertura discreta: o estandarte aparece brevemente no centro e some. Qualquer clique ou tecla pula.
+ * Discreet intro: the banner shows briefly in the center and disappears. Any click or key skips it.
  */
 @Component({
   selector: 'app-intro',
@@ -81,7 +81,7 @@ export class IntroComponent implements OnInit {
 
   ngOnInit(): void {
     if (played) return;
-    // O app abre escondido na bandeja: a animação só começa quando a janela aparece de fato.
+    // The app opens hidden in the tray: the animation only starts when the window actually shows.
     if (document.visibilityState === 'visible') this.start();
     else document.addEventListener('visibilitychange', this.onVisible);
   }

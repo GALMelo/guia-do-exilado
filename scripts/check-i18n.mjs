@@ -1,11 +1,10 @@
-// Confere se o app está completo nos dois idiomas da interface (português e inglês). Uso: npm run check:i18n
-// 1) as mesmas chaves nos dois dicionários, com os mesmos {parâmetros};
-// 2) cada guia em português tem a versão em inglês com a mesma estrutura (capítulos, blocos, tabelas, buscas);
-// 3) a campanha em inglês (public/data/en) cobre todos os passos e bônus;
-// 4) todas as builds têm resumo em inglês.
+// Checks that the app is complete in both interface languages (Portuguese and English). Usage: npm run check:i18n
+// 1) the same keys in both dictionaries, with the same {parameters};
+// 2) the content folders (guides and builds) are valid and complete in both languages (see build-content.mjs);
+// 3) the English campaign (public/data/en) covers every step and bonus.
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { buildContent } from './build-content.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 let errors = 0;
@@ -14,7 +13,7 @@ const fail = (msg) => {
   console.log('ERRO: ' + msg);
 };
 
-/* 1) dicionários */
+/* 1) dictionaries */
 const dict = (file) => {
   const s = fs.readFileSync(path.join(root, 'src/app/core/i18n', file), 'utf8');
   const out = new Map();
@@ -30,7 +29,7 @@ for (const [k, v] of pt) if (en.has(k) && params(v) !== params(en.get(k))) fail(
 const accent = /[ãõçáéíóúâêôà]/i;
 const loan = new Set(['app.name', 'set.hk.admin']);
 for (const [k, v] of en) if (!loan.has(k) && accent.test(v)) fail(`texto com cara de português no inglês: ${k} = ${v.slice(0, 60)}`);
-/* 1b) marcadores de termos do jogo: {g:chave:formas} e {n:Nome} (ver REGRAS 4) */
+/* 1b) game term markers: {g:key:forms} and {n:Name} (see REGRAS 4) */
 const termsSrc = fs.readFileSync(path.join(root, 'src/app/core/game-terms.ts'), 'utf8');
 const termKeys = new Set([...termsSrc.matchAll(/^\s*'?([A-Za-z0-9_.]+)'?:\s*\{\s*en:/gm)].map((m) => m[1]));
 const forms = new Set(['pl', 'f', 'l', 'u', 'o', 'um', 'do', 'no', 'ao', 'pelo']);
@@ -39,7 +38,7 @@ try {
   const n = JSON.parse(fs.readFileSync(path.join(root, 'public/data/names-pt.json'), 'utf8'));
   itemNames = { ...n.items, ...n.uniques, ...n.bases };
 } catch {
-  /* sem o arquivo: não confere os {n:} */
+  /* without the file: the {n:} are not checked */
 }
 for (const [name, d] of [['pt-BR', pt], ['en', en]])
   for (const [k, v] of d) {
@@ -51,40 +50,12 @@ for (const [name, d] of [['pt-BR', pt], ['en', en]])
   }
 console.log(`dicionários: ${pt.size} chaves em português, ${en.size} em inglês`);
 
-/* 2) guias */
-const load = async (f) => import(pathToFileURL(path.join(root, 'src/app/core/guides', f)).href);
-const pairs = [
-  ['craft-basico', 'CRAFT_BASICO'],
-  ['defesas-resistencias', 'DEFESAS_RESISTENCIAS'],
-  ['equipamentos-campanha', 'EQUIPAMENTOS_CAMPANHA'],
-  ['regex-guia', 'REGEX_GUIA'],
-];
-for (const [file, name] of pairs) {
-  const a = (await load(file + '.ts'))[name];
-  const b = (await load(file + '.en.ts'))[name + '_EN'];
-  if (!b) {
-    fail(`guia sem versão em inglês: ${file}`);
-    continue;
-  }
-  if (a.id !== b.id) fail(`${file}: id diferente`);
-  if (a.chapters.length !== b.chapters.length) fail(`${file}: número de capítulos diferente`);
-  a.chapters.forEach((c, i) => {
-    const d = b.chapters[i];
-    if (!d || c.id !== d.id) return fail(`${file}: capítulo ${i + 1} com id diferente`);
-    if (c.blocks.length !== d.blocks.length) return fail(`${file}/${c.id}: número de blocos diferente`);
-    c.blocks.forEach((x, j) => {
-      const y = d.blocks[j];
-      if (x.t !== y.t) return fail(`${file}/${c.id}: bloco ${j + 1} é ${x.t} em português e ${y.t} em inglês`);
-      if (x.t === 'table' && (x.rows.length !== y.rows.length || x.head.length !== y.head.length)) fail(`${file}/${c.id}: tabela ${j + 1} com tamanho diferente`);
-      if (x.t === 'code' && (x.pattern !== y.pattern || x.patternPt !== y.patternPt)) fail(`${file}/${c.id}: a busca do bloco ${j + 1} não pode mudar entre idiomas`);
-      if (x.t === 'cur' && x.items.length !== y.items.length) fail(`${file}/${c.id}: lista de currencies ${j + 1} com tamanho diferente`);
-      if (x.t === 'links' && x.items.map((i2) => i2.url).join() !== y.items.map((i2) => i2.url).join()) fail(`${file}/${c.id}: links diferentes`);
-    });
-  });
-}
-console.log(`guias: ${pairs.length} conferidos`);
+/* 2) guides and builds (content/): English version, same structure, images and fields */
+const content = buildContent();
+content.errors.forEach(fail);
+console.log(`conteúdo: ${content.guides} guias e ${content.builds} builds conferidos`);
 
-/* 3) campanha em inglês */
+/* 3) English campaign */
 const data = (f) => JSON.parse(fs.readFileSync(path.join(root, 'public/data', f), 'utf8'));
 const guide = data('guide.json');
 const guideEn = data('en/guide.json');
@@ -104,12 +75,9 @@ else
   });
 console.log(`campanha: ${Object.keys(guideEn).length} passos e ${bonusesEn.length} bônus em inglês`);
 
-/* 3b) craft: toda classe do índice tem nome nos dois idiomas */
+/* 3b) craft: every class in the index has a name in both languages */
 const craftIndex = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/index.json'), 'utf8'));
 for (const c of craftIndex.classes) if (!pt.has('craft.class.' + c.slug) || !en.has('craft.class.' + c.slug)) fail(`craft: falta o nome da classe ${c.slug} (craft.class.${c.slug})`);
-
-/* 4) builds */
-for (const b of data('builds.json').builds) if (!b.summaryEn) fail(`build sem resumo em inglês: ${b.id}`);
 
 console.log(errors ? `\n${errors} problema(s).` : '\nTudo certo nos dois idiomas.');
 process.exit(errors ? 1 : 0);

@@ -1,8 +1,8 @@
 import { Directive, ElementRef, HostListener, inject, output } from '@angular/core';
 
 /**
- * Avisa quando o usuário clica fora do elemento (ou aperta Esc). Use em qualquer menu, lista ou dica que abre por cima:
- * ponha a diretiva no contêiner que tem o botão E o painel e feche o painel no evento. Regra do app: clicar fora sempre fecha.
+ * Reports when the user clicks outside the element (or presses Esc). Use on any menu, list or tooltip that opens on top:
+ * put the directive on the container that has the button AND the panel and close the panel on the event. App rule: clicking outside always closes.
  */
 @Directive({ selector: '[appClickOutside]' })
 export class ClickOutsideDirective {

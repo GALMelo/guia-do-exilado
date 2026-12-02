@@ -1,22 +1,22 @@
 /**
- * Cloudflare Worker: status da live do canal para o selo do rodapé do Guia do Exilado.
+ * Cloudflare Worker: live status of the channel for the Guia do Exilado footer badge.
  *
- * Consulta a API oficial da Twitch (Helix) e devolve um JSON pequeno com só campos públicos:
+ * Queries the official Twitch API (Helix) and returns a small JSON with public fields only:
  *   { "live": true|false, "title": "...", "game": "...", "viewers": 0, "updated": "2026-11-30T03:00:00.000Z" }
- * É o mesmo formato que o app já lê. A resposta fica em cache por ~45 s, então a Twitch é consultada
- * no máximo algumas vezes por minuto, não importa quantas pessoas usem o app.
+ * Same format the app already reads. The response is cached for ~45 s, so Twitch is queried
+ * at most a few times per minute, no matter how many people use the app.
  *
- * Segredos (configurados no painel da Cloudflare, NUNCA no código):
+ * Secrets (set in the Cloudflare dashboard, NEVER in the code):
  *   TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET
- * Variável opcional: TWITCH_CHANNEL (padrão: zahduk).
+ * Optional variable: TWITCH_CHANNEL (default: zahduk).
  *
- * O app não envia nada ao Worker além do pedido GET comum (sem dados do usuário).
+ * The app sends nothing to the Worker beyond a plain GET request (no user data).
  */
 
 const CACHE_SECONDS = 45;
 const DEFAULT_CHANNEL = 'zahduk';
 
-/** Token da Twitch guardado na memória do Worker enquanto ele estiver ativo. */
+/** Twitch token kept in Worker memory while the instance is alive. */
 let token = { value: '', expires: 0 };
 
 async function getToken(env) {
@@ -33,7 +33,7 @@ async function getToken(env) {
   if (!res.ok) throw new Error('token HTTP ' + res.status);
   const data = await res.json();
   if (!data.access_token) throw new Error('token sem access_token');
-  // Renova 5 min antes de vencer.
+  // Renews 5 min before expiry.
   token = { value: data.access_token, expires: Date.now() + Math.max(60, (data.expires_in || 3600) - 300) * 1000 };
   return token.value;
 }
@@ -43,7 +43,7 @@ async function queryStatus(env) {
   const url = 'https://api.twitch.tv/helix/streams?user_login=' + encodeURIComponent(channel) + '&first=1';
   let res = await fetch(url, { headers: { 'Client-Id': env.TWITCH_CLIENT_ID, Authorization: 'Bearer ' + (await getToken(env)) } });
   if (res.status === 401) {
-    // Token invalidado: pede outro uma vez.
+    // Token invalidated: request another one, once.
     token = { value: '', expires: 0 };
     res = await fetch(url, { headers: { 'Client-Id': env.TWITCH_CLIENT_ID, Authorization: 'Bearer ' + (await getToken(env)) } });
   }
@@ -74,7 +74,7 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method Not Allowed', { status: 405 });
     if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return json({ error: 'segredos nao configurados' }, 500, false);
 
-    // Uma única chave de cache, qualquer que seja o caminho/parâmetros do pedido.
+    // A single cache key, whatever the request path/parameters.
     const cache = caches.default;
     const key = new Request('https://twitch-status.invalid/status.json');
     const hit = await cache.match(key);
@@ -85,11 +85,11 @@ export default {
       ctx.waitUntil(cache.put(key, res.clone()));
       return res;
     } catch (err) {
-      // Não guarda erros em cache; o app trata como "offline" e tenta de novo no próximo ciclo.
+      // Errors are not cached; the app treats them as "offline" and retries on the next cycle.
       return json({ error: String((err && err.message) || err).slice(0, 120) }, 502, false);
     }
   },
 };
 
-// Permite testar a lógica fora da Cloudflare (node --test).
+// Allows testing the logic outside Cloudflare (node --test).
 export { queryStatus };

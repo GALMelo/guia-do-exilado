@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-/** Estandarte com rosa-dos-ventos — marca do Guia do Exilado. */
+/** Banner with compass rose — the Guia do Exilado brand. */
 @Component({
   selector: 'app-emblem',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,16 +19,16 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         <stop offset="1" stop-color="#6b4a30" />
       </linearGradient>
     </defs>
-    <!-- haste -->
+    <!-- pole -->
     <path d="M40 2 L36 10 L40 8 L44 10 Z" fill="url(#metal)" />
     <rect x="6" y="14" width="68" height="4" rx="2" fill="url(#metal)" />
     <circle cx="6" cy="16" r="3.2" fill="#a8774c" />
     <circle cx="74" cy="16" r="3.2" fill="#a8774c" />
-    <!-- tecido rasgado -->
+    <!-- torn cloth -->
     <path d="M10 18 H70 V118 L64 126 L60 116 L54 140 L48 122 L40 152 L33 124 L26 138 L21 118 L15 128 L10 116 Z"
       fill="url(#cloth)" stroke="#6e2a22" stroke-width="0.8" />
     <path d="M10 18 H70 V30 H10 Z" fill="rgba(0,0,0,.25)" />
-    <!-- rosa-dos-ventos -->
+    <!-- compass rose -->
     <g transform="translate(40 66)" stroke="#d49a66" fill="none" stroke-width="1.1">
       <circle r="17" opacity=".75" />
       <circle r="9" opacity=".5" />

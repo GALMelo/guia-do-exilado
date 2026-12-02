@@ -3,14 +3,14 @@ import { provideRouter, withHashLocation } from '@angular/router';
 import { routes } from './app.routes';
 import { ConfigService } from './core/config.service';
 import { DataService } from './core/data.service';
-import { GuideEngine } from './core/guide-engine.service';
+import { GuideEngine } from './features/campaign/guide-engine.service';
 import { LogWatcherService } from './core/log-watcher.service';
 import { ObsAppViewService } from './core/obs-app-view.service';
-import { StateService } from './core/state.service';
-import { TimerService } from './core/timer.service';
+import { StateService } from './features/campaign/state.service';
+import { TimerService } from './features/campaign/timer.service';
 import { UpdateService } from './core/update.service';
 
-/** Janelas de overlay (HUD e item info) só exibem dados; o estado mora na janela principal. */
+/** Overlay windows (HUD and item info) only display data; the state lives in the main window. */
 export const isHudWindow = () => /^#\/(hud|item|macros|price|widget|regex-quick)/.test(location.hash);
 
 export const appConfig: ApplicationConfig = {
@@ -27,9 +27,9 @@ export const appConfig: ApplicationConfig = {
       const updates = inject(UpdateService);
       const obsView = inject(ObsAppViewService);
       await Promise.all([data.load(), config.load()]);
-      // A checagem de preço e a prévia do anúncio também vão para o OBS (gravadas, como o app aberto).
+      // The price check and the listing preview also go to OBS (recorded, like the open app).
       if (/^#\/price/.test(location.hash)) obsView.start();
-      if (isHudWindow()) return; // o HUD só exibe o snapshot enviado pela janela principal
+      if (isHudWindow()) return; // the HUD only displays the snapshot sent by the main window
       await state.load();
       guide.init();
       timer.init();

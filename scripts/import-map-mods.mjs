@@ -1,9 +1,9 @@
 /**
- * Gera public/data/map-mods.json a partir de "data/english/map-info 2.txt" do Exile-UI
- * (MIT, (c) 2022 Lailloken). Só os padrões de texto (em inglês, como no jogo) e o tipo
- * de cada modificador vêm de lá; rótulos pt-BR e notas padrão ficam em src/app/core/map-mods-pt.ts.
+ * Generates public/data/map-mods.json from the Exile-UI "data/english/map-info 2.txt"
+ * (MIT, (c) 2022 Lailloken). Only the text patterns (in English, as in game) and the type
+ * of each modifier come from there; pt-BR labels and default ratings live in src/app/features/maps/map-mods-pt.ts.
  *
- * Uso: node scripts/import-map-mods.mjs "<pasta do Exile-UI>"
+ * Usage: node scripts/import-map-mods.mjs "<Exile-UI folder>"
  */
 import fs from 'node:fs';
 import path from 'node:path';

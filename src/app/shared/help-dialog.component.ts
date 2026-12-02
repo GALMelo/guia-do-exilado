@@ -13,7 +13,7 @@ type Hk = keyof AppConfig['hotkeys'];
 
 interface Row {
   label: string;
-  /** Tecla como o usuário configurou (vazio quando desligado ou sem tecla). */
+  /** Key as the user configured it (empty when off or without a key). */
   keys: string;
   state: 'on' | 'off' | 'unset';
 }
@@ -23,13 +23,13 @@ interface Group {
   rows: Row[];
 }
 
-/** "Capslock" (formato do Electron) vira "Caps Lock"; o resto aparece como foi gravado (ex.: Ctrl+Alt+D). */
+/** "Capslock" (Electron format) becomes "Caps Lock"; the rest shows as saved (e.g. Ctrl+Alt+D). */
 const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lock' : k);
 
 /**
- * Central de ajuda: mostra os atalhos que o jogador REALMENTE configurou (nunca teclas fixas no código), avisa o que está
- * desligado ou sem tecla, leva às configurações de atalhos e indica o Discord como lugar do suporte. Fecha com ESC ou
- * clicando fora.
+ * Help center: shows the hotkeys the player ACTUALLY configured (never fixed keys in code), warns what is
+ * off or without a key, leads to the hotkey settings and points to Discord as the support place. Closes with ESC or
+ * by clicking outside.
  */
 @Component({
   selector: 'app-help-dialog',
@@ -196,7 +196,7 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
       padding-top: 14px;
       border: none;
       border-top: 1px solid var(--line);
-      /* fica visível no fim da coluna mesmo em janelas baixas */
+      /* stays visible at the end of the column even in short windows */
       position: sticky;
       bottom: 0;
       background: var(--panel-2);
@@ -272,7 +272,7 @@ export class HelpDialogComponent {
 
   protected readonly version = computed(() => this.updates.status()?.current || '—');
 
-  /** Atalhos lidos da configuração do jogador, agrupados por função. */
+  /** Hotkeys read from the player's config, grouped by function. */
   protected readonly groups = computed<Group[]>(() => {
     const c = this.cfg.config();
     const t = (k: string): string => this.i18n.t(k);
@@ -299,7 +299,7 @@ export class HelpDialogComponent {
   });
 
   constructor() {
-    // A versão vem do atualizador; garante que ele esteja ligado quando a ajuda abrir.
+    // The version comes from the updater; makes sure it is running when help opens.
     effect(() => {
       if (this.help.open()) {
         this.updates.start();

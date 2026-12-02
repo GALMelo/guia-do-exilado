@@ -5,7 +5,7 @@ import type { AppConfig } from '../core/models';
 
 export type HotkeyName = keyof AppConfig['hotkeys'];
 
-/** Campo de atalho: clique e aperte a tecla; Esc, Backspace ou Delete limpam. Grava em hotkeys.<nome>. */
+/** Hotkey field: click and press the key; Esc, Backspace or Delete clear it. Saves into hotkeys.<name>. */
 @Component({
   selector: 'app-hotkey-field',
   imports: [TPipe],
@@ -37,7 +37,7 @@ export class HotkeyFieldComponent {
   readonly name = input.required<HotkeyName>();
   protected readonly value = computed(() => this.cfg.config().hotkeys[this.name()]);
 
-  /** Converte a tecla pressionada em um "accelerator" do Electron. */
+  /** Converts the pressed key into an Electron "accelerator". */
   protected capture(ev: KeyboardEvent): void {
     ev.preventDefault();
     const name = this.name();
@@ -55,7 +55,7 @@ export class HotkeyFieldComponent {
     if (key === ' ') key = 'Space';
     const mods = [ev.ctrlKey && 'Ctrl', ev.altKey && 'Alt', ev.shiftKey && 'Shift'].filter(Boolean);
     const isF = /^F\d{1,2}$/.test(key);
-    if (!mods.length && !isF && !/^(PageUp|PageDown|Home|End|Insert)$/.test(key)) return; // exige modificador para teclas comuns
+    if (!mods.length && !isF && !/^(PageUp|PageDown|Home|End|Insert)$/.test(key)) return; // requires a modifier for common keys
     this.cfg.patch('hotkeys', { [name]: [...mods, key].join('+') } as never);
   }
 }

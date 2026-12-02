@@ -10,7 +10,7 @@ export const SEED_STRINGS: SavedString[] = [
   { id: 'seed-lvl', name: '+ nível de gemas', category: 'Vendedor', variants: ['"level of all"'] },
 ];
 
-/** Versão do formato da config; sobe quando um padrão muda e precisa de migração. */
+/** Config format version; goes up when a default changes and needs migration. */
 export const CONFIG_VERSION = 8;
 
 export const DEFAULT_CONFIG: AppConfig = {
@@ -34,10 +34,10 @@ export const DEFAULT_CONFIG: AppConfig = {
   itemInfo: { enabled: true, omnikey: true },
   updates: { autoCheck: true },
   ui: { lang: 'pt-BR', gameNames: 'en', appScale: 1.1 },
-  window: { escMenu: true, startMinimized: true, disableGpu: false },
+  window: { escMenu: true, startMinimized: false, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
-  mapInfo: { enabled: true, ranks: {}, hidden: {}, compact: true, hideNeutral: false, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
-  regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true, autoPaste: true } },
+  mapInfo: { enabled: true, ranks: {}, hidden: {}, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
+  regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true } },
 };
 
 function merge<T>(base: T, over: unknown): T {
@@ -59,35 +59,35 @@ export class ConfigService {
     const stored = await bridge.config.get();
     let cfg = merge(structuredClone(DEFAULT_CONFIG), stored ?? {});
     if (!stored?.ui?.lang) {
-      // 1ª abertura (ou config antiga sem idioma): segue o idioma do Windows; quem já usava o app em português continua em português.
+      // 1st launch (or old config without a language): follows the Windows language; whoever already used the app in Portuguese stays in Portuguese.
       const first = !stored || Object.keys(stored).length === 0;
       cfg = { ...cfg, ui: { ...cfg.ui, lang: first ? osLang() : 'pt-BR' } };
       cfg = translateDefaults(cfg, cfg.ui.lang);
     }
     if ((cfg.version ?? 1) < 2) {
-      // v2: omnikey passa a vir ligada, no CapsLock (padrão do Exile-UI).
+      // v2: omnikey is now on by default, on CapsLock (Exile-UI default).
       cfg = { ...cfg, version: 2, hotkeys: { ...cfg.hotkeys, omnikey: cfg.hotkeys.omnikey || 'Capslock' }, itemInfo: { ...cfg.itemInfo, omnikey: true } };
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 3) {
-      // v3: a opção "inglês + português" saiu; vira só inglês (como no cliente do jogo).
+      // v3: the "English + Portuguese" option was removed; it becomes English only (as in the game client).
       const gn = (cfg.ui?.gameNames as string) === 'pt' ? 'pt' : 'en';
       cfg = { ...cfg, version: 3, ui: { ...cfg.ui, gameNames: gn } };
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 4) {
-      // v4: atalhos padrão F5 (hideout) e F3 (menu de macros), sem apagar o que o jogador já escolheu.
+      // v4: default hotkeys F5 (hideout) and F3 (macro menu), without erasing what the player already chose.
       cfg = { ...cfg, version: 4, hotkeys: { ...cfg.hotkeys, hideout: cfg.hotkeys.hideout || 'F5', macroMenu: cfg.hotkeys.macroMenu || 'F3' } };
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 5) {
-      // v5: interesse de farm por mod; começa com o modelo "Currency" (quantidade, raridade, pack size).
+      // v5: farm interest per mod; starts with the "Currency" template (quantity, rarity, pack size).
       cfg = { ...cfg, version: 5, mapInfo: { ...cfg.mapInfo, interest: { '001': 2, '002': 2, '005': 2 }, farmProfile: 'Currency' } };
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 6) {
-      // v6: raridade, quantidade, pack size e waystones são propriedades do waystone (versão atual),
-      // não mods. As estrelas dos mods antigos passam para as propriedades; mínimo sem estrela ganha 1.
+      // v6: rarity, quantity, pack size and waystones are waystone properties (current game version),
+      // not mods. Stars on the old mods move to the properties; a minimum without a star gets 1.
       const move: Record<string, string> = { '002': 'p-rarity', '001': 'p-quantity', '005': 'p-pack', '202': 'p-waystones' };
       const fix = (interest: Record<string, number> = {}, mins: Record<string, number> = {}) => {
         const out = { ...interest };
@@ -101,7 +101,7 @@ export class ConfigService {
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 7) {
-      // v7: interesse passa a ter 3 estrelas (antes: 1 = desejável, 2 = prioritário) → 2 e 3 estrelas.
+      // v7: interest now has 3 stars (before: 1 = nice to have, 2 = priority) → 2 and 3 stars.
       const up = (r: Record<string, number> = {}) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v > 0 ? Math.min(3, v + 1) : v]));
       const mi = cfg.mapInfo;
       const farmProfiles = Object.fromEntries(Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [n, { ...p, interest: up(p.interest) }]));
@@ -109,7 +109,7 @@ export class ConfigService {
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 8) {
-      // v8: o tamanho dos overlays 100% passa a ser o que era 80% (o visual atual continua igual: escala antiga ÷ 0,8).
+      // v8: overlay size 100% is now what used to be 80% (the current look stays the same: old scale ÷ 0.8).
       const old = cfg.hud?.scale ?? 1;
       const scale = Math.max(0.6, Math.min(1.6, Math.round((old / 0.8) * 20) / 20));
       cfg = { ...cfg, version: 8, hud: { ...cfg.hud, scale } };
@@ -121,11 +121,11 @@ export class ConfigService {
       cfg = { ...cfg, regex: { ...cfg.regex, saved: [...seeds, ...cfg.regex.saved], seeded: true } };
       await bridge.config.set(cfg);
     }
-    // Grava os padrões novos (ex.: macros) para o processo principal também enxergá-los.
+    // Saves the new defaults (e.g. macros) so the main process sees them too.
     if (JSON.stringify(stored ?? {}) !== JSON.stringify(cfg)) await bridge.config.set(cfg);
     this.config.set(cfg);
     this.loaded.set(true);
-    // Mudanças feitas pelo processo principal (ex.: atalho de mostrar/ocultar HUD).
+    // Changes made by the main process (e.g. show/hide HUD hotkey).
     bridge.config.onChanged((c) => this.config.set(merge(structuredClone(DEFAULT_CONFIG), c)));
   }
 

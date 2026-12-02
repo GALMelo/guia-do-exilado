@@ -12,15 +12,15 @@ const DICTS: Record<UiLang, Record<string, string>> = { 'pt-BR': PT_BR, en: EN }
 export class I18n {
   private cfg = inject(ConfigService);
   private data = inject(DataService);
-  /** Idioma da interface (Configurações → Idioma). */
+  /** Interface language (Settings → Language). */
   readonly lang = computed<UiLang>(() => this.cfg.config().ui?.lang ?? 'pt-BR');
 
-  /** Etiqueta de região para datas e números ('en-US' ou 'pt-BR'). */
+  /** Locale tag for dates and numbers ('en-US' or 'pt-BR'). */
   readonly locale = computed(() => (this.lang() === 'en' ? 'en-US' : 'pt-BR'));
 
   t(key: string, params?: Record<string, string | number>): string {
     const dict = DICTS[this.lang()] ?? PT_BR;
-    // Termos do jogo ({g:...}, {n:...}) seguem o idioma do jogo, não o da interface. Resolvidos antes dos parâmetros.
+    // Game terms ({g:...}, {n:...}) follow the game language, not the interface one. Resolved before the parameters.
     let text = resolveGameMarkers(dict[key] ?? PT_BR[key] ?? key, this.data.namesMode(), this.lang(), (en) => this.data.gameName(en));
     if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
     return text;

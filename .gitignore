@@ -43,6 +43,10 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 
+# Generated from content/ by scripts/build-content.mjs
+/public/data/builds.json
+/src/app/features/guides/guides.generated.ts
+
 # Electron
 /release
 /release-teste
@@ -52,7 +56,7 @@ Thumbs.db
 /.claude/
 scripts/.cache-poe2db/
 
-# Documentação interna: só fica no GitHub o que é regra (GGG, segurança, projeto) e privacidade
+# Internal documentation: only rules (GGG, security, project) and privacy stay on GitHub
 docs/*
 !docs/POLITICAS_GGG.md
 !docs/SEGURANCA.md

@@ -8,12 +8,12 @@
     var(--bg);
 }
 
-/* Cabeçalho: marca + navegação horizontal (a área vazia arrasta a janela) */
+/* Header: brand + horizontal navigation (the empty area drags the window) */
 .topbar {
   display: flex;
   align-items: flex-start;
   gap: 28px;
-  padding: 10px 150px 0 34px; /* espaço à direita para os botões da janela */
+  padding: 10px 150px 0 34px; /* space on the right for the window buttons */
   -webkit-app-region: drag;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   position: relative;
@@ -73,7 +73,7 @@
   -webkit-app-region: no-drag;
 }
 
-/* Botões de ajuda e configurações, logo à esquerda dos botões nativos da janela */
+/* Help and settings buttons, just left of the native window buttons */
 .tools {
   margin-left: auto;
   display: flex;
@@ -120,7 +120,7 @@
   }
 }
 
-/* Janelas estreitas: com o item Builds o menu tem 8 abas, então fica mais compacto para caber sem rolar para o lado */
+/* Narrow windows: with the Builds item the menu has 8 tabs, so it gets more compact to fit without scrolling sideways */
 @media (max-width: 1180px) {
   .topbar {
     gap: 14px;
@@ -176,7 +176,7 @@
   overflow: auto;
 }
 
-/* Rodapé: estado do log, personagem, cronômetro, atualização e assinatura */
+/* Footer: log state, character, timer, update and signature */
 .statusbar {
   position: relative;
   display: flex;

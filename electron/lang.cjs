@@ -1,13 +1,13 @@
 'use strict';
-/** Idioma da interface no processo principal (bandeja, diálogos, mensagens de erro). Vem de config.ui.lang. */
+/** Interface language in the main process (tray, dialogs, error messages). Comes from config.ui.lang. */
 let lang = 'pt-BR';
 
-/** Define o idioma ('en' ou qualquer outro = português). */
+/** Sets the language ('en', anything else = Portuguese). */
 function setLang(l) {
   lang = l === 'en' ? 'en' : 'pt-BR';
 }
 
-/** Escolhe o texto pelo idioma da interface: tr('português', 'English'). */
+/** Picks the text by interface language: tr('Portuguese text', 'English text'). */
 function tr(pt, en) {
   return lang === 'en' ? en : pt;
 }

@@ -1,15 +1,15 @@
 'use strict';
 /**
- * Detecção da janela em primeiro plano (somente leitura).
+ * Foreground window detection (read only).
  *
- * Segurança / anti-cheat:
- *  - Para saber se o jogo está em foco usa GetForegroundWindow + GetClassNameW + GetWindowTextW (user32): o mesmo tipo de
- *    consulta que qualquer barra de tarefas ou gravador de tela faz.
- *  - ÚNICA exceção (último recurso, só quando classe e título não reconhecem o jogo): consulta o nome do executável da janela
- *    em primeiro plano com OpenProcess + PROCESS_QUERY_LIMITED_INFORMATION (o direito do Gerenciador de Tarefas; decisão do autor
- *    em 29/11/2026, como o PoE Overlay). Sem leitura nem escrita de memória, sem injeção; o handle é fechado na hora.
- *  - Teclas enviadas (keybd_event), todas por UMA ação do jogador e só com o PoE2 em foco: omnikey e checagem de preço
- *    (Ctrl+Alt+C), chat macros/hideout (Enter, Ctrl+V, Enter), menu rápido de regex (Ctrl+F e Ctrl+V) e o ESC repassado.
+ * Security / anti-cheat:
+ *  - To know whether the game is focused it uses GetForegroundWindow + GetClassNameW + GetWindowTextW (user32): the same kind of
+ *    query any taskbar or screen recorder makes.
+ *  - The ONLY exception (last resort, only when class and title do not recognize the game): reads the executable name of the
+ *    foreground window with OpenProcess + PROCESS_QUERY_LIMITED_INFORMATION (the Task Manager right; author's decision
+ *    on 2026-11-29, like PoE Overlay). No memory reads or writes, no injection; the handle is closed right away.
+ *  - Keys sent (keybd_event), all from ONE player action and only with PoE2 focused: omnikey and price check
+ *    (Ctrl+Alt+C), chat macros/hideout (Enter, Ctrl+V, Enter), quick regex menu (Ctrl+F and Ctrl+V) and the forwarded ESC.
  */
 
 let api = null;
@@ -34,7 +34,7 @@ function load() {
       GetWindowThreadProcessId: user32.func('uint32_t __stdcall GetWindowThreadProcessId(void* hWnd, _Out_ uint32_t* pid)'),
       FindWindowW: user32.func('void* __stdcall FindWindowW(str16 cls, str16 title)'),
     };
-    // Último recurso de detecção (nome do executável). Se falhar, as outras estratégias continuam valendo.
+    // Last resort detection (executable name). If it fails, the other strategies still apply.
     try {
       const kernel32 = koffi.load('kernel32.dll');
       api.OpenProcess = kernel32.func('void* __stdcall OpenProcess(uint32_t access, bool inherit, uint32_t pid)');
@@ -44,7 +44,7 @@ function load() {
     } catch (err) {
       console.warn('[win32] consulta do executável indisponível:', err.message);
     }
-    // Só para avisar "o jogo roda como administrador": lê o bit de elevação do token (TOKEN_QUERY), nada mais.
+    // Only to warn "the game runs as administrator": reads the token elevation bit (TOKEN_QUERY), nothing else.
     try {
       const advapi32 = koffi.load('advapi32.dll');
       api.OpenProcessToken = advapi32.func('bool __stdcall OpenProcessToken(void* process, uint32_t access, _Out_ uintptr_t* token)');
@@ -59,7 +59,7 @@ function load() {
   return api;
 }
 
-/** Aperta/solta uma tecla mandando o código virtual E o scancode (como um teclado de verdade). */
+/** Presses/releases a key sending the virtual code AND the scancode (like a real keyboard). */
 function kb(a, vk, flags) {
   let scan = 0;
   try {
@@ -76,16 +76,16 @@ function readWide(fn, hwnd) {
   return len > 0 ? String.fromCharCode(...buf.subarray(0, len)) : '';
 }
 
-/** Texto extra (escolhido pelo jogador) que, se aparecer no título da janela, conta como o jogo. */
+/** Extra text (chosen by the player) that counts as the game when it shows up in the window title. */
 let extraTitle = '';
 function setExtraTitle(text) {
   extraTitle = String(text || '').trim().toLowerCase();
 }
 
 /**
- * Várias formas de reconhecer a janela do jogo, da mais exata para a mais tolerante (como o EE2, o Awakened
- * PoE Trade e o PoE Overlay). Só lê classe e título da janela em primeiro plano; nunca abre o processo do jogo.
- * @returns {string} nome da estratégia que reconheceu, ou '' se não é o jogo
+ * Several ways to recognize the game window, from the strictest to the most tolerant (like EE2, Awakened
+ * PoE Trade and PoE Overlay). Only reads class and title of the foreground window; never opens the game process.
+ * @returns {string} name of the strategy that matched, or '' if it is not the game
  */
 const BROWSER_TITLE = /(google chrome|microsoft.{0,2}edge|mozilla firefox|brave|opera|vivaldi|chromium|\barc\b|youtube|twitch|discord|reddit|\bpáginas?\b|\bpages?\b)/i;
 
@@ -93,25 +93,25 @@ function matchGame(className, title) {
   const t = String(title || '');
   const isPoeClass = className === 'POEWindowClass';
   if (isPoeClass && /path of exile 2/i.test(t)) return 'classe+título';
-  // Título escolhido pelo jogador (Configurações): vale em qualquer classe.
+  // Title chosen by the player (Settings): valid for any class.
   if (extraTitle && t.toLowerCase().includes(extraTitle) && !BROWSER_TITLE.test(t)) return 'título do jogador';
-  // Título do PoE2 em outra classe de janela (GeForce NOW, streaming, clientes diferentes).
-  // Aba de navegador/vídeo com o nome do jogo no título (ex.: "Path of Exile 2 1.0: ... - YouTube - Microsoft Edge") NÃO é o jogo:
-  // o título do jogo é curto e não tem marca de navegador.
+  // PoE2 title on another window class (GeForce NOW, streaming, other clients).
+  // A browser/video tab with the game name in the title (e.g. "Path of Exile 2 1.0: ... - YouTube - Microsoft Edge") is NOT the game:
+  // the game title is short and has no browser brand.
   if (/^path of exile 2\b/i.test(t.trim()) && t.length <= 60 && !BROWSER_TITLE.test(t)) return 'só título';
-  // Classe do PoE com título diferente do esperado (ex.: título traduzido ou vazio). O PoE1 se chama só "Path of Exile".
+  // PoE class with an unexpected title (e.g. translated or empty). PoE1 is called just "Path of Exile".
   if (isPoeClass && !/^path of exile\s*$/i.test(t.trim())) return 'só classe';
   return '';
 }
 
-/** Nomes de executável do cliente (Standalone, Steam, Epic; igual à lista do PoE Overlay). */
+/** Client executable names (Standalone, Steam, Epic; same list as PoE Overlay). */
 const POE_EXE = /^pathofexile(_x64)?(steam|egs)?(_kg)?\.exe$/i;
 const exeCache = new Map();
 
 /**
- * Caminho do executável dono da janela, só para reconhecer o jogo (último recurso).
- * Abre o processo UMA vez por janela, com o direito mínimo de consulta (PROCESS_QUERY_LIMITED_INFORMATION,
- * o mesmo do Gerenciador de Tarefas): sem leitura de memória, sem escrita, e fecha na hora. Fica em cache.
+ * Path of the executable that owns the window, only to recognize the game (last resort).
+ * Opens the process ONCE per window, with the minimum query right (PROCESS_QUERY_LIMITED_INFORMATION,
+ * the same as Task Manager): no memory reads, no writes, and closes right away. Cached.
  */
 function exePathOf(a, hwnd) {
   if (!a.OpenProcess || !a.QueryFullProcessImageNameW) return '';
@@ -142,7 +142,7 @@ function exePathOf(a, hwnd) {
 const elevCache = new Map();
 let selfElev = null;
 
-/** Bit de elevação do token de um processo (handle já aberto). null = não deu para ler. */
+/** Token elevation bit of a process (handle already open). null = could not read it. */
 function tokenElevated(a, proc) {
   const tok = [0];
   if (!a.OpenProcessToken(proc, 0x0008, tok) || !tok[0]) return null; // TOKEN_QUERY
@@ -156,9 +156,9 @@ function tokenElevated(a, proc) {
 }
 
 /**
- * O jogo roda como administrador e o Guia não? Nesse caso o Windows não entrega teclas globais ao Guia.
- * Usa o mesmo handle limitado do nome do executável (PROCESS_QUERY_LIMITED_INFORMATION) e lê só o bit de elevação do token.
- * Se o Windows nega até o token do jogo, é sinal de processo mais privilegiado. Uma vez por processo (cache).
+ * Does the game run as administrator while the Guide does not? In that case Windows does not deliver global keys to the Guide.
+ * Uses the same limited handle as the executable name (PROCESS_QUERY_LIMITED_INFORMATION) and reads only the token elevation bit.
+ * If Windows denies even the game token, it is a sign of a more privileged process. Once per process (cached).
  */
 function gameElevatedOver(a, hwnd) {
   if (!a.OpenProcess || !a.OpenProcessToken || !a.GetTokenInformation || !a.CloseHandleN || !a.GetCurrentProcess) return false;
@@ -176,7 +176,7 @@ function gameElevatedOver(a, hwnd) {
       if (h) {
         try {
           const e = tokenElevated(a, h);
-          out = e === null ? true : e; // negado ao ler o token = mais privilegiado que o Guia
+          out = e === null ? true : e; // denied when reading the token = more privileged than the Guide
           decided = true;
         } finally {
           a.CloseHandle(h);
@@ -187,14 +187,14 @@ function gameElevatedOver(a, hwnd) {
     out = false;
   }
   if (selfElev || decided) {
-    // Erro transitório ao abrir o processo não fica preso no cache.
+    // A transient error when opening the process does not stay cached.
     if (elevCache.size > 50) elevCache.clear();
     elevCache.set(pid, out);
   }
   return out;
 }
 
-/** Por nome do executável: PathOfExile*.exe (o PoE1 é excluído pelo título "Path of Exile" ou pela pasta). */
+/** By executable name: PathOfExile*.exe (PoE1 is excluded by the "Path of Exile" title or by the folder). */
 function matchByExe(a, hwnd, title) {
   const full = exePathOf(a, hwnd);
   if (!full) return '';
@@ -205,9 +205,9 @@ function matchByExe(a, hwnd, title) {
 }
 
 /**
- * Existe uma janela do jogo aberta (mesmo sem foco)? Só procura a janela pela classe "POEWindowClass" (FindWindowW, user32):
- * a mesma consulta de leitura de classe/título; não abre o processo. Serve para o aviso "jogo não encontrado".
- * null = não deu para consultar (sem aviso).
+ * Is there a game window open (even unfocused)? Only looks for the window by the "POEWindowClass" class (FindWindowW, user32):
+ * the same class/title read query; does not open the process. Used for the "game not found" warning.
+ * null = could not check (no warning).
  */
 function gameWindowExists() {
   const a = load();
@@ -230,7 +230,7 @@ function foregroundInfo() {
     if (!hwnd) return { available: true, poeFocused: false, title: '', className: '' };
     const className = readWide(a.GetClassNameW, hwnd);
     const title = readWide(a.GetWindowTextW, hwnd);
-    // O cliente do PoE usa a classe POEWindowClass; o título do PoE2 é "Path of Exile 2".
+    // The PoE client uses the POEWindowClass class; the PoE2 title is "Path of Exile 2".
     const via = matchGame(className, title) || matchByExe(a, hwnd, title);
     return { available: true, poeFocused: !!via, via: via || '', title, className, gameElevated: !!via && gameElevatedOver(a, hwnd) };
   } catch (err) {
@@ -239,16 +239,16 @@ function foregroundInfo() {
 }
 
 /**
- * OMNIKEY (CapsLock por padrão, pode ser desligada): envia UM Ctrl+Alt+C para copiar o item sob o cursor,
- * exatamente o que o jogador faria à mão. É uma ação local do cliente (copiar texto), não uma ação
- * no servidor, e acontece uma vez por tecla apertada — a mesma abordagem do Exile-UI e do
- * Awakened PoE Trade. Só é chamada com o PoE2 em primeiro plano.
+ * OMNIKEY (CapsLock by default, can be turned off): sends ONE Ctrl+Alt+C to copy the item under the cursor,
+ * exactly what the player would do by hand. It is a local client action (copying text), not a server
+ * action, and happens once per key press — the same approach as Exile-UI and
+ * Awakened PoE Trade. Only called with PoE2 in the foreground.
  */
 let copyBusy = false;
 function sendAdvancedCopy() {
   const a = load();
   if (!a) return false;
-  // Tecla segurada repete o atalho: ignora enquanto a cópia anterior ainda termina (sequências sobrepostas prendem o Alt).
+  // A held key repeats the hotkey: ignored while the previous copy is still finishing (overlapping sequences leave Alt stuck).
   if (copyBusy) return false;
   copyBusy = true;
   const VK_CONTROL = 0x11;
@@ -259,10 +259,10 @@ function sendAdvancedCopy() {
   setTimeout(() => kb(a, VK_MENU, 0), 8);
   setTimeout(() => kb(a, VK_C, 0), 16);
   setTimeout(() => kb(a, VK_C, KEYUP), 28);
-  // Soltura com atraso, de trás para frente: Alt primeiro, depois Ctrl.
+  // Delayed release, in reverse order: Alt first, then Ctrl.
   setTimeout(() => kb(a, VK_MENU, KEYUP), 48);
   setTimeout(() => kb(a, VK_CONTROL, KEYUP), 58);
-  // Segurança: se o jogador não está segurando Ctrl/Alt, repete a soltura (não faz nada se já estavam soltas).
+  // Safety: if the player is not holding Ctrl/Alt, release again (does nothing if they were already up).
   setTimeout(() => {
     if (!isKeyDown(VK_MENU)) kb(a, VK_MENU, KEYUP);
     if (!isKeyDown(VK_CONTROL)) kb(a, VK_CONTROL, KEYUP);
@@ -275,7 +275,7 @@ function sendAdvancedCopy() {
 
 const MOD_VK = { ctrl: 0x11, control: 0x11, alt: 0x12, shift: 0x10 };
 
-/** Código de tecla virtual de um pedaço de atalho do Electron ("Ctrl", "D", "F7", "Space"...). */
+/** Virtual key code of a piece of an Electron accelerator ("Ctrl", "D", "F7", "Space"...). */
 function vkOf(token) {
   const t = String(token).trim();
   const low = t.toLowerCase();
@@ -288,7 +288,7 @@ function vkOf(token) {
   return map[low] || 0;
 }
 
-/** Quais modificadores (ctrl/alt/shift) o atalho tem. */
+/** Which modifiers (ctrl/alt/shift) the hotkey has. */
 function modifiersOf(accelerator) {
   return String(accelerator || '')
     .split('+')
@@ -298,12 +298,12 @@ function modifiersOf(accelerator) {
 }
 
 /**
- * COPIAR O ITEM para a checagem de preço (uma vez por tecla do jogador), como o Exiled Exchange 2:
- *  1. solta as teclas do atalho (o jogo não vê "Ctrl+D" nem fica com tecla presa);
- *  2. aperta Ctrl+Alt (só as que o jogador ainda não está segurando, se `keep`) e toca C;
- *  3. 10 ms depois solta o que apertou (o jogo às vezes ignora soltura imediata).
- * @param accelerator atalho usado pelo jogador (ex.: "Ctrl+Alt+D")
- * @param keep se true, mantém os modificadores que o jogador segura (modo "fechar sozinho": segurar Ctrl mantém a janela)
+ * COPY THE ITEM for the price check (once per player key), like Exiled Exchange 2:
+ *  1. releases the hotkey keys (the game does not see "Ctrl+D" or keep a key stuck);
+ *  2. presses Ctrl+Alt (only the ones the player is not already holding, if `keep`) and taps C;
+ *  3. 10 ms later releases what it pressed (the game sometimes ignores an immediate release).
+ * @param accelerator hotkey used by the player (e.g. "Ctrl+Alt+D")
+ * @param keep if true, keeps the modifiers the player holds ("auto-close" mode: holding Ctrl keeps the window)
  */
 function copyItemForPrice(accelerator, keep) {
   const a = load();
@@ -311,7 +311,7 @@ function copyItemForPrice(accelerator, keep) {
   const KEYUP = 0x0002;
   const held = new Set(modifiersOf(accelerator));
   const tokens = String(accelerator || '').split('+').map((x) => x.trim()).filter(Boolean);
-  // 1) solta as teclas do atalho (a de letra sempre; os modificadores só se não for para mantê-los)
+  // 1) release the hotkey keys (the letter always; the modifiers only if they are not to be kept)
   for (const t of [...tokens].reverse()) {
     const vk = vkOf(t);
     if (!vk) continue;
@@ -319,19 +319,19 @@ function copyItemForPrice(accelerator, keep) {
     if (isMod && keep) continue;
     kb(a, vk, KEYUP);
   }
-  // 2) modificadores necessários para o texto avançado (Ctrl+Alt)
+  // 2) modifiers needed for the advanced text (Ctrl+Alt)
   const need = [0x11, 0x12].filter((vk) => !(keep && ((vk === 0x11 && held.has('ctrl')) || (vk === 0x12 && held.has('alt')))));
   for (const vk of need) kb(a, vk, 0);
   kb(a, 0x43, 0);
   kb(a, 0x43, KEYUP);
-  // 3) soltura com pequeno atraso
+  // 3) release after a short delay
   setTimeout(() => {
     for (const vk of [...need].reverse()) kb(a, vk, KEYUP);
   }, 10);
   return true;
 }
 
-/** Guarda a janela em primeiro plano (para devolver o foco a ela depois). */
+/** Remembers the foreground window (to give focus back to it later). */
 function foregroundHandle() {
   const a = load();
   if (!a) return null;
@@ -342,7 +342,7 @@ function foregroundHandle() {
   }
 }
 
-/** Devolve o foco a uma janela guardada (como um Alt+Tab de volta ao jogo, depois de digitar na janela de preço). */
+/** Gives focus back to a remembered window (like an Alt+Tab back to the game, after typing in the price window). */
 function restoreForeground(hwnd) {
   const a = load();
   if (!a || !hwnd) return false;
@@ -354,9 +354,9 @@ function restoreForeground(hwnd) {
 }
 
 /**
- * CHAT MACRO (só com atalho definido pelo jogador): Enter, Ctrl+V, Enter — abre o chat, cola o
- * comando que o app pôs na área de transferência e envia. Uma tecla do jogador = uma mensagem,
- * como o Exile-UI faz. Só é chamada com o PoE2 em primeiro plano.
+ * CHAT MACRO (only with a hotkey set by the player): Enter, Ctrl+V, Enter — opens the chat, pastes the
+ * command the app put in the clipboard and sends it. One player key = one message,
+ * as Exile-UI does. Only called with PoE2 in the foreground.
  */
 function sendChatPaste() {
   const a = load();
@@ -376,7 +376,7 @@ function sendChatPaste() {
   return true;
 }
 
-/** Número que o Windows incrementa a cada cópia (detecta até a mesma cópia repetida). */
+/** Number Windows increments on each copy (detects even the same copy repeated). */
 function clipboardSequence() {
   const a = load();
   if (!a) return null;
@@ -388,8 +388,8 @@ function clipboardSequence() {
 }
 
 /**
- * Só LÊ se uma tecla está pressionada agora (não captura nem bloqueia a tecla: o jogo recebe normalmente).
- * Usado para "segurar ESC abre o Guia por cima do jogo".
+ * Only READS whether a key is pressed right now (does not capture or block it: the game receives it normally).
+ * Used for "hold ESC to open the Guide over the game".
  */
 function isKeyDown(vk) {
   const a = load();
@@ -402,8 +402,8 @@ function isKeyDown(vk) {
 }
 
 /**
- * Devolve ao jogo UMA tecla que o próprio jogador apertou (usado pelo ESC: um toque rápido
- * passa para o jogo normalmente; segurar abre o Guia). Não cria ações novas no jogo.
+ * Forwards to the game ONE key the player pressed (used by ESC: a quick tap
+ * passes to the game normally; holding opens the Guide). Creates no new actions in the game.
  */
 function sendKeyTap(vk) {
   const a = load();
@@ -414,8 +414,8 @@ function sendKeyTap(vk) {
 }
 
 /**
- * Ctrl + uma tecla (ex.: Ctrl+F e Ctrl+V na busca do vendedor). Só é chamada depois de o
- * jogador escolher uma busca no menu rápido: uma escolha = esse par de teclas na interface.
+ * Ctrl + one key (e.g. Ctrl+F and Ctrl+V in the vendor search). Only called after the
+ * player picks a search in the quick menu: one choice = this pair of keys in the interface.
  */
 function sendCtrlTap(vk) {
   const a = load();

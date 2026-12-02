@@ -1,8 +1,8 @@
 import { GAME_TERMS, type GameTerm } from './game-terms';
 
 /**
- * Troca de termos do jogo em texto livre (guias, campanha, builds): leva as palavras do jogo para o idioma do jogo,
- * seja qual for o idioma em que o texto foi escrito. Só mexe nas palavras; artigos ficam como estão no texto.
+ * Swaps game terms in free text (guides, campaign, builds): takes the game words to the game language,
+ * whatever language the text was written in. Only touches the words; articles stay as they are in the text.
  */
 const NOUNS = ['waystone', 'currency', 'gem', 'rune', 'socket', 'essence', 'omen', 'alloy', 'flux', 'charm', 'tattoo'];
 const ADJECTIVES = ['corrupted', 'desecrated', 'mirrored', 'fractured'];
@@ -31,10 +31,10 @@ function build(): { toPt: Pair[]; toEn: Pair[] } {
     if (!t) return;
     for (const [i, v] of variants(t, adjective).entries()) {
       if (v.en.toLowerCase() === v.pt.toLowerCase()) continue;
-      // As formas femininas só valem de português para inglês (em inglês não há gênero; a masculina é a base).
+      // Feminine forms only apply from Portuguese to English (English has no gender; masculine is the base).
       const feminine = i >= 2;
       if (!feminine) toPt.push([v.en, v.pt]);
-      // "moeda" e "currency" não viram um do outro no texto em português (a moeda comum não é o termo do jogo).
+      // "moeda" and "currency" do not turn into each other in Portuguese text (a plain coin is not the game term).
       if (key === 'currency') continue;
       toEn.push([v.pt, v.en]);
     }
@@ -46,7 +46,7 @@ function build(): { toPt: Pair[]; toEn: Pair[] } {
 
 function compile(pairs: Pair[]): { re: RegExp; map: Map<string, string> } {
   const map = new Map<string, string>();
-  // Se duas formas têm a mesma palavra de origem (ex.: singular e plural iguais em inglês), vale a primeira (singular, masculina).
+  // If two forms have the same source word (e.g. singular and plural equal in English), the first one wins (singular, masculine).
   for (const [from, to] of pairs) if (!map.has(from.toLowerCase())) map.set(from.toLowerCase(), to);
   const words = [...map.keys()].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return { re: new RegExp('(?<![\\p{L}\\p{N}_{:-])(' + words.join('|') + ')(?![\\p{L}\\p{N}_}:])', 'giu'), map };
@@ -56,7 +56,7 @@ const BUILT = build();
 const TO_PT = compile(BUILT.toPt);
 const TO_EN = compile(BUILT.toEn);
 
-/** Troca as palavras do jogo do texto para o idioma do jogo ('pt' ou 'en'). */
+/** Swaps the game words of the text to the game language ('pt' or 'en'). */
 export function swapGameTerms(text: string, mode: 'en' | 'pt'): string {
   if (!text) return text;
   const { re, map } = mode === 'pt' ? TO_PT : TO_EN;
@@ -64,7 +64,7 @@ export function swapGameTerms(text: string, mode: 'en' | 'pt'): string {
     const to = map.get(m.toLowerCase());
     if (!to) return m;
     const upper = m.charAt(0) !== m.charAt(0).toLowerCase();
-    // Mantém a inicial (maiúscula/minúscula) do texto original.
+    // Keeps the initial (uppercase/lowercase) of the original text.
     return (upper ? to.charAt(0).toUpperCase() : to.charAt(0).toLowerCase()) + to.slice(1);
   });
 }

@@ -1,5 +1,5 @@
 'use strict';
-/** Persistência simples em JSON dentro da pasta de dados do usuário. */
+/** Simple JSON persistence inside the user data folder. */
 const fs = require('node:fs');
 const path = require('node:path');
 

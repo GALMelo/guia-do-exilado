@@ -5,8 +5,8 @@ import { ConfigService } from './config.service';
 import type { EnvInfo, LogAreaEvent, LogEvent, LogLevelEvent } from './models';
 
 /**
- * Recebe do processo principal os eventos do Client.txt (área, nível, login)
- * e o estado do ambiente (foco do jogo, inatividade).
+ * Receives from the main process the Client.txt events (area, level, login)
+ * and the environment state (game focus, inactivity).
  */
 @Injectable({ providedIn: 'root' })
 export class LogWatcherService {
@@ -20,14 +20,14 @@ export class LogWatcherService {
   readonly status = signal<'waiting' | 'ok' | 'not-found' | 'error'>('waiting');
   readonly env = signal<EnvInfo>({ focusDetection: false, poeFocused: true, appFocused: true, idleSec: 0 });
 
-  /** Eventos de área "ao vivo" (não inclui a leitura inicial do histórico). */
+  /** "Live" area events (does not include the initial history read). */
   readonly areaEntered$ = new Subject<LogAreaEvent>();
   readonly levelUp$ = new Subject<LogLevelEvent>();
-  /** Todas as áreas, inclusive a recuperada do histórico ao abrir o app (initial=true). */
+  /** All areas, including the one recovered from history when the app opens (initial=true). */
   readonly area$ = new Subject<LogAreaEvent>();
-  /** Voltou para a tela de login/seleção de personagem. */
+  /** Went back to the login/character selection screen. */
   readonly login$ = new Subject<void>();
-  /** O personagem morreu: a próxima área é o renascimento, não um avanço na rota. */
+  /** The character died: the next area is the respawn, not an advance on the route. */
   readonly death$ = new Subject<void>();
 
   private started = false;
@@ -38,7 +38,7 @@ export class LogWatcherService {
     this.started = true;
     bridge.log.onEvent((ev) => this.handle(ev));
     bridge.env.onUpdate((env) => this.env.set(env));
-    // Pede ao processo principal para (re)iniciar a leitura agora que estamos ouvindo.
+    // Asks the main process to (re)start reading now that we are listening.
     void bridge.log.restart().then((s) => {
       this.file.set(s.file);
       if (!bridge.isElectron) this.status.set('waiting');
@@ -59,8 +59,8 @@ export class LogWatcherService {
         if (!ev.initial) this.areaEntered$.next(ev);
         break;
       case 'level':
-        // Sem personagem configurado: segue o primeiro visto e ignora membros do grupo.
-        // Um personagem novo (nível ≤ 2) assume o lugar.
+        // No character configured: follows the first one seen and ignores party members.
+        // A new character (level ≤ 2) takes its place.
         if (!this.cfg.config().log.character && this.character() && ev.character !== this.character() && ev.level > 2 && !ev.initial) break;
         this.character.set(ev.character);
         this.className.set(ev.className);
@@ -68,7 +68,7 @@ export class LogWatcherService {
         if (!ev.initial) this.levelUp$.next(ev);
         break;
       case 'death':
-        // Ignora mortes de outros personagens (grupo) quando já sabemos quem é o nosso.
+        // Ignores deaths of other characters (party) once we know which one is ours.
         if (!ev.initial && (!this.character() || ev.character === this.character())) this.death$.next();
         break;
       case 'login':

@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
 import { ChannelService, DISCORD_URL, SUPPORT_URL, TWITCH_URL, YOUTUBE_URL } from '../core/channel.service';
-import { DISCORD_PATH, TWITCH_PATH, YOUTUBE_PATH } from '../core/brand-paths';
+import { DISCORD_PATH, TWITCH_PATH, YOUTUBE_PATH } from './brand-paths';
 import { I18n, TPipe } from '../core/i18n/i18n';
 
 /**
- * Selo do canal no rodapé: Apoiar (xícara + texto; só o ícone com a live no ar), Discord, YouTube e Twitch como ícones.
- * Ao vivo na Twitch, ela mostra "Ao vivo · Vem assistir!". "Apoiar" abre uma tela de doação opcional.
+ * Channel badge in the footer: Support (cup + text; icon only while live), Discord, YouTube and Twitch as icons.
+ * When live on Twitch, it shows "Live · Come watch!". "Support" opens an optional donation screen.
  */
 @Component({
   selector: 'app-channel-badge',

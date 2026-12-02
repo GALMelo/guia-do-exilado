@@ -1,8 +1,8 @@
-// Acrescenta em public/data/map-mods.json o texto em português de cada modificador de waystone (campo "ptPatterns"),
-// usado pela busca de waystones quando o Idioma do jogo é Português. Uso: node scripts/import-map-mods-pt.mjs
-// Fonte: lista de modificadores do site de trade (br.pathofexile.com e www.pathofexile.com). Os ids são os mesmos nos dois
-// idiomas, então ligamos o texto em inglês do Exile-UI ao texto em inglês do trade e pegamos o português do mesmo id.
-// Rode de novo ao trocar de liga/patch. Mods que não acharmos ficam sem ptPatterns (sem token em português).
+// Adds to public/data/map-mods.json the Portuguese text of each waystone modifier ("ptPatterns" field),
+// used by the waystone search when the game language is Portuguese. Usage: node scripts/import-map-mods-pt.mjs
+// Source: modifier list of the trade site (br.pathofexile.com and www.pathofexile.com). Ids are the same in both
+// languages, so the Exile-UI English text is linked to the trade English text and the Portuguese comes from the same id.
+// Run again on a new league/patch. Mods we cannot find stay without ptPatterns (no Portuguese token).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,11 +28,11 @@ const norm = (t) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Linhas que o trade escreve diferente do Exile-UI (conferidas à mão pelo texto do trade em inglês e português). */
+/** Lines the trade site writes differently from Exile-UI (checked by hand against the English and Portuguese trade text). */
 const OVERRIDE = {
-  // "Monsters have #% increased Elemental Ailment Application" (o trade escreve "Monster have")
+  // "Monsters have #% increased Elemental Ailment Application" (the trade site writes "Monster have")
   'Monsters have # increased Elemental Ailment Application': 'Monstros têm a aplicação de afecção elemental aumentada em #%',
-  // "Players have #% less Cooldown Recovery Rate": o trade só traz a versão "more" (+#%); a "less" é -#% no mesmo formato
+  // "Players have #% less Cooldown Recovery Rate": the trade only has the "more" version (+#%); "less" is -#% in the same format
   'Players have # less Cooldown Recovery Rate': 'Jogadores têm -#% de velocidade de recarga',
   // "#% less effect of Curses on Monsters"
   'less effect of Curses on Monsters': '-#% de efeito de maldições em monstros',

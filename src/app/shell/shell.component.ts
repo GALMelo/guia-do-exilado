@@ -2,15 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { bridge } from '../core/bridge';
 import { HelpService } from '../core/help.service';
-import { HudSyncService } from '../core/hud-sync.service';
+import { HudSyncService } from '../features/campaign/hud-sync.service';
 import { I18n, TPipe } from '../core/i18n/i18n';
-import { LevelService } from '../core/level.service';
+import { LevelService } from '../features/campaign/level.service';
 import { LogWatcherService } from '../core/log-watcher.service';
-import { TimerService } from '../core/timer.service';
-import { MapTrackerService } from '../core/map-tracker.service';
-import { ToolsService } from '../core/tools.service';
+import { TimerService } from '../features/campaign/timer.service';
+import { MapTrackerService } from '../features/maps/map-tracker.service';
+import { ToolsService } from '../features/tools/tools.service';
 import { UpdateService } from '../core/update.service';
-import { WidgetSyncService } from '../core/widget-sync.service';
+import { WidgetSyncService } from '../features/tools/widget-sync.service';
 import { IconComponent } from '../shared/icon.component';
 import { EmblemComponent } from '../shared/emblem.component';
 import { ChannelBadgeComponent } from '../shared/channel-badge.component';
@@ -33,7 +33,7 @@ export class ShellComponent {
   protected help = inject(HelpService);
   private router = inject(Router);
 
-  /** Chave do texto do aviso vermelho (!) ao lado da ajuda; vazio = nenhum problema (o botão some). */
+  /** Text key of the red warning (!) next to help; empty = no problem (the button disappears). */
   protected readonly problem = computed(() => {
     const e = this.log.env();
     if (e.gameElevated) return 'alert.admin';
@@ -45,11 +45,11 @@ export class ShellComponent {
   protected openProblem(): void {
     void this.router.navigateByUrl('/configuracoes?s=hotkeys');
   }
-  /** Instanciado aqui para os alarmes seguirem contando (e tocando) mesmo sem abrir a aba. */
+  /** Instantiated here so the alarms keep counting (and ringing) even without opening the tab. */
   private readonly tools = inject(ToolsService);
-  /** Publica os alarmes e as notas fixas para os overlays por cima do jogo. */
+  /** Publishes the alarms and pinned notes to the overlays over the game. */
   private readonly widgetSync = inject(WidgetSyncService);
-  /** Registra as passadas de mapa (Atlas) o tempo todo, mesmo sem abrir a aba. */
+  /** Records the map runs (Atlas) all the time, even without opening the tab. */
   private readonly mapTracker = inject(MapTrackerService);
 
   protected readonly nav = [

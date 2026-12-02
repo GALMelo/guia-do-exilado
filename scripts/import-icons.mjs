@@ -1,7 +1,7 @@
-// Baixa os ícones do poe.ninja (moedas, essências, presságios, runas...) para dentro do app: public/icons/ninja/*.png
-// e gera public/data/icons.json (nome em inglês, minúsculo -> arquivo). O app usa o arquivo local e só cai para a internet
-// quando o item é novo e ainda não está aqui. Uso: node scripts/import-icons.mjs   (npm run icons)
-// Os ícones são arte do jogo (liberada para uso pelo autor, ver docs/REGRAS.md). Já baixados não são pedidos de novo.
+// Downloads the poe.ninja icons (currencies, essences, omens, runes...) into the app: public/icons/ninja/*.png
+// and generates public/data/icons.json (lowercase English name -> file). The app uses the local file and only goes to the internet
+// when the item is new and not here yet. Usage: node scripts/import-icons.mjs   (npm run icons)
+// The icons are game art (use cleared by the author, see docs/REGRAS.md). Already downloaded ones are not requested again.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -60,7 +60,7 @@ await Promise.all(
   }),
 );
 
-// Alloys (o poe.ninja não lista): imagens do PoE2DB.
+// Alloys (poe.ninja does not list them): PoE2DB images.
 const miscDir = path.join(root, 'public', 'icons', 'misc');
 fs.mkdirSync(miscDir, { recursive: true });
 const ALLOY = { 'expansive alloy': 'StandardVerisium', 'cyclonic alloy': 'ImbuedVerisium', 'sovereign alloy': 'Alloy1' };

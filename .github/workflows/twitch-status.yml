@@ -1,13 +1,13 @@
-# Consulta a API oficial da Twitch e grava um JSON pequeno na branch "status".
-# O app (selo do rodapé) só lê esse arquivo público; ele nunca fala com a Twitch nem usa chaves.
+# Queries the official Twitch API and writes a small JSON to the "status" branch.
+# The app (footer badge) only reads that public file; it never talks to Twitch and uses no keys.
 #
-# Configuração única (ver docs/TWITCH_STATUS.md):
-#   - Segredos do repositório: TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET (app criado em dev.twitch.tv).
-#   - Variável opcional TWITCH_CHANNEL (padrão: zahduk).
+# One-time setup (see docs/TWITCH_STATUS.md):
+#   - Repository secrets: TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET (app created at dev.twitch.tv).
+#   - Optional variable TWITCH_CHANNEL (default: zahduk).
 #
-# A branch "status" tem sempre UM commit (force-push): o histórico do projeto não enche.
-# Só grava quando algo muda ou, no máximo, a cada ~20 min (sinal de vida: o app ignora status
-# com mais de 40 min).
+# The "status" branch always has a SINGLE commit (force-push): the project history does not fill up.
+# It only writes when something changes or at most every ~20 min (heartbeat: the app ignores a status
+# older than 40 min).
 
 name: Twitch status
 
@@ -42,7 +42,7 @@ jobs:
             exit 0
           fi
 
-          # curl sem -f: se a Twitch recusar, mostramos o motivo (nunca imprime os segredos).
+          # curl without -f: if Twitch refuses, we show the reason (secrets are never printed).
           tok_out=$(curl -sS -w '\n%{http_code}' -X POST "https://id.twitch.tv/oauth2/token" \
             -d "client_id=$TWITCH_CLIENT_ID" -d "client_secret=$TWITCH_CLIENT_SECRET" \
             -d "grant_type=client_credentials")
@@ -61,7 +61,7 @@ jobs:
           code=$(echo "$resp" | tail -n1); resp=$(echo "$resp" | sed '$d')
           if [ "$code" != "200" ]; then echo "Erro da API (HTTP $code): $resp"; exit 1; fi
 
-          # Só campos públicos da live; título e jogo limitados em tamanho.
+          # Public stream fields only; title and game are length limited.
           core=$(echo "$resp" | jq -c '
             (.data // [] | map(select(.type == "live")) | .[0]) as $s
             | if $s == null then {live: false, title: "", game: "", viewers: 0}
@@ -69,7 +69,7 @@ jobs:
           now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           out=$(echo "$core" | jq -c --arg t "$now" '. + {updated: $t}')
 
-          # Pula quando nada mudou e o último status ainda é recente.
+          # Skips when nothing changed and the last status is still recent.
           old=$(curl -fsS "https://raw.githubusercontent.com/$REPO/status/twitch.json" 2>/dev/null || echo '{}')
           old_core=$(echo "$old" | jq -cS 'del(.updated)' 2>/dev/null || echo '{}')
           new_core=$(echo "$core" | jq -cS '.')

@@ -1,4 +1,4 @@
-/* Guia do Exilado — tema escuro com cobre/laranja, tipografia serifada. */
+/* Guia do Exilado — dark theme with copper/orange, serif typography. */
 :root {
   --bg: #181613;
   --bg-2: #1c1916;
@@ -12,7 +12,7 @@
   --ember: #ff9b4a;
   --text: #e4ded3;
   --text-2: #cdc4b5;
-  /* Texto secundário: claro o bastante para ler em cima do fundo escuro (antes #8f8170). */
+  /* Secondary text: light enough to read on the dark background (before #8f8170). */
   --muted: #a89f90;
   --title: #f1ebe0;
   --blue: #9cc0f0;
@@ -22,9 +22,9 @@
   --warn: #f0a04b;
   --danger: #ec6a5a;
   --radius: 10px;
-  /* Escala de texto única do app (base 17px, já multiplicada pelo tamanho do texto do app). */
+  /* Single text scale of the app (base 17px, already multiplied by the app text size). */
   --page-x: clamp(24px, 3vw, 56px);
-  /* Escala de texto ÚNICA do app (use só estes tokens): legenda, secundário, corpo, destaque, subtítulo, título de seção, título de página, números grandes. */
+  /* SINGLE text scale of the app (use only these tokens): caption, secondary, body, emphasis, subtitle, section title, page title, large numbers. */
   --fs-xs: 0.85rem;
   --fs-sm: 0.95rem;
   --fs-md: 1.05rem;
@@ -43,7 +43,7 @@
   box-sizing: border-box;
 }
 
-/* Janela principal: o texto acompanha a largura da janela (17px na janela padrão, até 24px maximizada). */
+/* Main window: text follows the window width (17px in the default window, up to 24px maximized). */
 html:not(:has(body.hud-mode)) {
   font-size: clamp(15px, calc(8px + 0.68vw), 24px);
 }
@@ -117,7 +117,7 @@ textarea {
   background: transparent;
 }
 
-/* Botões */
+/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -236,7 +236,7 @@ textarea {
   }
 }
 
-/* Switch (com texto ao lado: .switch; sozinho dentro de uma linha de ajuste: input.toggle) */
+/* Switch (with text beside: .switch; alone inside a settings row: input.toggle) */
 .switch {
   display: flex;
   align-items: center;
@@ -278,7 +278,7 @@ input.toggle {
     }
 }
 
-/* Seletor com a seta própria */
+/* Select with its own arrow */
 select {
   appearance: none;
   cursor: pointer;
@@ -303,8 +303,8 @@ input[type='range'] {
   cursor: pointer;
 }
 
-/* ===== Padrão das telas de ajustes (Configurações e "Ajustes" de cada aba) =====
-   Linha = título + descrição curta à esquerda, controle à direita. */
+/* ===== Settings screens pattern (app Settings and "Settings" of each tab) =====
+   Row = title + short description on the left, control on the right. */
 .set-head {
   padding-bottom: 14px;
   margin-bottom: 2px;
@@ -477,7 +477,7 @@ code {
   color: #ead6bb;
 }
 
-/* Abas internas de cada página (Campanha, Regex, Mapas): um único estilo. */
+/* Inner tabs of each page (Campaign, Regex, Maps): a single style. */
 .subtabs {
   display: flex;
   align-items: center;
@@ -513,7 +513,7 @@ code {
   }
 }
 
-/* Overlays desenhados dentro do OBS: sem botões de fechar/arrastar (ninguém clica lá). */
+/* Overlays drawn inside OBS: no close/drag buttons (nobody clicks there). */
 body.obs-live .x,
 body.obs-live .grip,
 body.obs-live .hclose {

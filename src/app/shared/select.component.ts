@@ -9,9 +9,9 @@ export interface SelectOption {
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
 
 /**
- * Caixa de seleção do app (no lugar do <select> do navegador): painel escuro no estilo do Guia,
- * pesquisa quando a lista é longa, opções em ordem alfabética (desligue com [sort]="false" para listas com ordem própria, como níveis),
- * teclado (setas, Enter, Esc, letras) e fecha ao clicar fora.
+ * App select box (in place of the browser <select>): dark panel in the Guide style,
+ * search when the list has more than 4 options, options in alphabetical order (turn off with [sort]="false" for lists with their own order, such as levels),
+ * keyboard (arrows, Enter, Esc, letters) and closes on outside click.
  */
 @Component({
   selector: 'app-select',
@@ -42,7 +42,8 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
   `,
   styles: `
     :host {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
       position: relative;
       min-width: 0;
       max-width: 100%;
@@ -54,7 +55,8 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
       gap: 12px;
       width: 100%;
       min-width: 160px;
-      padding: var(--sel-pad-y, 9px) 14px var(--sel-pad-y, 9px) 16px;
+      height: 2.5rem;
+      padding: 0 14px 0 16px;
       font-size: var(--fs-md);
       border: 1px solid var(--line);
       border-radius: 999px;
@@ -166,7 +168,7 @@ export class SelectComponent {
 
   readonly options = input<SelectOption[]>([]);
   readonly value = input<string | number | null>(null);
-  /** Ordem alfabética (padrão). Use false quando a lista tem uma ordem própria (níveis, 1 → 2 → 3). */
+  /** Alphabetical order (default). Use false when the list has its own order (levels, 1 → 2 → 3). */
   readonly sort = input(true);
   readonly placeholder = input('');
   readonly disabled = input(false);
@@ -181,8 +183,8 @@ export class SelectComponent {
     return this.sort() ? o.sort((a, b) => collator.compare(a.label, b.label)) : o;
   });
   protected readonly query = signal('');
-  /** Lista longa (mais de 7 opções): mostra o campo de pesquisa. */
-  protected readonly searchable = computed(() => this.sorted().length > 7);
+  /** Lists with more than 4 options get the search field. */
+  protected readonly searchable = computed(() => this.sorted().length > 4);
   protected readonly shown = computed(() => {
     const q = this.query().trim().toLowerCase();
     return q ? this.sorted().filter((o) => o.label.toLowerCase().includes(q)) : this.sorted();
@@ -214,7 +216,7 @@ export class SelectComponent {
     this.active.set(Math.max(0, idx));
     this.open.set(true);
     if (this.searchable()) setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.srch input')?.focus());
-    // Leva a opção marcada para a vista.
+    // Scrolls the selected option into view.
     setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector('li.hl')?.scrollIntoView({ block: 'nearest' }));
   }
 
@@ -233,7 +235,7 @@ export class SelectComponent {
     this.focusButton();
   }
 
-  /** Devolve o foco ao botão (a pesquisa tinha levado o foco para o campo de busca). */
+  /** Returns focus to the button (the search had taken focus to the search field). */
   private focusButton(): void {
     (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('button.sel')?.focus();
   }

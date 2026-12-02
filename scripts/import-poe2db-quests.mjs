@@ -1,7 +1,7 @@
 /**
- * Gera public/data/quests.json com as missões da campanha e suas recompensas oficiais,
- * a partir da página Quest do poe2db.tw (inglês e português, na mesma ordem).
- * Uso: node scripts/import-poe2db-quests.mjs
+ * Generates public/data/quests.json with the campaign quests and their official rewards,
+ * from the poe2db.tw Quest page (English and Portuguese, in the same order).
+ * Usage: node scripts/import-poe2db-quests.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +24,7 @@ function toLines(html) {
     .filter(Boolean);
 }
 
-/** Missão = [nome, Normal|Optional, Ato/Interlúdio, (Reward: ...)?, descrição?] */
+/** Quest = [name, Normal|Optional, Act/Interlude, (Reward: ...)?, description?] */
 function parse(lines, words) {
   const quests = [];
   for (let i = 0; i + 2 < lines.length; i++) {
@@ -51,7 +51,7 @@ async function get(lang) {
 const en = parse(await get('us'), { kind: ['Normal', 'Optional'], act: /^(Act \d|Interlude)/, reward: /^Reward:\s*/ });
 await new Promise((r) => setTimeout(r, 800));
 const ptLines = await get('pt');
-// Descobre as palavras em português olhando a mesma posição da primeira missão.
+// Finds the Portuguese words by looking at the same position of the first quest.
 const pt = parse(ptLines, { kind: ['Normal', 'Opcional'], act: /^(Ato \d|Interlúdio)/, reward: /^Recompensa:\s*/ });
 
 const out = en.map((q, i) => ({

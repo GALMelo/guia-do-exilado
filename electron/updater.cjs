@@ -1,12 +1,12 @@
 'use strict';
 /**
- * Atualizador: verifica a última Release do GitHub (zahduk/guia-do-exilado),
- * baixa o EXE certo (instalador ou portátil) e o executa.
+ * Updater: checks the latest GitHub Release (zahduk/guia-do-exilado),
+ * downloads the right EXE (installer or portable) and runs it.
  *
- * - Versão instalada (NSIS): baixa o instalador, roda em modo silencioso (/S) e reabre o app.
- * - Versão portátil: baixa o novo portátil para a mesma pasta e o abre.
- * Só baixa arquivos de releases deste repositório (github.com), confere o tamanho e o SHA-256
- * informado pelo GitHub (sem SHA-256 a atualização é recusada).
+ * - Installed version (NSIS): downloads the installer, runs it silently (/S) and reopens the app.
+ * - Portable version: downloads the new portable into the same folder and opens it.
+ * Only downloads release files of this repository (github.com), checks the size and the SHA-256
+ * reported by GitHub (without a SHA-256 the update is refused).
  */
 const { app } = require('electron');
 const fs = require('node:fs');
@@ -117,7 +117,7 @@ class Updater {
       await new Promise((r) => out.end(r));
     }
     if (asset.size && done !== asset.size) throw new Error(tr('Download incompleto', 'Incomplete download'));
-    // O SHA-256 informado pelo GitHub é obrigatório: sem ele não há como saber se o EXE baixado é o que foi publicado.
+    // The SHA-256 reported by GitHub is mandatory: without it there is no way to know the downloaded EXE is the published one.
     const digest = String(asset.digest || '');
     if (!digest.startsWith('sha256:')) {
       fs.rmSync(tmp, { force: true });

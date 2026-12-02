@@ -1,16 +1,16 @@
 'use strict';
 /**
- * Guia do Exilado — processo principal do Electron.
+ * Guia do Exilado — Electron main process.
  *
- * Postura anti-cheat (ver docs/SEGURANCA.md e docs/POLITICAS_GGG.md):
- *  - Só lê o Client.txt que o jogo grava em disco.
- *  - Consulta qual janela está em primeiro plano (classe/título). Como ÚLTIMO recurso para reconhecer o jogo, consulta o nome
- *    do executável da janela com PROCESS_QUERY_LIMITED_INFORMATION apenas (sem leitura nem escrita de memória; ver win32.cjs).
- *  - Nunca lê memória, nunca injeta código, nunca captura a tela.
- *  - A área de transferência só é lida por causa de uma ação do jogador no jogo (copiar um item), com o PoE2 em foco.
- *  - Teclas enviadas ao jogo, sempre por UMA ação do jogador e só com o PoE2 em foco (lista completa em docs/SEGURANCA.md):
- *    omnikey e checagem de preço (um Ctrl+Alt+C), chat macros/hideout (uma mensagem), menu rápido de regex (Ctrl+F e Ctrl+V
- *    para colar a busca no campo, opcional) e o ESC repassado (um toque curto = um ESC).
+ * Anti-cheat stance (see docs/SEGURANCA.md and docs/POLITICAS_GGG.md):
+ *  - Only reads the Client.txt the game writes to disk.
+ *  - Checks which window is in the foreground (class/title). As a LAST resort to recognize the game, reads the window's
+ *    executable name with PROCESS_QUERY_LIMITED_INFORMATION only (no memory reads or writes; see win32.cjs).
+ *  - Never reads memory, never injects code, never captures the screen.
+ *  - The clipboard is only read because of a player action in the game (copying an item), with PoE2 focused.
+ *  - Keys sent to the game, always from ONE player action and only with PoE2 focused (full list in docs/SEGURANCA.md):
+ *    omnikey and price check (one Ctrl+Alt+C), chat macros/hideout (one message), quick regex menu (Ctrl+F and Ctrl+V
+ *    to paste the search into the field) and the forwarded ESC (a short tap = one ESC).
  */
 const { app, BrowserWindow, ipcMain, clipboard, powerMonitor, shell, dialog, screen, globalShortcut, Tray, Menu, nativeImage, protocol, net } = require('electron');
 const { pathToFileURL } = require('url');
@@ -29,14 +29,14 @@ const { TradeClient } = require('./trade.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
 /**
- * Overlays (HUD, item info, macros) escalam com a altura da tela, como o Exile-UI:
- * 1080p = 100%, 1440p ≈ 133%, 4K ≈ 200%; o jogador ainda ajusta em Configurações → HUD.
+ * Overlays (HUD, item info, macros) scale with screen height, like Exile-UI:
+ * 1080p = 100%, 1440p ≈ 133%, 4K ≈ 200%; the player can still adjust it in Settings → HUD.
  */
 const BASE_SCALE = 0.8;
 function overlayZoom() {
   const { bounds } = screen.getPrimaryDisplay();
   const user = Number(config?.hud?.scale) || 1;
-  // O tamanho 100% é o que antes era 80%: BASE_SCALE faz o padrão ficar menor (pedido do autor).
+  // Size 100% is what used to be 80%: BASE_SCALE makes the default smaller (author's request).
   return Math.max(0.4, Math.min(3, (bounds.height / 1080) * BASE_SCALE * user));
 }
 const BASE_HUD = { width: 440, height: 300 };
@@ -44,7 +44,7 @@ function hudSize() {
   const z = overlayZoom();
   return { width: Math.round(BASE_HUD.width * z), height: Math.round(BASE_HUD.height * z) };
 }
-/** Popup de item/waystone: 30% menor que os outros overlays (pedido dos jogadores). */
+/** Item/waystone popup: 30% smaller than the other overlays (players' request). */
 const ITEM_SCALE = 0.7;
 function itemZoom() {
   return overlayZoom() * ITEM_SCALE;
@@ -52,28 +52,28 @@ function itemZoom() {
 function itemWidth() {
   return Math.round(600 * itemZoom());
 }
-/** Menu rápido de regex: um pouco menor que os outros overlays (dimensões compactas). */
+/** Quick regex menu: a bit smaller than the other overlays (compact dimensions). */
 function regexZoom() {
   return overlayZoom() * 0.95;
 }
-/** Menus rápidos (regex e macros) têm o mesmo tamanho e o mesmo visual. */
+/** Quick menus (regex and macros) share size and look. */
 function regexWidth() {
   return Math.round(400 * regexZoom());
 }
 function macroWidth() {
   return regexWidth();
 }
-/** Janela de preço: um pouco menor que os outros overlays (tem bastante conteúdo). */
+/** Price window: a bit smaller than the other overlays (it has a lot of content). */
 function priceZoom() {
-  // Letra ~7% maior (o texto é pequeno no jogo); a largura em px de design cai na mesma proporção.
+  // Font ~7% larger (text is small in game); the width in design px shrinks by the same ratio.
   return overlayZoom() * PRICE_FONT_BOOST;
 }
 const PRICE_FONT_BOOST = 1.07;
 function priceWidth() {
-  // Janela real ~13% mais estreita que a antiga (575 → 500 do zoom antigo) e mais 16% agora (420), depois +5% (441): em px de design, 441 / boost.
+  // Real window ~13% narrower than the old one (575 → 500 of the old zoom), then 16% more (420), then +5% (441): in design px, 441 / boost.
   return Math.round((441 / PRICE_FONT_BOOST) * priceZoom());
 }
-/** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
+/** Text size of the main window (Settings → Language and text). */
 function appZoom() {
   return Math.max(0.8, Math.min(1.6, Number(config?.ui?.appScale) || 1.1));
 }
@@ -81,7 +81,7 @@ function applyZoom(win) {
   if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === priceWin || win === priceTipWin ? priceZoom() : win === regexWin || win === macroWin ? regexZoom() : overlayZoom());
 }
 
-// Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
+// Development/tests: separate data folder (does not touch the real settings).
 if (process.env.GDE_USER_DATA) app.setPath('userData', process.env.GDE_USER_DATA);
 
 if (!app.requestSingleInstanceLock()) {
@@ -95,12 +95,12 @@ let itemWin = null;
 let macroWin = null;
 let regexWin = null;
 let priceWin = null;
-/** Prévia do item de um anúncio (aparece ao lado da janela de preço, sem receber o mouse). */
+/** Preview of a listing's item (shows next to the price window and ignores the mouse). */
 let priceTipWin = null;
 const priceTip = { rowTop: 0, height: 200, hideTimer: null, shown: false };
 let trade = null;
 let updater = null;
-// Janela principal por cima do jogo (segurando ESC ou "Ver rota"); volta a minimizar ao clicar no jogo.
+// Main window over the game (holding ESC or "See route"); minimizes again on a click in the game.
 let overGame = false;
 let escTimer = null;
 let updateTimer = null;
@@ -108,7 +108,7 @@ let channel = null;
 let obs = null;
 const macroState = { visible: false, shownAt: 0, height: 300 };
 const regexState = { visible: false, shownAt: 0, height: 400 };
-// Enquanto um chat macro usa a área de transferência, o item info ignora as mudanças.
+// While a chat macro is using the clipboard, item info ignores changes.
 let suppressClipUntil = 0;
 const MACRO_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 let configStore;
@@ -119,12 +119,12 @@ let autoDetectTimer = null;
 let envTimer = null;
 let focusTimer = null;
 let lastEnvKey = '';
-// Estado do jogo visto pelo log: na tela de login/seleção de personagem ou dentro de uma área.
+// Game state as seen by the log: on the login/character selection screen or inside an area.
 const game = { atLogin: false, hasArea: false, campaign: false };
 let dragTimer = null;
 /**
- * Passo do laço que arrasta os overlays (e do cursor no OBS). No Windows o relógio do Node anda em passos de ~15,6 ms:
- * pedir 16 ms vira ~31 ms (cerca de 30 quadros por segundo); 8 ms dá ~64 (60 fps). Só mexe a janela quando o cursor muda de lugar.
+ * Step of the loop that drags the overlays (and the OBS cursor). On Windows the Node clock moves in ~15.6 ms steps:
+ * asking for 16 ms becomes ~31 ms (about 30 fps); 8 ms gives ~64 (60 fps). The window only moves when the cursor does.
  */
 const DRAG_MS = 8;
 // Item info
@@ -132,10 +132,10 @@ let clipTimer = null;
 let lastClip = '';
 let lastSeq = null;
 let forceShowUntil = 0;
-// Atalhos só ficam registrados com o PoE2 em primeiro plano (o CapsLock volta ao normal fora do jogo).
+// Hotkeys are only registered while PoE2 is in the foreground (CapsLock goes back to normal outside the game).
 let hotkeysActive = false;
 
-/* Log de diagnóstico (userData/debug.log), para investigar problemas relatados. */
+/* Diagnostic log (userData/debug.log), to investigate reported problems. */
 let debugFile = null;
 function dlog(...args) {
   try {
@@ -143,14 +143,14 @@ function dlog(...args) {
     if (fs.existsSync(debugFile) && fs.statSync(debugFile).size > 512 * 1024) fs.renameSync(debugFile, debugFile + '.old');
     fs.appendFileSync(debugFile, new Date().toISOString() + ' ' + args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ') + '\n');
   } catch {
-    /* ignora */
+    /* ignore */
   }
 }
-/** Atalhos que o Windows recusou (outro programa já usa a combinação): mostrados em Configurações. */
+/** Hotkeys Windows refused (another program already uses the combination): shown in Settings. */
 let hotkeyConflicts = new Set();
 function tryRegister(accel, fn) {
   try {
-    // register() devolve false (sem erro) quando outro programa já usa a combinação.
+    // register() returns false (without an error) when another program already uses the combination.
     if (globalShortcut.register(accel, fn)) return true;
     dlog('atalho NÃO registrado (outro programa usa a tecla?)', { key: accel });
   } catch (err) {
@@ -165,7 +165,7 @@ let pricePoll = null;
 const itemState = { visible: false, anchor: { x: 0, y: 0 }, shownAt: 0, height: 300 };
 let lastFg = { available: false, poeFocused: false };
 
-/** Áreas da campanha (Atos 1–4 e Interlúdios). Atlas, hideout e cidades do endgame ficam de fora. */
+/** Campaign areas (Acts 1–4 and Interludes). Atlas, hideout and endgame towns are left out. */
 function isCampaignArea(id) {
   return /^(g[1-4]|p[1-3])_/.test(id || '');
 }
@@ -175,20 +175,20 @@ function exportsDir() {
 }
 
 /*
- * Overlays (HUD, item info, macros) carregam por outra origem (gde://overlay) porque o zoom do
- * Chromium vale por origem: com tudo em file://, o zoom dos overlays aumentava a janela principal.
+ * Overlays (HUD, item info, macros) load from another origin (gde://overlay) because Chromium zoom
+ * is per origin: with everything on file://, the overlay zoom also enlarged the main window.
  */
 /*
- * Aceleração por hardware desligável (Configurações → Comportamento): com o jogo usando a placa de vídeo no limite,
- * uma janela grande do app disputando a mesma GPU travava (o app e o jogo). Precisa ser decidido antes do app abrir.
+ * Hardware acceleration can be turned off (Settings → Behavior): with the game maxing out the graphics card,
+ * a large app window competing for the same GPU froze both. Must be decided before the app opens.
  */
 try {
   const cfgFile = path.join(app.getPath('userData'), 'config.json');
   if (fs.existsSync(cfgFile) && JSON.parse(fs.readFileSync(cfgFile, 'utf8'))?.window?.disableGpu === true) app.disableHardwareAcceleration();
 } catch {
-  /* sem config ainda: segue com a placa de vídeo */
+  /* no config yet: keep using the graphics card */
 }
-/* Serviço de rede dentro do processo principal: um processo a menos (~55 MB). O app só faz poucas consultas leves (preço, versão, live). */
+/* Network service inside the main process: one process fewer (~55 MB). The app only makes a few light requests (price, version, live). */
 app.commandLine.appendSwitch('enable-features', 'NetworkServiceInProcess2');
 protocol.registerSchemesAsPrivileged([{ scheme: 'gde', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const RENDERER_DIR = path.join(__dirname, '..', 'dist', 'guia-do-exilado', 'browser');
@@ -202,7 +202,7 @@ function registerOverlayProtocol() {
       return new Response('', { status: 400 });
     }
     const file = path.normalize(path.join(RENDERER_DIR, rel));
-    // Com o separador no fim: uma pasta irmã de nome parecido ("browser-x") não passa no teste.
+    // With the trailing separator: a sibling folder with a similar name ("browser-x") does not pass the test.
     if (file !== RENDERER_DIR && !file.startsWith(RENDERER_DIR + path.sep)) return new Response('', { status: 404 });
     return net.fetch(pathToFileURL(file).toString());
   });
@@ -219,7 +219,7 @@ function rendererUrl(hash) {
   return `file://${file.replace(/\\/g, '/')}#/${hash}`;
 }
 
-/** O que as janelas de overlay recebem também vai para o OBS (cada overlay é redesenhado lá, ao vivo, com os mesmos dados). */
+/** Whatever the overlay windows receive also goes to OBS (each overlay is redrawn there, live, with the same data). */
 const OBS_CHANNELS = new Set(['hud:state', 'widgets:state', 'macros:show', 'regex:show', 'regex:key', 'item:show']);
 function send(win, channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
@@ -227,9 +227,9 @@ function send(win, channel, payload) {
 }
 
 /**
- * Overlays raros (menus de macro e de regex, prévia do preço, widgets) só são criados quando precisam aparecer:
- * cada janela é um processo do Chromium (~80 MB). Espera a página montar (o componente já registrou os ouvintes)
- * antes de mandar o primeiro evento. Devolve false se a janela sumiu ou a página não ficou pronta em 6 s.
+ * Rare overlays (macro and regex menus, price preview, widgets) are only created when they need to show up:
+ * each window is a Chromium process (~80 MB). Waits for the page to mount (the component already registered its listeners)
+ * before sending the first event. Returns false if the window is gone or the page was not ready within 6 s.
  */
 function whenOverlayReady(win, selector) {
   return new Promise((resolve) => {
@@ -263,7 +263,7 @@ function startWatcher() {
   watcher.start(file);
   if (autoDetectTimer) clearInterval(autoDetectTimer);
   if (!config?.log?.file) {
-    // Modo automático: se o jogo criar um log mais recente (ex.: LatestClient.txt), troca.
+    // Automatic mode: if the game creates a newer log (e.g. LatestClient.txt), switch to it.
     autoDetectTimer = setInterval(() => {
       const found = findClientLogs();
       if (found.length && found[0].file !== watcher.file) watcher.start(found[0].file);
@@ -272,17 +272,17 @@ function startWatcher() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ambiente: foco do jogo e inatividade (AFK)                          */
+/* Environment: game focus and inactivity (AFK)                        */
 /* ------------------------------------------------------------------ */
 
-/** Liga/desliga os atalhos globais conforme o jogo (ou a janela de preço) está em primeiro plano. */
+/** Turns global hotkeys on/off depending on whether the game (or the price window) is in the foreground. */
 function syncHotkeys(fg = stableForeground()) {
   const priceFocused = !!priceWin && !priceWin.isDestroyed() && priceWin.isFocused();
   const want = !fg.available || fg.poeFocused || priceFocused;
   if (want !== hotkeysActive) {
-    // Só a classe da janela (nunca o título, que pode ter dados pessoais): serve para achar quem tira o foco do jogo.
+    // Only the window class (never the title, which may hold personal data): used to find what steals focus from the game.
     dlog('foco', { jogo: want, via: fg.via || '', classe: fg.className || '(nenhuma)', nossa: BrowserWindow.getFocusedWindow() !== null });
-    // Reconhecido por uma estratégia tolerante: registra o título (do jogo, sem dado pessoal) para ajustar a detecção.
+    // Recognized by a tolerant strategy: logs the title (the game's, no personal data) to help tune detection.
     if (fg.via && fg.via !== 'classe+título') dlog('jogo reconhecido por estratégia alternativa', { via: fg.via, titulo: fg.title, classe: fg.className });
     hotkeysActive = want;
     registerHotkeys();
@@ -291,8 +291,8 @@ function syncHotkeys(fg = stableForeground()) {
 }
 
 /**
- * Overlays de uso no jogo (item, preço, macros, regex): ficam prontos (sem atraso ao apertar o atalho) só enquanto se joga.
- * Criam quando o jogo ganha o foco e são fechados depois de 3 min sem o jogo (liberam ~320 MB para quem não está jogando).
+ * In-game overlays (item, price, macros, regex): kept ready (no delay on hotkey) only while playing.
+ * Created when the game gains focus and closed after 3 min without the game (frees ~320 MB for people not playing).
  */
 let overlayCoolTimer = null;
 let overlaysWarm = false;
@@ -322,18 +322,18 @@ function trackGameForOverlays(inGame) {
   }
 }
 
-/* Última janela do PoE2 que estava em primeiro plano: o foco volta para ela quando o Guia some. */
+/* Last PoE2 window that was in the foreground: focus returns to it when the Guide goes away. */
 let lastEnvSent = '';
 let lastPoeHwnd = null;
 let lastPoeAt = 0;
 let returnHwnd = null;
 
-/** Chamado quando o Guia aparece: guarda o jogo (se estava em foco há pouco) para devolver o foco ao esconder. */
+/** Called when the Guide shows up: remembers the game (if it was focused recently) to give focus back on hide. */
 function rememberGame() {
   returnHwnd = lastPoeHwnd && Date.now() - lastPoeAt < 3000 ? lastPoeHwnd : returnHwnd;
 }
 
-/** Devolve o foco ao jogo ao esconder/minimizar o Guia (sem isso o jogo ficava "sem foco" até um clique). */
+/** Gives focus back to the game when the Guide is hidden/minimized (otherwise the game stayed unfocused until a click). */
 function giveBackToGame() {
   const h = returnHwnd;
   returnHwnd = null;
@@ -345,9 +345,9 @@ function giveBackToGame() {
 }
 
 /**
- * Foco do jogo com tolerância: entre uma janela e outra o Windows devolve "nenhuma" (ou uma janela de passagem,
- * como o overlay da Steam) por um instante. Isso derrubava os atalhos, escondia o HUD e pausava o cronômetro
- * ("jogo perde o foco a todo momento"). Só conta como perda se durar mais de 700 ms.
+ * Tolerant game focus: between windows, Windows reports "none" (or a passing window,
+ * such as the Steam overlay) for an instant. That dropped hotkeys, hid the HUD and paused the timer
+ * ("game keeps losing focus"). It only counts as lost if it lasts more than 700 ms.
  */
 let fgLostSince = 0;
 function stableForeground() {
@@ -362,7 +362,7 @@ function stableForeground() {
 }
 
 let gameElevated = false;
-// "Jogo não encontrado": nem em foco, nem com janela aberta (classe do PoE) há mais de 8 s. Consulta a cada 3 s.
+// "Game not found": neither focused nor with an open window (PoE class) for more than 8 s. Checked every 3 s.
 let gameMissing = false;
 let gameSeenAt = Date.now();
 let gameCheckAt = 0;
@@ -375,7 +375,7 @@ function updateGameMissing(fg) {
   if (fg.poeFocused) gameSeenAt = now;
   else if (now - gameCheckAt >= 3000) {
     gameCheckAt = now;
-    if (gameWindowExists() !== false) gameSeenAt = now; // achou a janela (ou não deu para consultar): sem aviso
+    if (gameWindowExists() !== false) gameSeenAt = now; // found the window (or could not check): no warning
   }
   const missing = now - gameSeenAt > 8000 && !process.env.GDE_SNAPSHOT_DIR;
   if (missing !== gameMissing) {
@@ -393,44 +393,44 @@ function pollEnv() {
   }
   if (macroState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - macroState.shownAt > 15000)) closeMacroMenu();
   if (regexState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - regexState.shownAt > 30000)) closeRegexMenu();
-  // Jogo como administrador e o Guia não: o Windows não entrega as teclas globais (só vale quando a janela é mesmo o jogo).
+  // Game running as administrator and the Guide not: Windows does not deliver global keys (only when the window really is the game).
   if (!fg.poeFocused && gameElevated && Date.now() - lastPoeAt > 10000 && !process.env.GDE_FAKE_ELEVATED) {
-    gameElevated = false; // o jogo foi fechado: o aviso (!) some
+    gameElevated = false; // the game was closed: the (!) warning goes away
     dlog('jogo como administrador', { elevado: false });
   }
   if (fg.poeFocused && fg.via && fg.gameElevated !== gameElevated) {
     gameElevated = !!fg.gameElevated;
     dlog('jogo como administrador', { elevado: gameElevated });
   }
-  if (process.env.GDE_FAKE_ELEVATED) gameElevated = true; // só para ver o aviso (!) na tela sem o jogo
+  if (process.env.GDE_FAKE_ELEVATED) gameElevated = true; // only to see the (!) warning on screen without the game
   updateGameMissing(fg);
   syncHotkeys(fg);
   evalWidgets(fg);
-  // O jogo pode se repor por cima (também "topmost") ao receber o foco: sobe os overlays de novo, sem roubar o foco.
+  // The game may put itself on top again (also "topmost") when focused: raise the overlays again without stealing focus.
   if (fg.poeFocused) {
     try {
       if (hudWin && !hudWin.isDestroyed() && hudWin.isVisible()) hudWin.moveTop();
       for (const k of WIDGET_KINDS) if (widgetShown[k] && widgetWins[k] && !widgetWins[k].isDestroyed()) widgetWins[k].moveTop();
     } catch {
-      /* ignora */
+      /* ignore */
     }
   }
   const ours = BrowserWindow.getFocusedWindow() !== null;
   const idleSec = powerMonitor.getSystemIdleTime();
   const env = { focusDetection: fg.available, poeFocused: fg.poeFocused, appFocused: ours, idleSec, hotkeyConflicts: [...hotkeyConflicts], gameElevated, gameMissing };
-  // Só avisa a janela principal quando algo mudou (o AFK só importa por segundo inteiro).
+  // Only notifies the main window when something changed (AFK only matters per whole second).
   const envKey = `${env.focusDetection}|${env.poeFocused}|${env.appFocused}|${Math.floor(idleSec)}|${env.hotkeyConflicts.join(',')}|${gameElevated}|${gameMissing}`;
   if (envKey !== lastEnvSent) {
     lastEnvSent = envKey;
     send(mainWin, 'env:update', env);
   }
 
-  // HUD só aparece dentro do jogo: PoE2 em primeiro plano e personagem numa área
-  // (some na tela de login/seleção de personagem e quando outra janela, inclusive o app, está na frente).
+  // The HUD only shows inside the game: PoE2 in the foreground and the character in an area
+  // (hidden on the login/character selection screen and when another window, the app included, is in front).
   if (hudWin && !hudWin.isDestroyed()) {
     const wanted = config?.hud?.enabled !== false;
     const onlyWithGame = config?.hud?.onlyWithGame !== false;
-    // Personagem no atlas/endgame (campanha concluída): o act tracker não aparece.
+    // Character in the atlas/endgame (campaign done): the act tracker does not show.
     const hideOutside = config?.hud?.hideOutsideCampaign !== false;
     const inGame = game.hasArea && !game.atLogin && (!hideOutside || game.campaign);
     const focusOk = !onlyWithGame || !fg.available || fg.poeFocused || dragTimer !== null || (overGame && !!mainWin && mainWin.isVisible());
@@ -445,10 +445,10 @@ function pollEnv() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Janelas                                                             */
+/* Windows                                                             */
 /* ------------------------------------------------------------------ */
 
-/** Mostra a janela principal por cima do jogo (tela cheia sem bordas), como o menu do Exile-UI. */
+/** Shows the main window over the game (borderless fullscreen), like the Exile-UI menu. */
 function showMainOverGame() {
   if (!mainWin) return;
   rememberGame();
@@ -461,7 +461,7 @@ function showMainOverGame() {
   mainWin.moveTop();
 }
 
-/** Mostra a janela principal normalmente (bandeja, segunda instância, "Ver rota"). */
+/** Shows the main window normally (tray, second instance, "See route"). */
 function showMain() {
   if (!mainWin) return;
   rememberGame();
@@ -470,7 +470,7 @@ function showMain() {
   mainWin.focus();
 }
 
-/** Esconde a janela principal (o app continua rodando, com ícone na bandeja). */
+/** Hides the main window (the app keeps running, with a tray icon). */
 function hideMain() {
   if (!mainWin || mainWin.isDestroyed()) return;
   overGame = false;
@@ -480,16 +480,16 @@ function hideMain() {
 }
 
 /**
- * ESC com o PoE2 em foco, como o Exile-UI (Hotkeys_ESC):
- * - Segurou por 250 ms: abre o Guia por cima do jogo; o jogo não recebe o ESC (não pausa).
- * - Toque rápido: primeiro fecha o que for nosso (menu de macros, item info); se não houver nada,
- *   devolve UM ESC ao jogo.
+ * ESC with PoE2 focused, like Exile-UI (Hotkeys_ESC):
+ * - Held for 250 ms: opens the Guide over the game; the game does not receive ESC (no pause).
+ * - Quick tap: first closes whatever is ours (macro menu, item info); if there is nothing,
+ *   forwards ONE ESC to the game.
  */
 let escWatch = null;
 let escHeld = false;
 let overGameAt = 0;
 function onEscHotkey() {
-  if (escWatch) return; // repetição automática da tecla enquanto está pressionada
+  if (escWatch) return; // auto-repeat while the key is held down
   const started = Date.now();
   const holdMs = config?.window?.escHoldMs || 250;
   let opened = false;
@@ -518,12 +518,12 @@ function onEscHotkey() {
   }, 20);
 }
 
-/** Devolve o ESC ao jogo: solta o atalho, manda a tecla e registra de novo. */
+/** Forwards ESC to the game: releases the hotkey, sends the key and registers it again. */
 function passEscToGame() {
   try {
     globalShortcut.unregister('Escape');
   } catch {
-    /* ignora */
+    /* ignore */
   }
   sendKeyTap(0x1b);
   setTimeout(() => {
@@ -531,16 +531,16 @@ function passEscToGame() {
       try {
         globalShortcut.register('Escape', onEscHotkey);
       } catch {
-        /* ignora */
+        /* ignore */
       }
     }
   }, 60);
 }
 
-/* Ícone na bandeja (ao lado do relógio): abrir, esconder e sair. */
+/* Tray icon (next to the clock): open, hide and quit. */
 let tray = null;
 let quitting = false;
-/** Idioma da interface no processo principal (bandeja e mensagens): config.ui.lang, ou o idioma do Windows na 1ª abertura. */
+/** Interface language in the main process (tray and messages): config.ui.lang, or the Windows language on first launch. */
 function applyLang() {
   const l = config?.ui?.lang || (String(app.getLocale()).toLowerCase().startsWith('pt') ? 'pt-BR' : 'en');
   setLang(l);
@@ -589,29 +589,29 @@ function createMainWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      backgroundThrottling: false, // o cronômetro roda nesta janela
+      backgroundThrottling: false, // the timer runs in this window
     },
   });
   mainWin.loadURL(rendererUrl('campanha'));
-  // Zoom antigo guardado no perfil (de quando os overlays também eram file://): a janela principal fica em 100%.
+  // Old zoom stored in the profile (from when overlays were also file://): the main window stays at 100%.
   mainWin.webContents.on('did-finish-load', () => {
     mainWin?.webContents.setZoomFactor(appZoom());
     finishSplash();
   });
   mainWin.once('ready-to-show', () => {
-    // Começa escondido, só com o ícone na bandeja (Configurações → Janela); aparece segurando ESC no jogo.
-    if (config?.window?.startMinimized !== false && !process.env.GDE_SNAPSHOT_DIR) return;
+    // Starts hidden, tray icon only (Settings → Behavior); shows up when holding ESC in game.
+    if (config?.window?.startMinimized === true && !process.env.GDE_SNAPSHOT_DIR) return;
     mainWin.show();
   });
-  // ESC dentro do Guia aberto sobre o jogo: esconde e volta para o jogo.
-  // Ignora o ESC que ainda está segurado desde a abertura (e a repetição automática).
+  // ESC inside the Guide opened over the game: hide it and go back to the game.
+  // Ignores the ESC still held since opening (and its auto-repeat).
   mainWin.webContents.on('before-input-event', (ev, input) => {
     if (input.key !== 'Escape' || input.type !== 'keyDown' || !overGame) return;
     if (escHeld || input.isAutoRepeat || Date.now() - overGameAt < 400) return;
     ev.preventDefault();
     hideMain();
   });
-  // Fechar no X só esconde: o app segue rodando na bandeja (sair pelo menu do ícone).
+  // Closing with X only hides: the app keeps running in the tray (quit from the icon menu).
   mainWin.on('close', (ev) => {
     if (quitting || process.env.GDE_SNAPSHOT_DIR) return;
     ev.preventDefault();
@@ -622,7 +622,7 @@ function createMainWindow() {
   mainWin.on('resize', obsPushMain);
   mainWin.on('blur', () => {
     if (!overGame) return;
-    // Logo depois de abrir (ESC ainda segurado), o jogo pode puxar o foco de volta: não esconde, reafirma.
+    // Right after opening (ESC still held) the game may pull focus back: do not hide, take it again.
     if (escHeld || Date.now() - overGameAt < 800) {
       setTimeout(() => {
         if (overGame && mainWin && !mainWin.isFocused()) mainWin.focus();
@@ -631,7 +631,7 @@ function createMainWindow() {
     }
     overGame = false;
     mainWin.setAlwaysOnTop(false);
-    // Clicou no jogo: o Guia some (continua na bandeja).
+    // Clicked on the game: the Guide goes away (still in the tray).
     setTimeout(() => {
       if (!overGame && foregroundInfo().poeFocused) mainWin?.hide();
     }, 50);
@@ -646,7 +646,7 @@ function createMainWindow() {
   });
 }
 
-/** Posição inicial: embaixo, no meio da tela (o jogo costuma rodar em tela cheia sem bordas). */
+/** Initial position: bottom middle of the screen (the game usually runs borderless fullscreen). */
 function defaultHudPosition() {
   const { bounds } = screen.getPrimaryDisplay();
   return {
@@ -663,9 +663,9 @@ function saveHudPosition() {
 }
 
 function createHudWindow() {
-  // posV 3: posições salvas com o tamanho antigo do HUD são descartadas.
+  // posV 3: positions saved with the old HUD size are discarded.
   let pos = config?.hud?.posV === 3 && config?.hud?.pos ? config.hud.pos : defaultHudPosition();
-  // Se a altura do HUD mudou desde que a posição foi salva, mantém a parte de baixo no mesmo lugar.
+  // If the HUD height changed since the position was saved, keep the bottom edge in the same place.
   if (config?.hud?.posV === 3 && config?.hud?.pos) {
     const savedH = config.hud.posH || 134;
     if (savedH !== hudSize().height) pos = { x: pos.x, y: pos.y - (hudSize().height - savedH) };
@@ -679,7 +679,7 @@ function createHudWindow() {
     transparent: true,
     resizable: false,
     movable: true,
-    focusable: false, // clicar no HUD não tira o foco do jogo
+    focusable: false, // clicking the HUD does not take focus from the game
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
@@ -698,7 +698,7 @@ function createHudWindow() {
   hudWin.loadURL(overlayUrl('hud'));
   hudWin.webContents.on('did-finish-load', () => applyZoom(hudWin));
   hudWin.on('closed', () => (hudWin = null));
-  // Garante o tamanho fixo mesmo se o Windows reescalar a janela.
+  // Keeps the fixed size even if Windows rescales the window.
   hudWin.on('resize', () => {
     const b = hudWin.getBounds();
     if (b.width !== hudSize().width || b.height !== hudSize().height) hudWin.setBounds({ x: b.x, y: b.y, ...hudSize() });
@@ -708,9 +708,9 @@ function createHudWindow() {
 
 function applyHudLock() {
   if (!hudWin) return;
-  // O clique sempre atravessa o HUD; botões e a alça de arrastar liberam o mouse só quando o cursor
-  // está em cima deles (ver startHudHitTest). Sem "forward": o encaminhamento de movimentos do mouse
-  // pela janela transparente inteira fazia o jogo engasgar ao passar o mouse por cima do HUD.
+  // Clicks always pass through the HUD; buttons and the drag handle release the mouse only while the cursor
+  // is over them (see startHudHitTest). No "forward": forwarding mouse movement through the whole
+  // transparent window made the game stutter when moving the mouse over the HUD.
   hudWin.setIgnoreMouseEvents(true);
   hudHit = false;
   startHudHitTest();
@@ -720,12 +720,12 @@ let hudRects = [];
 let hudHit = false;
 let hudHitTimer = null;
 
-/** Libera o mouse do HUD só enquanto o cursor está sobre um botão (retângulos enviados pelo HUD). */
+/** Releases the HUD mouse only while the cursor is over a button (rectangles sent by the HUD). */
 function startHudHitTest() {
   if (hudHitTimer) return;
   hudHitTimer = true;
   const loop = () => {
-    // Longe do HUD basta olhar de vez em quando; perto dele, 25 ms para o primeiro clique não se perder.
+    // Far from the HUD an occasional check is enough; close to it, 25 ms so the first click is not lost.
     const next = hudHitNear ? 25 : 100;
     setTimeout(loop, next);
     hudHitNear = false;
@@ -739,7 +739,7 @@ function hudHitTick() {
     if (!hudWin || hudWin.isDestroyed() || dragTimer || !hudWin.isVisible()) return;
     const p = screen.getCursorScreenPoint();
     const b = hudWin.getBounds();
-    // Fora da janela do HUD não há o que testar (e o clique nunca é nosso).
+    // Outside the HUD window there is nothing to test (and the click is never ours).
     if (p.x < b.x - 20 || p.x > b.x + b.width + 20 || p.y < b.y - 20 || p.y > b.y + b.height + 20) {
       if (hudHit && !isKeyDown(0x01)) {
         hudHit = false;
@@ -749,10 +749,10 @@ function hudHitTick() {
     }
     hudHitNear = true;
     const z = overlayZoom();
-    // Margem de 8 px: o mouse é liberado um pouco ANTES de chegar no botão, para o primeiro clique não se perder.
+    // 8 px margin: the mouse is released a bit BEFORE reaching the button, so the first click is not lost.
     const m = 8;
     const inside = hudRects.some((r) => p.x >= b.x + r.x * z - m && p.x <= b.x + (r.x + r.w) * z + m && p.y >= b.y + r.y * z - m && p.y <= b.y + (r.y + r.h) * z + m);
-    // Com o botão do mouse apertado não solta (clicar e arrastar um pouco para fora ainda conclui o clique).
+    // While the mouse button is held it is not released (clicking and dragging slightly outside still completes the click).
     if (!inside && hudHit && isKeyDown(0x01)) return;
     if (inside !== hudHit) {
       hudHit = inside;
@@ -763,7 +763,7 @@ function hudHitTick() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Widgets (alarmes e notas fixas): janelinhas por cima do jogo        */
+/* Widgets (alarms and pinned notes): small windows over the game       */
 /* ------------------------------------------------------------------ */
 
 const WIDGET_KINDS = ['alarm', 'note'];
@@ -796,7 +796,7 @@ function createWidgetWindow(kind) {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false, // clicar no widget não tira o foco do jogo
+    focusable: false, // clicking the widget does not take focus from the game
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
@@ -822,7 +822,7 @@ function saveWidgetPosition(kind) {
   widgetStore.write(widgetPos);
 }
 
-/** Mostra/esconde os widgets: só com o jogo (ou o Guia) em primeiro plano; alarme tocando aparece sempre. */
+/** Shows/hides widgets: only with the game (or the Guide) in the foreground; a ringing alarm always shows. */
 function evalWidgets(fg = lastFg) {
   if (!widgetState) return;
   const inGame = !fg.available || fg.poeFocused || BrowserWindow.getFocusedWindow() !== null;
@@ -835,7 +835,7 @@ function evalWidgets(fg = lastFg) {
   for (const kind of WIDGET_KINDS) {
     let win = widgetWins[kind];
     if (win && win.isDestroyed()) win = widgetWins[kind] = null;
-    // Criado só quando há o que mostrar; sem alarmes/notas, a janela (um processo inteiro) é fechada.
+    // Created only when there is something to show; with no alarms/notes the window (a whole process) is closed.
     if (!win) {
       if (!want[kind]) continue;
       createWidgetWindow(kind);
@@ -859,7 +859,7 @@ function registerWidgetIpc() {
   ipcMain.on('widgets:state', (_e, state) => {
     widgetState = state && typeof state === 'object' ? state : null;
     for (const kind of WIDGET_KINDS) send(widgetWins[kind], 'widgets:state', widgetState);
-    // Widgets criados sob demanda: o OBS precisa do estado mesmo quando a janela ainda não existe.
+    // Widgets are created on demand: OBS needs the state even when the window does not exist yet.
     if (obs?.running && WIDGET_KINDS.some((k) => !widgetWins[k] || widgetWins[k].isDestroyed())) obs.publish('widgets:state', widgetState);
     evalWidgets();
   });
@@ -879,7 +879,7 @@ function registerWidgetIpc() {
     const b = win.getBounds();
     win.setBounds({ x: b.x, y: b.y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
   });
-  // Arrastar pela alça: o widget segue o cursor até soltar o botão.
+  // Drag by the handle: the widget follows the cursor until the button is released.
   ipcMain.on('widget:drag-start', (_e, kind) => {
     const win = widgetWins[kind];
     if (!win || win.isDestroyed()) return;
@@ -907,7 +907,7 @@ function registerWidgetIpc() {
       if (x === lx && y === ly) return;
       lx = x;
       ly = y;
-      // setBounds com tamanho fixo: setPosition em monitores com escala faz a janela crescer.
+      // setBounds with a fixed size: setPosition on scaled monitors makes the window grow.
       const z = overlayZoom();
       win.setBounds({ x, y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
       obsPushOverlay(kind);
@@ -922,7 +922,7 @@ function registerWidgetIpc() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Item info: janela perto do cursor com os dados do item copiado      */
+/* Item info: window near the cursor with the copied item data          */
 /* ------------------------------------------------------------------ */
 
 function createItemWindow() {
@@ -948,11 +948,11 @@ function createItemWindow() {
   itemWin.on('closed', () => (itemWin = null));
 }
 
-/** Abre o Craft of Exile (PoE2) com o item importado. URLs longas passam por uma página local que redireciona. */
+/** Opens Craft of Exile (PoE2) with the item imported. Long URLs go through a local redirect page. */
 function openCraftOfExile(text) {
   const clean = text
     .replace(/\r\n/g, '\n')
-    // Itens que o personagem não pode usar trazem este aviso, que atrapalha a importação (igual ao Exile-UI).
+    // Items the character cannot use carry this warning, which breaks the import (same as Exile-UI).
     .replace(/-{8}\nYou cannot use this item[^\n]*\n?/g, '')
     .trim();
   const base = 'https://www.craftofexile.com/?game=poe2';
@@ -961,7 +961,7 @@ function openCraftOfExile(text) {
     return;
   }
   const url = base + '&eimport=' + encodeURIComponent(clean);
-  // O Windows costuma cortar URLs acima de ~2000 caracteres ao chamar o navegador: usa um redirecionamento local.
+  // Windows tends to truncate URLs above ~2000 characters when calling the browser: use a local redirect.
   if (url.length <= 1900) {
     shell.openExternal(url);
     return;
@@ -978,13 +978,13 @@ function openCraftOfExile(text) {
 }
 
 /**
- * Idioma do jogo, descoberto pelo item copiado ("Classe do Item:" = cliente em português). Só liga o português e só se o jogador
- * nunca escolheu o idioma do jogo à mão (Configurações → Idioma); quem prefere os nomes em inglês muda à mão e isso vale para sempre.
+ * Game language, detected from the copied item ("Classe do Item:" = Portuguese client). Only switches to Portuguese and only if the player
+ * never picked the game language by hand (Settings → Language); whoever prefers English names changes it by hand and it sticks.
  */
 function detectGameLanguage(text) {
   if (!/^Classe do Item: /m.test(text)) return;
   const ui = config?.ui || {};
-  if (!ui.lang || ui.gameNamesManual || ui.gameNames === 'pt') return; // sem idioma gravado ainda: deixa a tela escolher o da 1ª abertura
+  if (!ui.lang || ui.gameNamesManual || ui.gameNames === 'pt') return; // no language stored yet: let the screen pick the first-launch one
   config.ui = { ...ui, gameNames: 'pt' };
   configStore.write(config);
   for (const w of [mainWin, hudWin, itemWin, macroWin, priceWin]) if (w && !w.isDestroyed()) send(w, 'config:changed', config);
@@ -992,7 +992,7 @@ function detectGameLanguage(text) {
 }
 
 function looksLikeItem(text) {
-  // Inglês ("Item Class:" / "Rarity:") ou português ("Classe do Item:" / "Raridade:").
+  // English ("Item Class:" / "Rarity:") or Portuguese ("Classe do Item:" / "Raridade:").
   return (/^Item Class: /m.test(text) && /^Rarity: /m.test(text)) || (/^Classe do Item: /m.test(text) && /^Raridade: /m.test(text));
 }
 
@@ -1001,7 +1001,7 @@ function placeItemWindow() {
   const c = itemState.anchor;
   const { bounds } = screen.getDisplayNearestPoint(c);
   const h = Math.min(itemState.height, bounds.height - 20);
-  // À direita do cursor; se não couber, à esquerda.
+  // To the right of the cursor; if it does not fit, to the left.
   let x = c.x + 28;
   if (x + itemWidth() > bounds.x + bounds.width) x = c.x - itemWidth() - 28;
   let y = c.y - Math.round(h / 3);
@@ -1013,8 +1013,8 @@ let itemBooting = false;
 let pendingItemText = null;
 function showItem(text) {
   if (itemWin && itemWin.__ready) return doShowItem(text);
-  // Janela ainda não pronta (jogo acabou de ganhar o foco): cria/espera e mostra em seguida.
-  // Se chegar outro texto enquanto a janela carrega, vale só o último (um aperto = um painel).
+  // Window not ready yet (the game just gained focus): create/wait and show right after.
+  // If another text arrives while the window loads, only the last one counts (one press = one panel).
   pendingItemText = text;
   if (itemBooting) return;
   itemBooting = true;
@@ -1049,7 +1049,7 @@ function hideItem() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Checagem de preço (modelo do Exiled Exchange 2)                     */
+/* Price check (modeled on Exiled Exchange 2)                          */
 /* ------------------------------------------------------------------ */
 
 function createPriceWindow() {
@@ -1069,7 +1069,7 @@ function createPriceWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   priceWin.setAlwaysOnTop(true, 'screen-saver');
-  // Ao terminar de digitar, devolve o foco ao jogo (a janela volta a não ser focável).
+  // When typing ends, give focus back to the game (the window becomes non-focusable again).
   priceWin.on('blur', () => {
     if (priceWin && !priceWin.isDestroyed()) priceWin.setFocusable(false);
   });
@@ -1107,7 +1107,7 @@ function createPriceTipWindow() {
   priceTipWin.on('closed', () => (priceTipWin = null));
 }
 
-/** A prévia fica ao lado da janela de preço (do lado com mais espaço), alinhada à linha do anúncio. */
+/** The preview sits next to the price window (on the side with more room), aligned with the listing row. */
 function placePriceTip() {
   if (!priceTipWin || priceTipWin.isDestroyed() || !priceWin || priceWin.isDestroyed()) return;
   const b = priceWin.getBounds();
@@ -1129,9 +1129,9 @@ function hidePriceTip() {
 }
 
 /**
- * Posição igual à do Exiled Exchange 2: fica ao lado do painel lateral do jogo, do lado oposto ao cursor
- * (cursor na metade direita → janela à esquerda do painel direito; senão, à direita do painel esquerdo).
- * O painel do jogo tem 986/1600 da altura da tela.
+ * Same position as Exiled Exchange 2: next to the game's side panel, opposite the cursor
+ * (cursor on the right half → window left of the right panel; otherwise right of the left panel).
+ * The game panel is 986/1600 of the screen height.
  */
 function placePriceWindow() {
   if (!priceWin) return;
@@ -1142,7 +1142,7 @@ function placePriceWindow() {
   const panel = Math.round(bounds.height * (986 / 1600));
   const x = c.x - bounds.x > bounds.width / 2 ? bounds.x + bounds.width - panel - w : bounds.x + panel;
   const y = bounds.y + 6;
-  // Janela arrastada pelo jogador: mantém o lugar (só ajusta a altura) até a próxima checagem.
+  // Window dragged by the player: keeps its place (only the height changes) until the next check.
   if (priceState.moved) {
     const m = priceState.moved;
     const d = screen.getDisplayNearestPoint({ x: m.x, y: m.y }).bounds;
@@ -1152,7 +1152,7 @@ function placePriceWindow() {
   priceWin.setBounds({ x: Math.round(Math.max(bounds.x, x)), y, width: w, height: h });
 }
 
-/** Arrastar a janela de preço pela barra de cima: ela segue o cursor até o botão ser solto. */
+/** Dragging the price window by the top bar: it follows the cursor until the button is released. */
 let priceDragTimer = null;
 function endPriceDrag() {
   if (!priceDragTimer) return;
@@ -1182,7 +1182,7 @@ function showPrice(text, locked) {
 
 function doShowPrice(text, locked) {
   if (!priceWin) return;
-  // A prévia do anúncio só nasce na primeira checagem (quando o jogador pode passar o mouse numa linha).
+  // The listing preview is only created on the first check (when the player may hover a row).
   if (!priceTipWin) createPriceTipWindow();
   hideItem();
   priceState.anchor = screen.getCursorScreenPoint();
@@ -1213,14 +1213,14 @@ function hidePrice() {
 }
 
 /**
- * Dois modos, como o Exiled Exchange 2:
- *  - "fechar sozinho" (padrão Ctrl+D): fecha ao afastar o mouse; segurar Ctrl mantém aberta;
- *  - "sem fechar sozinho" (padrão Ctrl+Alt+D): fica aberta até Esc, × ou clique fora.
- * Um aperto = uma cópia do item e uma busca.
+ * Two modes, like Exiled Exchange 2:
+ *  - "auto-close" (default Ctrl+D): closes when the mouse moves away; holding Ctrl keeps it open;
+ *  - "no auto-close" (default Ctrl+Alt+D): stays open until Esc, × or a click outside.
+ * One press = one item copy and one search.
  */
 function startPriceCheck(locked) {
   const now = Date.now();
-  // Repetição automática da tecla (começa ~500 ms depois): ignora enquanto espera o item ou logo depois de abrir.
+  // Key auto-repeat (starts ~500 ms later): ignored while waiting for the item or right after opening.
   if (now - priceState.lastKey < 350 || priceState.pending || (priceState.visible && now - priceState.shownAt < 1200)) return;
   priceState.lastKey = now;
   const fg = foregroundInfo();
@@ -1230,12 +1230,12 @@ function startPriceCheck(locked) {
     hidePrice();
     return;
   }
-  // Guarda a janela do jogo: se algo tirar o foco dela logo depois de abrir a janela de preço, o foco volta.
+  // Remembers the game window: if something steals its focus right after the price window opens, focus goes back.
   if (fg.poeFocused) priceState.gameHwnd = foregroundHandle();
   const accel = locked ? config?.hotkeys?.priceLocked : config?.hotkeys?.priceCheck;
   priceState.pending = { locked, until: now + 1500 };
   copyItemForPrice(accel || '', !locked);
-  // Verifica a área de transferência a cada 40 ms enquanto espera o item (como o Exiled Exchange 2: 48 ms).
+  // Checks the clipboard every 40 ms while waiting for the item (like Exiled Exchange 2: 48 ms).
   if (pricePoll) clearInterval(pricePoll);
   pricePoll = setInterval(() => {
     if (!priceState.pending || Date.now() > priceState.pending.until) {
@@ -1258,19 +1258,19 @@ function stopPriceWatch() {
 }
 
 let priceKeyWasDown = false;
-/** Fecha: Esc, clique fora ou (no modo "fechar sozinho") afastar o mouse sem segurar Ctrl. */
+/** Closes on: Esc, click outside or (in "auto-close" mode) moving the mouse away without holding Ctrl. */
 function priceTick() {
   if (!priceState.visible || !priceWin || priceWin.isDestroyed()) return stopPriceWatch();
   const p = screen.getCursorScreenPoint();
   const b = priceWin.getBounds();
   const inside = p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
   const age = Date.now() - priceState.shownAt;
-  // Rede de segurança: se o jogo perdeu o foco sem o jogador pedir (a janela de preço nunca deve tirá-lo), devolve.
+  // Safety net: if the game lost focus without the player asking (the price window must never take it), give it back.
   if (Date.now() < priceState.guardUntil && priceState.gameHwnd && !priceWin.isFocused() && !foregroundInfo().poeFocused) restoreForeground(priceState.gameHwnd);
-  // Clique do botão esquerdo fora da janela = "hide-on-blur" do Exiled Exchange 2.
+  // Left click outside the window = the "hide-on-blur" of Exiled Exchange 2.
   const click = isKeyDown(0x01);
-  // Fixada (alfinete): só fecha pelo ×, Esc ou desafixando (como "Require using the close button" do PoE Overlay II).
-  // Serve para tirar print: nem o clique fora nem o mouse longe fecham a janela.
+  // Pinned: only closes with ×, Esc or unpinning (like "Require using the close button" in PoE Overlay II).
+  // Meant for screenshots: neither a click outside nor a distant mouse closes the window.
   if (priceState.pinned) {
     priceKeyWasDown = click;
     return;
@@ -1287,7 +1287,7 @@ function priceTick() {
   }
   const holding = priceState.holdMods.some((m) => isKeyDown(m === 'ctrl' ? 0x11 : m === 'alt' ? 0x12 : 0x10));
   if (holding || age < 600) return;
-  // Antes de entrar na janela, conta a distância até o ponto do item; depois, até a própria janela.
+  // Before entering the window, distance is measured to the item spot; afterwards, to the window itself.
   const margin = Math.round(40 * priceZoom());
   let dist;
   if (priceState.engaged) {
@@ -1313,14 +1313,14 @@ async function clipboardTick() {
   }
 }
 
-/** No Electron 45 a leitura da área de transferência é assíncrona (Promise<string>). */
+/** In Electron 45 reading the clipboard is asynchronous (Promise<string>). */
 async function readClipboardText() {
   const t = await clipboard.readText();
   return typeof t === 'string' ? t : '';
 }
 
 async function clipboardTickInner() {
-  // Detecta cada cópia nova pelo número de sequência do Windows (ou, sem ele, pela mudança do texto).
+  // Detects each new copy by the Windows sequence number (or, without it, by the text changing).
   const seq = clipboardSequence();
   let changed = false;
   let text = null;
@@ -1328,8 +1328,8 @@ async function clipboardTickInner() {
     lastSeq = seq;
     return;
   }
-  // Política da GGG (overlays): a área de transferência só é lida por causa de uma ação do jogador no jogo.
-  // Cópias feitas fora do PoE2 (navegador, gerenciador de senhas...) nunca são lidas, nem descartadas depois.
+  // GGG policy (overlays): the clipboard is only read because of a player action in the game.
+  // Copies made outside PoE2 (browser, password manager...) are never read, not even to be discarded later.
   const mayRead = () => {
     const fg = foregroundInfo();
     const priceWanted = !!priceState.pending && Date.now() < priceState.pending.until;
@@ -1350,10 +1350,10 @@ async function clipboardTickInner() {
   if (changed) {
     lastClip = text;
     const isItem = looksLikeItem(text);
-    // O jogo não copiou um item (cursor em lugar vazio): não deixa o pedido de preço pegar uma cópia qualquer depois.
+    // The game did not copy an item (cursor on an empty spot): do not let the price request pick up some later copy.
     if (!isItem) priceState.pending = null;
     if (isItem) {
-      // Foco medido agora (não o do último segundo): o jogador acabou de copiar no jogo.
+      // Focus measured now (not the last second's): the player has just copied in the game.
       const fg = foregroundInfo();
       lastFg = fg;
       const priceWanted = !!priceState.pending && Date.now() < priceState.pending.until;
@@ -1375,11 +1375,11 @@ async function clipboardTickInner() {
     }
   }
   if (itemState.visible) {
-    // Some ao afastar o mouse, depois de um tempo ou se o jogo perder o foco.
+    // Goes away when the mouse moves off, after a while or if the game loses focus.
     const p = screen.getCursorScreenPoint();
     const dist = Math.hypot(p.x - itemState.anchor.x, p.y - itemState.anchor.y);
     const tooOld = Date.now() - itemState.shownAt > 30000;
-    // Com o mouse em cima do painel (para clicar nos links), ele não some.
+    // With the mouse over the panel (to click the links) it does not go away.
     const b = itemWin.getBounds();
     if (p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height) return;
     const lostFocus = lastFg.available && !lastFg.poeFocused && !process.env.GDE_SNAPSHOT_DIR;
@@ -1390,8 +1390,8 @@ async function clipboardTickInner() {
 function startClipboardWatch() {
   const enabled = config?.itemInfo?.enabled !== false || config?.price?.enabled !== false;
   if (enabled && !clipTimer) {
-    // Não lê o conteúdo da área de transferência ao ligar (política da GGG: só por ação do jogador no jogo). O número de
-    // sequência do Windows basta para ignorar o que já estava copiado antes.
+    // Does not read the clipboard content when starting (GGG policy: only on a player action in the game). The Windows
+    // sequence number is enough to ignore what had been copied before.
     lastClip = '';
     lastSeq = clipboardSequence();
     dlog('item info ligado', { seq: lastSeq });
@@ -1460,17 +1460,19 @@ async function openMacroMenu() {
     }
     if (!ok || !macroWin || !foregroundInfo().poeFocused) return;
   }
+  // Both menus use the number keys: only one can be open.
+  closeRegexMenu();
   send(macroWin, 'macros:show', items);
   placeMacroWindow();
   macroWin.showInactive();
   macroState.visible = true;
   macroState.shownAt = Date.now();
-  // Enquanto o menu está aberto, 1–9 escolhem e Esc fecha.
+  // While the menu is open, 1–9 choose and Esc closes.
   MACRO_KEYS.forEach((k, i) => {
     try {
       globalShortcut.register(k, () => (k === 'Escape' ? closeMacroMenu() : void runMacro(i)));
     } catch {
-      /* tecla ocupada */
+      /* key already taken */
     }
   });
 }
@@ -1482,23 +1484,24 @@ function closeMacroMenu() {
     try {
       globalShortcut.unregister(k);
     } catch {
-      /* ignora */
+      /* ignore */
     }
   }
   macroWin?.hide();
 }
 
-/** Uma escolha do jogador = uma mensagem no chat (Enter, Ctrl+V, Enter). */
+/** One player choice = one chat message (Enter, Ctrl+V, Enter). */
 async function sendChatCommand(command) {
-  // Uma tecla = uma mensagem: só a primeira linha vale (quebra de linha no texto enviaria mais de uma mensagem).
+  // One key = one message: only the first line counts (a line break in the text would send more than one message).
   const text = String(command || '').split(/\r?\n/)[0].trim().slice(0, 256);
   if (!text || !foregroundInfo().poeFocused) return;
   suppressClipUntil = Date.now() + 2000;
   const previous = await readClipboardText();
   await clipboard.writeText(text);
   sendChatPaste();
-  dlog('chat macro', { command: text.split(' ')[0] });
-  // Devolve o que estava na área de transferência.
+  // A whisper starts with the other player's name, which does not go to the log.
+  dlog('chat macro', { command: text.startsWith('@') ? 'whisper' : text.split(' ')[0] });
+  // Restores what was in the clipboard.
   setTimeout(() => void clipboard.writeText(previous), 500);
 }
 
@@ -1509,7 +1512,7 @@ async function runMacro(index) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Menu rápido de regex (F6): escolher a busca sem abrir o app         */
+/* Quick regex menu (F6): pick a search without opening the app         */
 /* ------------------------------------------------------------------ */
 
 const REGEX_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Up', 'Down', 'Return'];
@@ -1552,7 +1555,7 @@ function createRegexWindow() {
 }
 
 function placeRegexWindow() {
-  // Sempre junto ao mouse.
+  // Always next to the mouse.
   const c = screen.getCursorScreenPoint();
   const { bounds } = screen.getDisplayNearestPoint(c);
   const w = regexWidth();
@@ -1588,12 +1591,12 @@ async function openRegexMenu() {
   regexWin.showInactive();
   regexState.visible = true;
   regexState.shownAt = Date.now();
-  // Enquanto o menu está aberto, 1–9, setas e Enter escolhem; Esc fecha.
+  // While the menu is open, 1–9, arrows and Enter choose; Esc closes.
   for (const k of REGEX_KEYS) {
     try {
       globalShortcut.register(k, () => send(regexWin, 'regex:key', k));
     } catch {
-      /* tecla ocupada */
+      /* key already taken */
     }
   }
 }
@@ -1605,17 +1608,17 @@ function closeRegexMenu() {
     try {
       globalShortcut.unregister(k);
     } catch {
-      /* ignora */
+      /* ignore */
     }
   }
   regexWin?.hide();
 }
 
-/** Esperas (ms) antes do Ctrl+F e entre o Ctrl+F e o Ctrl+V (testado pelo autor no jogo em 30/11/2026: 15 + 45 ficou ótimo). */
+/** Waits (ms) before Ctrl+F and between Ctrl+F and Ctrl+V (tested by the author in game on 2026-11-30: 15 + 45 worked great). */
 const PASTE_WAIT_BEFORE_FIND = 15;
 const PASTE_WAIT_BEFORE_PASTE = 45;
 
-/** Uma escolha do jogador = a busca vai para a área de transferência e (opcional) para o campo de busca. */
+/** One player choice = the search goes to the clipboard and into the search field. */
 function pickRegex(id, variantIndex) {
   const item = regexItems().find((s) => s.id === String(id));
   if (!item) return;
@@ -1630,10 +1633,10 @@ function pickRegex(id, variantIndex) {
   }
   if (q.closeAfter !== false) closeRegexMenu();
   dlog('regex rapida', { id: item.id });
-  // Com o PoE2 em primeiro plano: Ctrl+F (foca o campo de busca) e Ctrl+V (cola a busca).
-  if (q.autoPaste !== false && foregroundInfo().poeFocused) {
-    // Esperas: a 1ª deixa a tecla da escolha soltar; a 2ª dá tempo ao jogo de focar o campo antes de colar.
-    // Só mudam o tempo, não a quantidade de teclas: uma escolha do jogador = Ctrl+F e Ctrl+V, como antes.
+  // With PoE2 in the foreground: Ctrl+F (focuses the search field) and Ctrl+V (pastes the search).
+  if (foregroundInfo().poeFocused) {
+    // Waits: the 1st lets the chosen key be released; the 2nd gives the game time to focus the field before pasting.
+    // They only change timing, not the number of keys: one player choice = Ctrl+F and Ctrl+V, as before.
     setTimeout(() => {
       sendCtrlTap(0x46);
       setTimeout(() => sendCtrlTap(0x56), PASTE_WAIT_BEFORE_PASTE);
@@ -1642,7 +1645,7 @@ function pickRegex(id, variantIndex) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Atalhos (registrados só com o PoE2 em primeiro plano)              */
+/* Hotkeys (registered only while PoE2 is in the foreground)           */
 /* ------------------------------------------------------------------ */
 
 function registerHotkeys() {
@@ -1650,9 +1653,9 @@ function registerHotkeys() {
   closeRegexMenu();
   globalShortcut.unregisterAll();
   if (!hotkeysActive) return;
-  hotkeyConflicts = new Set(); // só refeito ao registrar de verdade: o aviso continua visível quando o jogador abre o Guia
+  hotkeyConflicts = new Set(); // only rebuilt on a real registration: the warning stays visible when the player opens the Guide
   const hk = config?.hotkeys || {};
-  // Chat macros: só funcionam depois que o jogador escolhe uma tecla.
+  // Chat macros: only work after the player chooses a key.
   const bindFn = (accel, fn) => {
     if (accel) tryRegister(accel, fn);
   };
@@ -1674,7 +1677,7 @@ function registerHotkeys() {
   const omnikey = hk.omnikey ?? 'Capslock';
   if (omnikey && config?.itemInfo?.omnikey !== false) {
     const ok = tryRegister(omnikey, () => {
-      // Só age com o PoE2 em primeiro plano: uma tecla do jogador = um Ctrl+Alt+C.
+      // Only acts with PoE2 in the foreground: one player key = one Ctrl+Alt+C.
       const fg = foregroundInfo();
       dlog('omnikey', { poeFocused: fg.poeFocused, cls: fg.className });
       if (!fg.poeFocused) return;
@@ -1698,7 +1701,7 @@ function registerHotkeys() {
 /* IPC                                                                 */
 /* ------------------------------------------------------------------ */
 
-/** Liga/desliga o servidor do OBS conforme Configurações → Transmissão (OBS). */
+/** Turns the OBS server on/off according to Settings → Streaming (OBS). */
 function syncObsServer(prev) {
   const c = config?.obs;
   const want = !!(c?.enabled && c?.key);
@@ -1714,15 +1717,15 @@ function syncObsServer(prev) {
 }
 
 /*
- * Espelho para o OBS: a cada 200 ms confere quais overlays estão visíveis e onde (HUD, timer, notas, popups,
- * macros). O conteúdo é desenhado pelo próprio OBS a partir dos mesmos dados: nenhuma imagem é gerada.
+ * OBS mirror: every 200 ms checks which overlays are visible and where (HUD, timer, notes, popups,
+ * macros). The content is drawn by OBS itself from the same data: no image is generated.
  */
 let obsTimer = null;
 const obsPrev = new Map();
 
 let obsAppView = false;
 const obsPushAt = {};
-/** Janela de overlay sendo arrastada/redimensionada: o OBS acompanha a posição na hora (~60 vezes por segundo), não a cada 200 ms. */
+/** Overlay window being dragged/resized: OBS follows the position right away (~60 times a second), not every 200 ms. */
 function obsPushOverlay(name) {
   if (!obs?.running || !obs.hasClients) return;
   const ent = OBS_OVERLAYS.find((o) => o[0] === name);
@@ -1740,7 +1743,7 @@ function obsPushOverlay(name) {
 }
 const obsPushMain = () => obsPushOverlay('main');
 
-/** Cursor do Windows sobre o app espelhado: posição real do mouse (não a gravada), enviada só enquanto o app está aberto. */
+/** Windows cursor over the mirrored app: real mouse position (not the recorded one), sent only while the app is open. */
 let obsCursorTimer = null;
 let obsCursorLast = '';
 function obsCursorTick() {
@@ -1764,7 +1767,7 @@ function obsCursor(on) {
     obsCursorLast = '';
   }
 }
-/** Overlays espelhados no OBS: [nome, janela, camada, rota da página que o OBS desenha]. O app principal NÃO é espelhado. */
+/** Overlays mirrored in OBS: [name, window, layer, page route that OBS draws]. The main app is NOT mirrored. */
 const OBS_OVERLAYS = [
   ['hud', () => hudWin, 1, 'hud'],
   ['alarm', () => widgetWins.alarm, 3, 'widget/alarm'],
@@ -1773,11 +1776,11 @@ const OBS_OVERLAYS = [
   ['macros', () => macroWin, 5, 'macros'],
   ['regex', () => regexWin, 6, 'regex-quick'],
   ['main', () => mainWin, 2, 'app'],
-  // Checagem de preço e prévia do anúncio: janelas gravadas (rrweb), como o app aberto, porque têm estado próprio (busca, filtros).
+  // Price check and listing preview: recorded windows (rrweb), like the open app, because they have their own state (search, filters).
   ['price', () => priceWin, 7, 'app'],
   ['pricetip', () => priceTipWin, 8, 'app'],
 ];
-/** Janelas gravadas (além do app): ligadas só enquanto visíveis e com o OBS conectado; "got" = já chegou o 1º quadro completo. */
+/** Recorded windows (besides the app): on only while visible and with OBS connected; "got" = the 1st full frame arrived. */
 const REC_WINS = ['price', 'pricetip'];
 const obsRec = { price: false, pricetip: false };
 const obsRecGot = { price: false, pricetip: false };
@@ -1813,13 +1816,13 @@ function stopObsMirror() {
   obsPrev.clear();
 }
 
-/** Só posição, tamanho e visibilidade: o conteúdo de cada overlay o próprio OBS desenha (sem captura de imagem). */
+/** Only position, size and visibility: OBS draws each overlay's content itself (no image capture). */
 function obsMirrorTick() {
   if (!obs?.running) return;
   try {
     const d = screen.getPrimaryDisplay().bounds;
     if (obs.hasClients) obs.setScreen(d.width, d.height);
-    // O app grande só aparece no OBS quando está aberto por cima do jogo (ESC); aí a janela grava o próprio DOM.
+    // The big app only shows in OBS when it is open over the game (ESC); then the window records its own DOM.
     const appWanted = !!obs.hasClients && overGame && !!mainWin && !mainWin.isDestroyed() && mainWin.isVisible() && !mainWin.isMinimized();
     if (appWanted !== obsAppView) {
       obsAppView = appWanted;
@@ -1837,7 +1840,7 @@ function obsMirrorTick() {
         continue;
       }
       if (!obs.hasClients) continue;
-      // Só mostra depois do primeiro quadro novo (senão aparece por um instante a checagem anterior).
+      // Only shows after the first new frame (otherwise the previous check flashes for an instant).
       if (REC_WINS.includes(name) && !obsRecGot[name]) continue;
       const b = win.getBounds();
       const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
@@ -1856,10 +1859,10 @@ function registerIpc() {
   ipcMain.handle('config:get', () => config);
   ipcMain.handle('config:set', (e, next) => {
     const prev = config;
-    // Só aceita objeto simples (um null ou texto vindo de um bug da tela não pode apagar os ajustes).
+    // Only accepts a plain object (a null or a string coming from a UI bug must not wipe the settings).
     if (!next || typeof next !== 'object' || Array.isArray(next)) return false;
-    // A posição do HUD é gravada aqui (ao soltar o arrasto) e a tela não recebe essa mudança: sem isto, o próximo ajuste feito
-    // na tela devolvia a posição antiga e o HUD voltava ao lugar anterior na próxima abertura.
+    // The HUD position is saved here (when the drag ends) and the UI does not receive this change: without this, the next setting changed
+    // in the UI restored the old position and the HUD jumped back on the next launch.
     if (prev?.hud?.pos && next.hud && typeof next.hud === 'object') {
       next.hud = { ...next.hud, pos: prev.hud.pos, posH: prev.hud.posH, posV: prev.hud.posV };
     }
@@ -1920,7 +1923,7 @@ function registerIpc() {
     if (!safe || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(safe)) safe = 'campanhas-poe2.csv';
     const file = path.join(dir, safe);
     if (path.dirname(file) !== dir) throw new Error('nome de arquivo invalido');
-    fs.writeFileSync(file, '\ufeff' + String(content ?? ''), 'utf8'); // BOM para o Excel abrir em UTF-8
+    fs.writeFileSync(file, '\ufeff' + String(content ?? ''), 'utf8'); // BOM so Excel opens it as UTF-8
     return file;
   });
   ipcMain.handle('shell:openExports', () => {
@@ -1933,13 +1936,13 @@ function registerIpc() {
   });
 
   ipcMain.on('item:size', (_e, height) => {
-    // A janela mede em px de CSS; com zoom, o tamanho real é maior.
+    // The window measures in CSS px; with zoom the real size is larger.
     itemState.height = Math.max(60, Math.min(1600, Math.round((Number(height) || 300) * itemZoom())));
     if (itemState.visible) placeItemWindow();
   });
   ipcMain.on('item:hide', () => hideItem());
-  // Botão "Craft of Exile": abre o site já com o item importado (parâmetro eimport, texto copiado do jogo).
-  // Só roda por clique do jogador; o texto do item vai para o navegador e dali para o craftofexile.com.
+  // "Craft of Exile" button: opens the site with the item already imported (eimport parameter, text copied from the game).
+  // Only runs on a player click; the item text goes to the browser and from there to craftofexile.com.
   ipcMain.on('item:craft', (_e, text) => openCraftOfExile(String(text ?? '')));
   ipcMain.on('price:size', (_e, height) => {
     priceState.height = Math.max(120, Math.min(1600, Math.round((Number(height) || 400) * priceZoom())));
@@ -1965,7 +1968,7 @@ function registerIpc() {
       if (x === lx && y === ly) return;
       lx = x;
       ly = y;
-      // Só passa a valer como "arrastada" depois que o cursor se mexe de verdade (clique simples não move).
+      // Only counts as "dragged" once the cursor really moves (a plain click does not move it).
       if (!priceState.moved && Math.hypot(p.x - cur.x, p.y - cur.y) < 4) return;
       priceState.moved = { x, y };
       priceState.engaged = true;
@@ -1977,7 +1980,7 @@ function registerIpc() {
   ipcMain.on('price:pin', (_e, on) => {
     priceState.pinned = !!on;
   });
-  // Prévia do anúncio sob o mouse: item = objeto simples; null = mouse saiu da linha.
+  // Preview of the hovered listing: item = plain object; null = mouse left the row.
   ipcMain.on('price:tip', (_e, item, rowTop) => {
     if (!priceTipWin || priceTipWin.isDestroyed() || !priceState.visible) return;
     if (!item || typeof item !== 'object') {
@@ -2000,7 +2003,7 @@ function registerIpc() {
     if (priceTip.shown) placePriceTip();
   });
   ipcMain.on('price:focus', () => {
-    // Só quando o jogador clica num campo de número: a janela fica focável para receber o teclado.
+    // Only when the player clicks a number field: the window becomes focusable to receive the keyboard.
     if (!priceWin || priceWin.isDestroyed() || !priceState.visible) return;
     priceState.engaged = true;
     if (!priceWin.isFocused()) priceState.prevFg = foregroundHandle();
@@ -2011,7 +2014,7 @@ function registerIpc() {
     if (!priceWin || priceWin.isDestroyed()) return;
     priceWin.blur();
     priceWin.setFocusable(false);
-    // Devolve o foco ao jogo, senão os atalhos só voltam depois de um clique nele.
+    // Gives focus back to the game, otherwise hotkeys only return after a click on it.
     if (priceState.prevFg) restoreForeground(priceState.prevFg);
     priceState.prevFg = null;
     priceState.guardUntil = Date.now() + 1500;
@@ -2024,8 +2027,8 @@ function registerIpc() {
       return { ok: false, error: String(err.message || err), retry: err.retry || 0 };
     }
   };
-  // Sussurro ao vendedor: uma mensagem de chat por clique do jogador, só com o PoE2 em foco (mesma regra do /hideout).
-  // Só vale o texto que o site de trade entrega ('@conta ...'); nunca comandos '/'.
+  // Whisper to the seller: one chat message per player click, only with PoE2 focused (same rule as /hideout).
+  // Only the text the trade site provides is accepted ('@account ...'); never '/' commands.
   let lastWhisperAt = 0;
   ipcMain.on('price:whisper', (_e, text) => {
     const msg = String(text || '').split(/\r?\n/)[0].trim();
@@ -2033,13 +2036,13 @@ function registerIpc() {
     lastWhisperAt = Date.now();
     void sendChatCommand(msg);
   });
-  ipcMain.handle('price:leagues', priceCall(() => trade.leagues()));
+  ipcMain.handle('price:leagues', priceCall((force) => trade.leagues(force === true)));
   ipcMain.handle('price:data', priceCall(() => trade.data()));
   ipcMain.handle('price:stats-pt', priceCall(() => trade.statsPt()));
   ipcMain.handle('price:search', priceCall((league, query) => trade.search(String(league), query)));
   ipcMain.handle('price:fetch', priceCall((ids, queryId) => trade.fetchListings(ids, String(queryId))));
   ipcMain.handle('price:exchange', priceCall((league, query) => trade.exchange(String(league), query)));
-  ipcMain.handle('price:ninja', priceCall((league, type) => trade.ninja(String(league), String(type))));
+  ipcMain.handle('price:ninja', priceCall((league, type, force) => trade.ninja(String(league), String(type), force === true)));
   ipcMain.handle('channel:get', () => channel?.status ?? null);
   ipcMain.handle('channel:refresh', () => channel?.check());
   ipcMain.handle('update:get', () => updater?.status ?? null);
@@ -2061,7 +2064,7 @@ function registerIpc() {
     if (itemWin) itemWin.setIgnoreMouseEvents(!on, { forward: true });
   });
 
-  // Relay entre a janela principal (dona do estado) e o HUD.
+  // Relay between the main window (owner of the state) and the HUD.
   registerWidgetIpc();
   ipcMain.on('hud:state', (_e, snapshot) => {
     send(hudWin, 'hud:state', snapshot);
@@ -2093,7 +2096,7 @@ function registerIpc() {
     hudWin.setBounds({ ...p, ...hudSize() });
     saveHudPosition();
   });
-  // Arrastar pela alça: o HUD segue o cursor até o botão ser solto.
+  // Drag by the handle: the HUD follows the cursor until the button is released.
   function endHudDrag() {
     if (!dragTimer) return;
     clearInterval(dragTimer);
@@ -2102,7 +2105,7 @@ function registerIpc() {
   }
   ipcMain.on('hud:drag-start', () => {
     if (!hudWin) return;
-    endHudDrag(); // um arrasto que ficou preso (soltar o botão fora da janela) nunca trava o HUD
+    endHudDrag(); // a stuck drag (button released outside the window) never locks the HUD
     const cur = screen.getCursorScreenPoint();
     const [wx, wy] = hudWin.getPosition();
     const off = { x: cur.x - wx, y: cur.y - wy };
@@ -2113,15 +2116,15 @@ function registerIpc() {
     const t0 = Date.now();
     dragTimer = setInterval(() => {
       if (!hudWin) return endHudDrag();
-      // Botão esquerdo solto (o evento pointerup pode se perder): termina o arrasto.
+      // Left button released (the pointerup event may get lost): end the drag.
       if (Date.now() - t0 > 250 && !isKeyDown(0x01)) return endHudDrag();
       const p = screen.getCursorScreenPoint();
       const x = p.x - off.x;
       const y = p.y - off.y;
-      if (x === lx && y === ly) return; // parado: nada a mover
+      if (x === lx && y === ly) return; // idle: nothing to move
       lx = x;
       ly = y;
-      // setBounds com tamanho fixo: setPosition em monitores com escala (125%, 150%) faz a janela crescer.
+      // setBounds with a fixed size: setPosition on scaled monitors (125%, 150%) makes the window grow.
       hudWin.setBounds({ x, y, ...hudSize() });
       obsPushOverlay('hud');
     }, DRAG_MS);
@@ -2130,7 +2133,7 @@ function registerIpc() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ciclo de vida                                                       */
+/* Lifecycle                                                           */
 /* ------------------------------------------------------------------ */
 
 app.on('second-instance', () => showMain());
@@ -2139,16 +2142,16 @@ app.on('before-quit', () => {
 });
 
 /**
- * Tela de abertura (electron/splash.cjs), numa janela transparente (só o estandarte e o brilho, sem fundo): assim que o app
- * inicia mostra o estandarte parado; quando a interface termina de carregar, a rosa-dos-ventos gira, o nome aparece, e tudo esmaece antes de
- * o app abrir. O app começa escondido na bandeja, então esta tela é o único sinal de que abriu. Trava de segurança: 15 s.
+ * Splash screen (electron/splash.cjs), in a transparent window (only the banner and the glow, no background): as soon as the app
+ * starts it shows the still banner; when the UI finishes loading, the compass rose spins, the name appears and everything fades
+ * before the app opens. The app may start hidden in the tray, in which case this screen is the only sign it opened. Safety timeout: 15 s.
  */
 let splashWin = null;
 let splashAt = 0;
 let splashShown = false;
 let splashFinishWanted = false;
-const SPLASH_HOLD_MS = 600; // o estandarte parado fica pelo menos isto na tela antes de a animação do nome começar
-const SPLASH_PLAY_MS = 2200; // duração da animação do nome
+const SPLASH_HOLD_MS = 600; // the still banner stays on screen at least this long before the name animation starts
+const SPLASH_PLAY_MS = 2200; // duration of the name animation
 function showSplash() {
   if (process.env.GDE_SNAPSHOT_DIR) return;
   try {
@@ -2170,11 +2173,11 @@ function showSplash() {
     splashWin = null;
   }
 }
-/** A interface carregou: toca a animação do nome, esmaece e fecha. */
+/** The UI has loaded: play the name animation, fade and close. */
 function finishSplash() {
   if (!splashWin || splashWin.isDestroyed()) return;
   if (!splashShown) {
-    splashFinishWanted = true; // a interface carregou antes de a tela aparecer: espera ela aparecer
+    splashFinishWanted = true; // the UI loaded before the splash appeared: wait for it to appear
     return;
   }
   splashFinishWanted = false;
@@ -2225,24 +2228,24 @@ app.whenReady().then(() => {
   createTray();
   createHudWindow();
   trade = new TradeClient(dlog);
-  // Aquece o cache (dados do site e liga) para a primeira checagem ser rápida.
+  // Warms the cache (site data and league) so the first check is fast.
   if (config?.price?.enabled !== false) setTimeout(() => void trade.warmUp(config?.price?.league || '', config?.ui?.gameNames === 'pt'), 4000);
   registerHotkeys();
 
-  // Atualizador: confere a última Release do GitHub ao abrir e a cada 6 horas.
+  // Updater: checks the latest GitHub Release on launch and every 6 hours.
   updater = new Updater((st) => send(mainWin, 'update:status', st), dlog);
   const autoCheck = () => {
     if (config?.updates?.autoCheck !== false) void updater.check();
   };
   setTimeout(autoCheck, 8000);
   updateTimer = setInterval(autoCheck, 6 * 60 * 60 * 1000);
-  // Selo da live no rodapé (sempre visível): só lê um JSON público do GitHub.
+  // Live badge in the footer (always visible): only reads a public JSON from GitHub.
   channel = new ChannelWatcher((st) => send(mainWin, 'channel:status', st), dlog, () => true);
   channel.start();
-  // Fonte de Navegador do OBS: servidor local só em 127.0.0.1, desligado por padrão.
+  // OBS Browser Source: local server on 127.0.0.1 only, off by default.
   obs = new ObsServer(() => config, dlog);
   obs.rendererDir = RENDERER_DIR;
-  // Cliente novo no OBS com o app aberto: pede um quadro completo da página (os eventos seguintes são só mudanças).
+  // New OBS client while the app is open: ask for a full frame of the page (later events are only changes).
   obs.onConnect = () => {
     if (obsAppView) send(mainWin, 'obs:app-snapshot', null);
     for (const n of REC_WINS) if (obsRec[n]) send(recWin(n), 'obs:app-snapshot', null);
@@ -2250,13 +2253,13 @@ app.whenReady().then(() => {
   syncObsServer(null);
   startClipboardWatch();
 
-  // A leitura do log começa quando a interface chama `log:restart` (pronta para receber eventos).
+  // Log reading starts when the UI calls `log:restart` (ready to receive events).
   envTimer = setInterval(pollEnv, 1000);
-  // O foco do jogo é conferido a cada 150 ms para os atalhos valerem logo que o jogo ganha o foco.
+  // Game focus is checked every 250 ms so hotkeys apply as soon as the game gains focus.
   focusTimer = setInterval(() => syncHotkeys(), 250);
 
 
-  // Apenas para desenvolvimento: captura as duas janelas em PNG e fecha (GDE_SNAPSHOT_DIR=pasta).
+  // Development only: captures both windows as PNG and quits (GDE_SNAPSHOT_DIR=folder).
   if (process.env.GDE_SNAPSHOT_DIR) {
     setTimeout(async () => {
       const dir = process.env.GDE_SNAPSHOT_DIR;
@@ -2271,7 +2274,7 @@ app.whenReady().then(() => {
         await new Promise((r) => setTimeout(r, Number(process.env.GDE_SNAPSHOT_PRICE_WAIT || 9000)));
       }
       if (process.env.GDE_SNAPSHOT_TIP && priceWin) {
-        // Teste visual da prévia do anúncio: simula o mouse numa linha da lista.
+        // Visual test of the listing preview: simulates the mouse over a list row.
         const tip = fs.readFileSync(process.env.GDE_SNAPSHOT_TIP, 'utf8');
         await priceWin.webContents.executeJavaScript(`window.exilado.price.tip(${tip}, 260)`);
         await new Promise((r) => setTimeout(r, 1500));
@@ -2286,7 +2289,7 @@ app.whenReady().then(() => {
         await new Promise((r) => setTimeout(r, 1500));
       }
       if (process.env.GDE_SNAPSHOT_REGEX) {
-        // Teste visual do menu rápido de regex (GDE_SNAPSHOT_REGEX=list|sub).
+        // Visual test of the quick regex menu (GDE_SNAPSHOT_REGEX=list|sub).
         if (!regexWin) createRegexWindow();
         await whenOverlayReady(regexWin, '.menu');
         regexState.visible = true;

@@ -17,15 +17,15 @@ export interface GemInfo {
 export type StepKind = 'boss' | 'quest' | 'travel' | 'optional' | 'town';
 export type StepTag = 'optional' | 'leaguestart' | 'twink';
 
-/** Recompensa de missão: itens em inglês como no jogo ("100 Gold, Uncut Support Gem"). */
+/** Quest reward: items in English as in game ("100 Gold, Uncut Support Gem"). */
 export interface QuestReward {
   quest: string;
   items: string;
   from?: string;
 }
 
-/** Opcional: texto em pt-BR, versão em inglês e itens (nomes em inglês, como no jogo). */
-export type GuideOptional = string | { text: string; en?: string; items?: string; reward?: QuestReward; /** Área própria: ao entrar nela, o HUD mostra este opcional no lugar do principal. */ area?: string };
+/** Optional: text in pt-BR, English version and items (names in English, as in game). */
+export type GuideOptional = string | { text: string; en?: string; items?: string; reward?: QuestReward; /** Own area: when entering it, the HUD shows this optional instead of the main one. */ area?: string };
 
 export interface GuideStep {
   id: string;
@@ -34,9 +34,9 @@ export interface GuideStep {
   title: string;
   target?: string;
   notes?: string[];
-  /** Conteúdo opcional mostrado embaixo do objetivo principal (não é um passo à parte). */
+  /** Optional content shown below the main objective (not a separate step). */
   optionals?: GuideOptional[];
-  /** Recompensas oficiais de missão recebidas neste passo (dados do poe2db). */
+  /** Official quest rewards received on this step (poe2db data). */
   rewards?: QuestReward[];
   tags?: StepTag[];
 }
@@ -52,7 +52,7 @@ export interface GuideFile {
   acts: GuideAct[];
 }
 
-/** Passo já "achatado", com o ato e a posição global. */
+/** Step already "flattened", with the act and the global position. */
 export interface FlatStep extends GuideStep {
   act: number;
   draft: boolean;
@@ -63,7 +63,7 @@ export interface SavedString {
   name: string;
   category: string;
   variants: string[];
-  /** Favorita: aparece primeiro e na sugestão do vendedor na Campanha. */
+  /** Favorite: appears first and in the vendor suggestion in Campaign. */
   fav?: boolean;
 }
 
@@ -74,9 +74,9 @@ export interface ChatMacro {
   id: string;
   label: string;
   command: string;
-  /** Descrição curta (aparece na lista da aba Macros). */
+  /** Short description (appears in the Macros tab list). */
   desc?: string;
-  /** Ícone escolhido (nome do IconComponent); sem ele, o app adivinha pelo comando. */
+  /** Chosen icon (IconComponent name); without it, the app guesses from the command. */
   icon?: string;
 }
 
@@ -105,36 +105,32 @@ export interface AppConfig {
     opacity: number;
     showTimers: boolean;
     hideOutsideCampaign: boolean;
-    /** Ajuste do tamanho dos overlays (1 = automático pela resolução). */
+    /** Overlay size adjustment (1 = automatic by resolution). */
     scale: number;
     position?: { x: number; y: number };
   };
   hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string };
-  /** Checagem de preço (modelo do Exiled Exchange 2). */
+  /** Price check (Exiled Exchange 2 model). */
   price: { enabled: boolean; league: string; statRange: number; exact: boolean; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean; accountName: string; defaultAll: boolean };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
-  ui: { lang: UiLang; gameNames: GameNamesMode; /** O jogador escolheu o idioma do jogo à mão: a detecção automática não mexe mais. */ gameNamesManual?: boolean; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; };
+  ui: { lang: UiLang; gameNames: GameNamesMode; /** The player chose the game language by hand: automatic detection no longer changes it. */ gameNamesManual?: boolean; /** Text size of the main app (1 = original; default 1.1). */ appScale?: number; };
   window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean; gameTitle?: string };
-  /** Fonte de Navegador do OBS: espelho das janelas do app (HUD, popups e app aberto com ESC), servidor local com chave. */
+  /** OBS Browser Source: mirror of the app windows (HUD, popups and the app opened with ESC), local server with a key. */
   obs?: { enabled: boolean; port: number; key: string };
   itemInfo: { enabled: boolean; omnikey: boolean };
   mapInfo: {
     enabled: boolean;
     ranks: Record<string, number>;
     hidden: Record<string, boolean>;
-    /** Overlay começa só com o resumo (o resto em "Ver outros"). */
-    compact: boolean;
-    /** Esconde os modificadores neutros (nota 0) na lista completa. */
-    hideNeutral: boolean;
-    /** Perfil ativo e os perfis guardados (notas por build). */
+    /** Active profile and the stored profiles (ratings per build). */
     profile: string;
     profiles: Record<string, { ranks: Record<string, number>; hidden: Record<string, boolean> }>;
-    /** Interesse para o farm (por mod): 1 desejável, 2 prioritário (ausente = sem interesse). */
+    /** Farm interest (per mod): 1 desirable, 2 priority (absent = no interest). */
     interest: Record<string, number>;
-    /** Valores mínimos das propriedades do waystone (ex.: raridade >= 50). 0/ausente = sem mínimo. */
+    /** Minimum values of the waystone properties (e.g. rarity >= 50). 0/absent = no minimum. */
     mins: Record<string, number>;
-    /** Perfil de farm ativo e os guardados (independentes dos perfis de build). */
+    /** Active farm profile and the stored ones (independent from the build profiles). */
     farmProfile: string;
     farmProfiles: Record<string, { interest: Record<string, number>; mins: Record<string, number> }>;
   };
@@ -143,8 +139,8 @@ export interface AppConfig {
     saved: SavedString[];
     exactGemNames: boolean;
     seeded: boolean;
-    /** Seleção rápida (tecla no jogo): escolhe a busca sem abrir o app e aplica no campo de busca do vendedor. */
-    quick: { onlyFavorites: boolean; closeAfter: boolean; remember: boolean; autoPaste: boolean; lastId?: string };
+    /** Quick pick (in-game key): chooses the search without opening the app and applies it in the vendor search field. */
+    quick: { onlyFavorites: boolean; closeAfter: boolean; remember: boolean; lastId?: string };
   };
 }
 
@@ -188,15 +184,15 @@ export interface EnvInfo {
   poeFocused: boolean;
   appFocused: boolean;
   idleSec: number;
-  /** Atalhos que o Windows recusou porque outro programa já usa a combinação. */
+  /** Hotkeys Windows refused because another program already uses the combination. */
   hotkeyConflicts?: string[];
-  /** O jogo roda como administrador e o Guia não: o Windows não entrega os atalhos. */
+  /** The game runs as administrator and the Guide does not: Windows does not deliver the hotkeys. */
   gameElevated?: boolean;
-  /** Nem o jogo em foco nem uma janela dele aberta (há mais de 8 s): "jogo não encontrado". */
+  /** Neither the game in focus nor one of its windows open (for more than 8 s): "game not found". */
   gameMissing?: boolean;
 }
 
-/** Item de recompensa já interpretado, pronto para exibir. */
+/** Reward item already interpreted, ready to display. */
 export interface RewardItem {
   icon: string;
   label: string;
@@ -214,25 +210,25 @@ export interface HudSnapshot {
   optionals: { text: string; reward: RewardItem[] }[];
   rewards: { from?: string; items: RewardItem[] }[];
   destination: string;
-  /** O HUD está mostrando um opcional (o jogador entrou na área dele). */
+  /** The HUD is showing an optional (the player entered its area). */
   optionalFocus?: boolean;
-  /** Dica do vendedor (cidade): quantas buscas favoritas e a tecla do menu rápido. */
+  /** Vendor tip (town): how many favorite searches and the quick menu key. */
   vendorTip?: { count: number; key: string };
   progress: string;
   hasPrev: boolean;
   hasNext: boolean;
   timer: { enabled: boolean; total: string; act: string; state: 'idle' | 'running' | 'paused' | 'finished'; reason: string };
   level: { char: number | null; area: number | null; diff: string; state: LevelState; recommended: string };
-  /** Alarmes ativos (Ferramentas), no rodapé do HUD. */
+  /** Active alarms (Tools), in the HUD footer. */
   alarms: { label: string; time: string; ringing: boolean; paused: boolean }[];
   opacity: number;
 }
 
-/** Overlays de alarme e de notas fixas (janelinhas por cima do jogo). */
+/** Alarm and pinned note overlays (small windows over the game). */
 export type WidgetKind = 'alarm' | 'note';
 
 export interface WidgetSnapshot {
-  /** O jogador quer ver o overlay dos alarmes (não fechou no X e a opção está ligada). */
+  /** The player wants to see the alarms overlay (did not close it with X and the option is on). */
   alarmOverlay: boolean;
   alarms: { id: string; label: string; time: string; state: 'running' | 'paused' | 'ringing'; pct: number }[];
   notes: { id: string; title: string; text: string; icon: string; tasks: { id: string; text: string; done: boolean }[] }[];
@@ -250,7 +246,7 @@ export interface TimerRun {
   startedAt: string;
   acts: number[];
   finished: boolean;
-  /** Personagem dono da run (ao entrar outro personagem novo, a run recomeça). */
+  /** Character that owns the run (when another new character comes in, the run restarts). */
   character?: string;
 }
 

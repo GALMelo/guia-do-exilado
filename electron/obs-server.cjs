@@ -1,20 +1,21 @@
 'use strict';
 /**
- * Espelho para o OBS (Fonte de Navegador): mostra, numa página transparente, as mesmas janelas
- * do Guia que o jogador vê por cima do jogo (HUD, popups de item/waystone, menu de macros e o
- * app aberto com ESC), cada uma na posição certa da tela e só enquanto estiver visível.
+ * OBS mirror (Browser Source): shows, on a transparent page, the same Guide windows
+ * the player sees over the game (HUD, item/waystone popups, macro menu and the
+ * app opened with ESC), each at the right screen position and only while visible.
  *
- * O que é espelhado são as janelas DO PRÓPRIO APP (imagens delas), nunca a tela nem o jogo.
+ * What is mirrored are the APP'S OWN windows, never the screen or the game.
  *
- * Segurança:
- *  - escuta só em 127.0.0.1 (nunca na rede) e confere o cabeçalho Host (anti DNS rebinding);
- *  - as imagens só saem com a chave certa; só leitura (o OBS não manda comando ao app);
- *  - nada é enviado para a internet.
+ * Security:
+ *  - listens on 127.0.0.1 only (never on the network) and checks the Host header (anti DNS rebinding);
+ *  - data only goes out with the right key; read only (OBS sends no commands to the app);
+ *  - nothing is sent to the internet.
  */
 const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { tr } = require('./lang.cjs');
 
 const PAGE = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Guia do Exilado - OBS</title>
@@ -35,13 +36,13 @@ const PAGE = `<!doctype html>
 (function () {
   var qs = new URLSearchParams(location.search);
   var key = qs.get('key') || '';
-  /* ?only=hud: uma fonte só para esse overlay, no tamanho dele (leve para o OBS e para o jogo). */
+  /* ?only=hud: a source for that overlay alone, at its size (light for OBS and for the game). */
   var only = qs.get('only') || '';
   var screenEl = document.getElementById('screen');
   var layers = {};
   var live = {};
   var size = { w: 16, h: 9 };
-  /* Janelas "ao vivo" (HUD): o próprio OBS desenha a página do HUD, sem captura de imagem. */
+  /* "Live" windows (HUD): OBS itself draws the HUD page, no image capture. */
   function placeLive(l) {
     var f = layers[l.name];
     if (!f || !l.zoom) return;
@@ -49,7 +50,7 @@ const PAGE = `<!doctype html>
     var sc = sw * l.zoom / size.w;
     var rd = recs[l.name] && recs[l.name].dims;
     if (l.route === 'app' && rd) {
-      /* janela gravada (app, checagem de preço): a escala vem do tamanho gravado da página (não do zoom), para ocupar exatamente a janela */
+      /* recorded window (app, price check): scale comes from the recorded page size (not the zoom), to fill exactly the window */
       sc = (only ? innerWidth : sw * l.w / size.w) / rd.w;
       f.style.width = rd.w + 'px'; f.style.height = rd.h + 'px';
       if (only) { f.style.left = '0px'; f.style.top = '0px'; } else { f.style.left = pct(l.x, size.w); f.style.top = pct(l.y, size.h); }
@@ -65,7 +66,7 @@ const PAGE = `<!doctype html>
     f.style.width = (l.w / l.zoom) + 'px'; f.style.height = (l.h / l.zoom) + 'px';
     f.style.transform = 'scale(' + sc + ')';
   }
-  /* Janelas gravadas (app aberto, checagem de preço e prévia do anúncio): reproduz ao vivo os eventos gravados pela própria janela (rrweb), sem imagens. */
+  /* Recorded windows (open app, price check and listing preview): replays live the events recorded by the window itself (rrweb), no images. */
   var recs = {}, early = {}, earlyMeta = {}, rrLoading = false, rrQueue = [];
   function loadCss(href) { var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = href; document.head.appendChild(c); }
   function withRr(cb) {
@@ -184,7 +185,7 @@ const PAGE = `<!doctype html>
 })();
 </script></body></html>`;
 
-/** Faz o app (carregado no OBS) funcionar sem o Electron: configuração e estado do HUD vêm do servidor local. */
+/** Makes the app (loaded in OBS) work without Electron: config and HUD state come from the local server. */
 const SHIM = `(function () {
   var key = new URLSearchParams(location.search).get('key') || '';
   window.GDE_OBS = true;
@@ -221,7 +222,7 @@ const SHIM = `(function () {
   window.exilado = new Proxy({}, { get: function (t, k) { return api[k] || deep(); } });
 })();`;
 
-/** Envia um arquivo; se a leitura falhar no meio, encerra a conexão em vez de deixar o erro sem tratamento. */
+/** Sends a file; if reading fails midway, closes the connection instead of leaving the error unhandled. */
 function pipeFile(file, res) {
   const stream = fs.createReadStream(file);
   stream.on('error', () => res.destroy());
@@ -230,7 +231,7 @@ function pipeFile(file, res) {
 
 class ObsServer {
   /**
-   * @param {() => object} getConfig configuração atual do app
+   * @param {() => object} getConfig current app config
    * @param {(msg: string, data?: object) => void} log
    */
   constructor(getConfig, log) {
@@ -251,7 +252,7 @@ class ObsServer {
     this.rendererDir = '';
   }
 
-  /** Evento gravado do app aberto (rrweb): as URLs de arquivos locais viram caminhos do próprio servidor (/app/). */
+  /** Recorded event of the open app (rrweb): local file URLs become paths of the server itself (/app/). */
   publishApp(win, base, event) {
     if (!this.clients.size) return;
     let txt = JSON.stringify(event);
@@ -259,14 +260,14 @@ class ObsServer {
     this.broadcast('event: app\ndata: {"w":' + JSON.stringify(win) + ',"e":' + txt + '}\n\n');
   }
 
-  /** Posição do cursor sobre o app aberto (fração da janela); não é guardada. */
+  /** Cursor position over the open app (fraction of the window); not stored. */
   publishCursor(c) {
     if (this.clients.size) this.broadcast('event: cur\ndata: ' + JSON.stringify(c) + '\n\n');
   }
 
-  /** Dado que uma janela de overlay recebeu (estado do HUD, widgets, menus...): cada overlay no OBS recebe o mesmo. */
+  /** Data an overlay window received (HUD state, widgets, menus...): each overlay in OBS receives the same. */
   publish(channel, payload) {
-    // Estados e "mostrar" voltam para quem conectar depois; teclas avulsas não.
+    // States and "show" are replayed to whoever connects later; single key presses are not.
     if (channel !== 'regex:key') this.last.set(channel, payload);
     if (this.clients.size) this.broadcast('event: ov\ndata: ' + JSON.stringify({ c: channel, p: payload }) + '\n\n');
   }
@@ -292,7 +293,7 @@ class ObsServer {
     this.port = port;
     const server = http.createServer((req, res) => this.handle(req, res));
     server.on('error', (err) => {
-      this.error = err.code === 'EADDRINUSE' ? 'porta em uso' : String(err.message || err).slice(0, 120);
+      this.error = err.code === 'EADDRINUSE' ? tr('porta em uso', 'port already in use') : String(err.message || err).slice(0, 120);
       this.log?.('obs-server', { error: this.error });
       if (this.server === server) this.server = null;
     });
@@ -320,7 +321,7 @@ class ObsServer {
     this.broadcast(`event: screen\ndata: ${JSON.stringify(this.screen)}\n\n`);
   }
 
-  /** Nova imagem (ou nova posição) de uma janela. */
+  /** New image (or new position) of a window. */
   setLayer(name, png, rect, z, extra) {
     const prev = this.layers.get(name);
     const v = png ? (prev?.v || 0) + 1 : prev?.v || 0;
@@ -340,7 +341,7 @@ class ObsServer {
     return { name, v: l.v, x: l.x, y: l.y, w: l.w, h: l.h, z: l.z, live: !!l.live, zoom: l.zoom || 0, route: l.route || '' };
   }
 
-  /** Arquivos do app (para o HUD ao vivo): só dentro da pasta do renderer e só leitura. */
+  /** App files (for the live HUD): only inside the renderer folder, read only. */
   serveApp(res, pathname, key) {
     const root = this.rendererDir;
     if (!root) return void res.writeHead(404).end();
@@ -348,14 +349,14 @@ class ObsServer {
     try {
       rel = decodeURIComponent(pathname.replace(/^\/app\/?/, '')) || 'index.html';
     } catch {
-      return void res.writeHead(400).end(); // endereço com % inválido: não derruba o app
+      return void res.writeHead(400).end(); // address with an invalid %: does not take the app down
     }
     const file = path.normalize(path.join(root, rel));
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return void res.writeHead(404).end();
     const ext = path.extname(file).toLowerCase();
     const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon' };
     if (rel === 'index.html') {
-      // Injeta o "shim" antes de tudo: ele faz o app achar que está no Electron, lendo o HUD pelo servidor.
+      // Injects the "shim" before everything: it makes the app believe it is in Electron, reading the HUD from the server.
       const html = fs.readFileSync(file, 'utf8').replace('<head>', '<head><script src="/obs-api/shim.js?key=' + encodeURIComponent(key) + '"></script>');
       return void res.writeHead(200, { 'Content-Type': types['.html'] }).end(html);
     }
@@ -363,7 +364,7 @@ class ObsServer {
     pipeFile(file, res);
   }
 
-  /** Qualquer erro numa conexão (endereço estranho, arquivo que sumiu) vira uma resposta de erro, nunca uma falha do app. */
+  /** Any error on a connection (odd address, vanished file) becomes an error response, never an app crash. */
   handle(req, res) {
     try {
       this.handleInner(req, res);
@@ -373,7 +374,7 @@ class ObsServer {
         if (!res.headersSent) res.writeHead(400);
         res.end();
       } catch {
-        /* conexão já fechada */
+        /* connection already closed */
       }
     }
   }
@@ -393,7 +394,7 @@ class ObsServer {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(PAGE);
       return;
     }
-    // Arquivos do app (código aberto, só leitura) para o HUD ao vivo; os dados continuam exigindo a chave.
+    // App files (open source, read only) for the live HUD; the data still requires the key.
     if (url.pathname.startsWith('/app/') && !url.pathname.includes('..')) return this.serveApp(res, url.pathname, url.searchParams.get('key') || '');
     if (!this.keyOk(url)) return void res.writeHead(401).end();
     if (url.pathname === '/obs-api/shim.js') {
@@ -408,7 +409,7 @@ class ObsServer {
     }
     if (url.pathname === '/obs-api/config') {
       const c = this.getConfig() || {};
-      // Só o que o HUD precisa (idioma e aparência); nada de caminhos, chaves ou dados pessoais.
+      // Only what the HUD needs (language and appearance); no paths, keys or personal data.
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ui: c.ui, hud: { scale: 1, opacity: c.hud && c.hud.opacity }, guide: c.guide }));
       return;
     }

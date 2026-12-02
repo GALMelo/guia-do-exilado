@@ -1,7 +1,7 @@
 /**
- * Completa public/data/names-pt.json com "items": nomes em português dos itens de recompensa
- * das missões (public/data/quests.json), usando o título da página /pt/<item> do poe2db.
- * Uso: node scripts/import-reward-names.mjs
+ * Fills public/data/names-pt.json with "items": Portuguese names of the quest reward items
+ * (public/data/quests.json), using the title of the poe2db /pt/<item> page.
+ * Usage: node scripts/import-reward-names.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,7 +36,7 @@ for (const n of names) {
   const m = /<title>([^<]+?) - PoE2DB/.exec(await res.text());
   if (m) data.items[n] = m[1].replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').trim();
 }
-// Termos que não são itens com página própria
+// Terms that are not items with their own page
 data.items['Gold'] = data.items['Gold'] || 'Ouro';
 data.items['Passive Skill Points'] = 'pontos de habilidade passiva';
 data.items['Passive Respec Points'] = 'pontos de redistribuição';

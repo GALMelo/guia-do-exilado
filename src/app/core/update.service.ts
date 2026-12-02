@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { bridge, UpdateStatus } from './bridge';
 
-/** Estado do atualizador (o trabalho pesado fica no processo principal: electron/updater.cjs). */
+/** Updater state (the heavy work stays in the main process: electron/updater.cjs). */
 @Injectable({ providedIn: 'root' })
 export class UpdateService {
   readonly status = signal<UpdateStatus | null>(null);

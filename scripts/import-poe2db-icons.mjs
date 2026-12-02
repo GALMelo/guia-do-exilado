@@ -1,7 +1,7 @@
-// Baixa do PoE2DB os ícones dos materiais do Craft que o poe.ninja não lista (runas, ídolos, núcleos de alma, essências
-// Lesser/sem cotação, alloys): public/icons/misc/*.webp + public/data/icons-extra.json (nome em inglês minúsculo -> arquivo).
-// O import-icons.mjs junta o icons-extra.json ao icons.json. Uso: node scripts/import-poe2db-icons.mjs   (npm run icons:extra)
-// Pede uma página por item, com 1,2 s entre pedidos; o que já foi baixado não é pedido de novo.
+// Downloads from PoE2DB the icons of Craft materials poe.ninja does not list (runes, idols, soul cores, Lesser/unpriced
+// essences, alloys): public/icons/misc/*.webp + public/data/icons-extra.json (lowercase English name -> file).
+// import-icons.mjs merges icons-extra.json into icons.json. Usage: node scripts/import-poe2db-icons.mjs   (npm run icons:extra)
+// Requests one page per item, 1.2 s apart; what was already downloaded is not requested again.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,7 +16,7 @@ const ninja = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'icon
 const extra = fs.existsSync(extraFile) ? JSON.parse(fs.readFileSync(extraFile, 'utf8')) : {};
 const have = (n) => !!ninja[n.toLowerCase()] || !!extra[n.toLowerCase()];
 
-// Nomes usados no Craft (soquetes, essências, alloys de todas as classes).
+// Names used in Craft (sockets, essences, alloys of every class).
 const want = new Set();
 const dir = path.join(root, 'public', 'data', 'craft');
 for (const f of fs.readdirSync(dir)) {
@@ -39,7 +39,7 @@ const failed = [];
 for (const name of todo) {
   try {
     const html = await (await get(`https://poe2db.tw/us/${slug(name)}`)).text();
-    // A primeira arte de item da página é a do próprio item.
+    // The first item art on the page is the item's own.
     const m = /https:\/\/cdn\.poe2db\.tw\/image\/Art\/2DItems\/[^"'\\\s)]+\.(?:webp|png)/.exec(html);
     if (!m) throw new Error('sem imagem');
     const file = slug(name) + path.extname(m[0]);

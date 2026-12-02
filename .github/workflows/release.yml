@@ -1,6 +1,6 @@
-# Build de conferência dos EXEs (portátil + instalador) direto do código do repositório.
-# Só roda manualmente (Run workflow); os EXEs ficam como artefato da execução, sem publicar nada.
-# As Releases oficiais são publicadas por scripts/publish-release.ps1, com o SHA-256 na página.
+# Check build of the EXEs (portable + installer) straight from the repository code.
+# Runs only manually (Run workflow); the EXEs are kept as run artifacts, nothing is published.
+# Official Releases are published by scripts/publish-release.ps1, with the SHA-256 on the page.
 
 name: Build
 
@@ -20,7 +20,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx ng build
+      - run: npm run build
       - run: npx electron-builder --win --publish never
       - uses: actions/upload-artifact@v4
         with:

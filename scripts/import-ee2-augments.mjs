@@ -1,6 +1,6 @@
-// Gera public/data/augments.json (runas, núcleos d'alma e ídolos com o efeito por tipo de equipamento)
-// a partir dos dados do Exiled Exchange 2 (MIT, © 2020 Alexander Drozdov / kvan7). Uso:
-//   node scripts/import-ee2-augments.mjs "<pasta do Exiled-Exchange-2>"
+// Generates public/data/augments.json (runes, soul cores and idols with the effect per equipment type)
+// from the Exiled Exchange 2 data (MIT, © 2020 Alexander Drozdov / kvan7). Usage:
+//   node scripts/import-ee2-augments.mjs "<Exiled-Exchange-2 folder>"
 import fs from 'node:fs';
 import path from 'node:path';
 

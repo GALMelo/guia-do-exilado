@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-/** Ícones em SVG (traço), desenhados para este projeto. */
+/** SVG icons (stroke), drawn for this project. */
 const PATHS: Record<string, string> = {
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.5 9h17M3.5 15h17M12 3c2.400 2.500 3.600 5.500 3.600 9s-1.200 6.500-3.600 9c-2.400-2.500-3.600-5.500-3.600-9S9.600 5.500 12 3z',
   gamepad: 'M7 7h10a4 4 0 0 1 4 4v3.500a2.500 2.500 0 0 1-4.600 1.400L15 14H9l-1.400 1.900A2.500 2.500 0 0 1 3 14.500V11a4 4 0 0 1 4-4zM8 9.500v3M6.500 11h3M15.500 10h.01M17.500 12h.01',

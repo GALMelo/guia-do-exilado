@@ -1,30 +1,30 @@
 /**
- * Termos do jogo que não são nomes de itens: raridades, estados do item e categorias de economia.
- * en = como aparecem no jogo e no PoE2DB; pt = como aparecem no cliente em português (PoE2DB /pt/).
- * Quem decide qual usar é Configurações -> Idioma do jogo (DataService.term).
+ * Game terms that are not item names: rarities, item states and economy categories.
+ * en = as they appear in the game and on PoE2DB; pt = as they appear in the Portuguese client (PoE2DB /pt/).
+ * Settings -> Game language decides which one to use (DataService.term).
  *
- * Frases da interface usam marcadores `{g:chave:formas}` (ver `resolveGameMarkers`):
- *   formas: pl (plural), f (feminino), l (minúsculas, só em português), u (inicial maiúscula), e artigo/preposição com o gênero certo
- *   (o, um, do, no, ao, pelo), por exemplo `{g:waystone:pl:o}` = "os waystones" ou "as Pedras-guia".
- * Nomes de itens usam `{n:Nome em inglês}` (nome oficial no idioma do jogo, via DataService.gameName).
+ * Interface sentences use `{g:key:forms}` markers (see `resolveGameMarkers`):
+ *   forms: pl (plural), f (feminine), l (lowercase, Portuguese only), u (capitalized), and article/preposition with the right gender
+ *   (o, um, do, no, ao, pelo), e.g. `{g:waystone:pl:o}` = "os waystones" or "as Pedras-guia".
+ * Item names use `{n:Name in English}` (official name in the game language, via DataService.gameName).
  */
 export interface GameTerm {
   en: string;
   pt: string;
-  /** Plurais (se faltar, en/pt + "s"). */
+  /** Plurals (if missing, en/pt + "s"). */
   enPl?: string;
   ptPl?: string;
-  /** Adjetivos: feminino e feminino plural em português. */
+  /** Adjectives: feminine and feminine plural in Portuguese. */
   ptF?: string;
   ptFPl?: string;
-  /** Gênero da palavra em português ('m' padrão). */
+  /** Gender of the word in Portuguese ('m' by default). */
   g?: 'm' | 'f';
-  /** Gênero usado numa frase em português quando a palavra aparece em inglês (se faltar, vale g). Waystone: feminino, como a pedra-guia. */
+  /** Gender used in a Portuguese sentence when the word shows in English (if missing, g applies). Waystone: feminine, like "pedra-guia". */
   ge?: 'm' | 'f';
 }
 
 export const GAME_TERMS: Record<string, GameTerm> = {
-  // Raridades e estados do item (adjetivos: concordam com o substantivo em português).
+  // Rarities and item states (adjectives: agree with the noun in Portuguese).
   'rarity.normal': { en: 'Normal', pt: 'Normal', ptF: 'Normal', ptPl: 'Normais', ptFPl: 'Normais', enPl: 'Normal' },
   'rarity.magic': { en: 'Magic', pt: 'Mágico', ptF: 'Mágica', ptPl: 'Mágicos', ptFPl: 'Mágicas', enPl: 'Magic' },
   'rarity.rare': { en: 'Rare', pt: 'Raro', ptF: 'Rara', ptPl: 'Raros', ptFPl: 'Raras', enPl: 'Rares' },
@@ -52,7 +52,7 @@ export const GAME_TERMS: Record<string, GameTerm> = {
   'kind.Expedition': { en: 'Expedition', pt: 'Expedição', g: 'f' },
   'kind.Delirium': { en: 'Delirium', pt: 'Delírio' },
   'kind.Breach': { en: 'Breach', pt: 'Fenda', g: 'f' },
-  // Palavras do jogo usadas dentro de frases e rótulos da interface.
+  // Game words used inside interface sentences and labels.
   waystone: { en: 'Waystone', pt: 'Pedra-guia', enPl: 'Waystones', ptPl: 'Pedras-guia', g: 'f' },
   currency: { en: 'Currency', pt: 'Moeda', enPl: 'Currencies', ptPl: 'Moedas', g: 'f', ge: 'f' },
   gem: { en: 'Gem', pt: 'Gema', g: 'f' },
@@ -72,7 +72,7 @@ export const GAME_TERMS: Record<string, GameTerm> = {
   'elem.cold': { en: 'Cold', pt: 'Gelo' },
   'elem.lightning': { en: 'Lightning', pt: 'Raio' },
   'elem.chaos': { en: 'Chaos', pt: 'Caos' },
-  // Craft: abas e selos.
+  // Craft: tabs and badges.
   'craft.currencies': { en: 'Currencies', pt: 'Moedas' },
   'craft.essences': { en: 'Essences', pt: 'Essências' },
   'craft.desecrate': { en: 'Desecrate', pt: 'Profanar' },
@@ -99,7 +99,7 @@ const ARTICLES: Record<string, [string, string, string, string]> = {
 
 const plural = (w: string) => (w.endsWith('s') ? w : w + 's');
 
-/** Resolve uma palavra do jogo: idioma do jogo ('en' | 'pt'), idioma da interface e formas (pl, f, l, o, um, do, no, ao, pelo). */
+/** Resolves a game word: game language ('en' | 'pt'), interface language and forms (pl, f, l, o, um, do, no, ao, pelo). */
 export function gameTermText(key: string, mode: 'en' | 'pt', uiLang: 'pt-BR' | 'en', forms: string[] = []): string {
   const t = GAME_TERMS[key];
   if (!t) return key;
@@ -108,7 +108,7 @@ export function gameTermText(key: string, mode: 'en' | 'pt', uiLang: 'pt-BR' | '
   let word: string;
   if (mode === 'pt') word = pl ? ((fem ? t.ptFPl : undefined) ?? t.ptPl ?? plural(t.pt)) : fem ? (t.ptF ?? t.pt) : t.pt;
   else word = pl ? (t.enPl ?? plural(t.en)) : t.en;
-  // 'l': minúsculas no meio da frase (em português do jogo; em inglês só quando a interface também está em inglês).
+  // 'l': lowercase mid-sentence (in game Portuguese; in English only when the interface is in English too).
   if (forms.includes('l') && (mode === 'pt' || uiLang === 'en')) word = word.toLowerCase();
   const up = forms.includes('u');
   const cap = (w: string) => (up ? w.charAt(0).toUpperCase() + w.slice(1) : w);
@@ -118,7 +118,7 @@ export function gameTermText(key: string, mode: 'en' | 'pt', uiLang: 'pt-BR' | '
   return `${cap(ARTICLES[art][(pl ? 2 : 0) + (gender === 'f' ? 1 : 0)])} ${word}`;
 }
 
-/** Troca `{g:chave:formas}` pelo termo no idioma do jogo e `{n:Nome em inglês}` pelo nome oficial do item. */
+/** Replaces `{g:key:forms}` with the term in the game language and `{n:Name in English}` with the official item name. */
 export function resolveGameMarkers(text: string, mode: 'en' | 'pt', uiLang: 'pt-BR' | 'en', itemName: (en: string) => string): string {
   if (!text.includes('{g:') && !text.includes('{n:')) return text;
   return text

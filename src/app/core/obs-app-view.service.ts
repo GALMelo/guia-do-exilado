@@ -2,14 +2,14 @@ import { Injectable } from '@angular/core';
 import { bridge } from './bridge';
 
 /**
- * Mostra o app aberto no OBS sem imagens: enquanto o OBS está conectado e o app está aberto por cima do jogo,
- * grava a própria página (DOM + estilos + mudanças, via rrweb) e manda os eventos; a página do OBS reproduz ao vivo.
- * Só liga sob demanda (o processo principal avisa) e mascara campos de texto.
+ * Shows the open app in OBS without images: while OBS is connected and the app is open over the game,
+ * records the page itself (DOM + styles + changes, via rrweb) and sends the events; the OBS page replays them live.
+ * Only turns on on demand (the main process says so) and masks text fields.
  */
 @Injectable({ providedIn: 'root' })
 export class ObsAppViewService {
   private stop: (() => void) | undefined;
-  /** Intenção atual do OBS (ligar/desligar): vale mesmo que chegue durante o carregamento do rrweb. */
+  /** Current OBS intent (on/off): it counts even if it arrives while rrweb is loading. */
   private wanted = false;
   private rr: typeof import('rrweb') | null = null;
 
@@ -27,7 +27,7 @@ export class ObsAppViewService {
     if (this.stop || !this.wanted) return;
     this.stop = this.rr.record({
       emit: (event) => bridge.obs.appEvent({ base: document.baseURI, event }),
-      // O app principal tem campos sensíveis (Configurações); a checagem de preço só tem filtros de busca.
+      // The main app has sensitive fields (Settings); the price check only has search filters.
       maskAllInputs: !/^#\/price/.test(location.hash),
       recordCanvas: false,
       collectFonts: false,

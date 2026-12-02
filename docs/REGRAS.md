@@ -33,11 +33,12 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 - Não pode: ler/escrever memória do jogo, injetar código, capturar a tela/OCR, abrir handle do processo
   do jogo, automatizar ações no servidor.
 - Simular teclas só no padrão "uma tecla do jogador = uma ação local" (ex.: omnikey → Ctrl+Alt+C),
-  sempre com o PoE2 em primeiro plano, documentado e com opção de desligar.
+  sempre com o PoE2 em primeiro plano, documentado e com um jeito de desligar (opção própria ou atalho em branco).
 - Atalhos só ficam registrados com o PoE2 em foco.
 
 ## 3. Créditos e licenças
 
+- **Nunca dar crédito a ninguém sem perguntar ao autor antes** (nome de pessoa, projeto, site ou link de "fonte", no app, nos guias ou nos documentos). Os avisos que já existem ficam.
 - Manter o aviso de copyright do Exile-UI (MIT, (c) 2022 Lailloken) em [NOTICE.md](../NOTICE.md).
 - Creditar fontes de dados: Path of Building, poedb/poe2db, Exile-UI.
 - O guia da campanha é autoral. Não copiar guias de terceiros (exile-leveling, guia do u/xebtria, etc.)
@@ -45,6 +46,8 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 
 ## 4. Idioma e texto
 
+- **Texto simples e amigável** em toda a interface e nos guias: escrito para quem joga, sem termos técnicos nem explicação de como o app funciona por dentro.
+- **Comentários no código em inglês** (decisão do autor, 02/12/2026).
 - Interface em **pt-BR e English**: todo texto visível vai em `src/app/core/i18n/pt-BR.ts` **e** `en.ts` (mesma chave nos dois, mesmos `{parâmetros}`).
   **Nada de texto fixo em português no código** (template, `confirm()`, mensagem de erro, nome de arquivo exportado): use `i18n.t()`. Datas e números: `i18n.locale()`.
   No processo principal (bandeja, diálogos, erros do trade e do atualizador) use `tr('português', 'English')` de `electron/lang.cjs`.
@@ -74,6 +77,13 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 - **Janela principal responsiva**: o texto raiz é fluido (`clamp(15px, 8px + 0.68vw, 24px)`: 17px na janela padrão, até 24px
   maximizada) e as páginas **não têm largura máxima fixa**. Colunas laterais usam `rem` e áreas de conteúdo usam `minmax(0, 1fr)`,
   para acompanhar o tamanho da janela e do texto.
+
+## 4c. Pastas do código
+
+- Cada função do app fica em `src/app/features/<função>/` (nomes em inglês); `core/` e `shared/` só para o que várias funções usam.
+  O mapa das pastas está em [ARQUITETURA](ARQUITETURA.md).
+- Arquivo leva o nome do que faz, sem numeração. Identificadores de guias e builds (nome da pasta em `content/`) não mudam depois de
+  publicados: as favoritas dos jogadores dependem deles.
 
 ## 5. Design
 
@@ -120,7 +130,7 @@ demais que ninguém abre sozinhos devem ficar juntos; depois de mover, conferir 
 - **Validar sem o jogo**: capturas das janelas (`GDE_SNAPSHOT_*`, ver ARQUITETURA), simulação do `GuideEngine` e o navegador de
   teste. Dizer claramente o que não foi testado dentro do jogo.
 - **Versões**: o número em `package.json` só sobe quando o autor pedir uma versão (ou uma Release). Nunca subir a cada teste.
-- **EXE de teste**: gerar com `npm run dist:teste` (sai em `release-teste/`, ignorado pelo git, sem mudar a versão). Se o portátil de teste
+- **EXE de teste** (só quando o autor pedir): gerar com `npm run dist:teste` (sai em `release-teste/`, ignorado pelo git, sem mudar a versão). Se o portátil de teste
   estiver aberto, o build fica parado esperando o arquivo e mantém o antigo: gerar em `release-teste/atual` (ver a skill `entrega`) ou pedir para fechar. `npm run dist` (pasta `release/`) é só para uma versão pedida pelo autor.
 - **Cada aba guarda os próprios ajustes**; Configurações é só para o que é geral do app (exceções: Atalhos reúne todas as teclas e
   Overlays liga/desliga cada overlay, com link para os ajustes da aba).
@@ -152,7 +162,7 @@ pelas Releases, o que importa é **ler com atenção antes de aceitar**. Confira
    terceiros; o aviso do Exile-UI e os créditos continuam.
 8. **Padrões do projeto:** textos da interface em pt-BR e inglês (`i18n`), idioma do jogo separado do idioma da interface (seção 4),
    tamanhos de texto só pelos tokens `--fs-*` (4b), visual no padrão (5).
-9. **Funciona de verdade:** rodar `npx ng build` e abrir o app (ou `dist:teste`). Dizer o que **não** foi testado dentro do jogo.
+9. **Funciona de verdade:** rodar `npm run build` e abrir o app (ou `dist:teste`). Dizer o que **não** foi testado dentro do jogo.
 10. **Workflows de PR de fora:** se o repositório ganhar checagens automáticas, exigir a aprovação do autor antes de rodar o código de
     colaboradores novos (Settings → Actions → General). O robô atual roda só por agenda ou manualmente e não recebe PR.
 11. **Tags, Releases e branch `status`:** o PR não pode mexer em tags, Releases ou na branch `status` (ela recebe force push do robô).

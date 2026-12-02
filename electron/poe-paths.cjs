@@ -1,7 +1,7 @@
 'use strict';
 /**
- * Localiza o Client.txt do Path of Exile 2 apenas olhando o disco
- * (pastas padrão da GGG, Steam e Epic). Não consulta o processo do jogo.
+ * Finds the Path of Exile 2 Client.txt by looking at the disk only
+ * (default GGG, Steam and Epic folders). Does not query the game process.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,7 +15,7 @@ function drives() {
     try {
       if (fs.existsSync(d)) list.push(d);
     } catch {
-      /* ignora */
+      /* ignore */
     }
   }
   return list;
@@ -37,7 +37,7 @@ function steamLibraries() {
         const text = fs.readFileSync(vdf, 'utf8');
         for (const m of text.matchAll(/"path"\s+"([^"]+)"/g)) roots.push(m[1].replace(/\\\\/g, '\\'));
       } catch {
-        /* ignora */
+        /* ignore */
       }
     }
   }
@@ -45,8 +45,8 @@ function steamLibraries() {
 }
 
 /**
- * A lista de pastas é calculada uma vez e guardada por 10 minutos: montar a lista olha todas as letras de unidade, e uma
- * unidade de rede desconectada pode travar o app por vários segundos a cada chamada (o modo automático chama de 15 em 15 s).
+ * The folder list is computed once and kept for 10 minutes: building it looks at every drive letter, and a
+ * disconnected network drive can freeze the app for several seconds on each call (automatic mode calls every 15 s).
  */
 let foldersCache = { at: 0, list: [] };
 
@@ -66,7 +66,7 @@ function gameFolders() {
   return foldersCache.list;
 }
 
-/** Retorna os candidatos encontrados, o mais recentemente modificado primeiro. */
+/** Returns the candidates found, most recently modified first. */
 function findClientLogs() {
   const found = [];
   for (const folder of gameFolders()) {
@@ -76,7 +76,7 @@ function findClientLogs() {
         const st = fs.statSync(file);
         if (st.isFile()) found.push({ file, mtime: st.mtimeMs, size: st.size });
       } catch {
-        /* não existe */
+        /* does not exist */
       }
     }
   }

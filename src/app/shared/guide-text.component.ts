@@ -9,11 +9,11 @@ const KEYWORDS: [RegExp, string][] = [
   [/^checkpoints?$/i, 'checkpoint'],
   [/^(entrada|entrance)$/i, 'entrance'],
   [/^arena$/i, 'arena'],
-  // NPCs de missão (o ícone do minimapa ajuda a achar quem procurar)
+  // Quest NPCs (the minimap icon helps find who to look for)
   [/^(Renly|Una|Leitis|Finn|Zarka|Asala|Alva|Oswald|Dannig|Servi|Shambrin|Halani|Sekhema|Rhodri|Tujen|Hilda|Doryani)$/, 'npc'],
 ];
 
-/** Texto do guia com ícones antes de palavras-chave (waypoint, portal, checkpoint). */
+/** Guide text with icons before keywords (waypoint, portal, checkpoint). */
 @Component({
   selector: 'app-guide-text',
   imports: [GameIconComponent],
@@ -37,7 +37,7 @@ export class GuideTextComponent {
   );
 }
 
-/** Linha de recompensa: "Renly:" + itens com ícone. */
+/** Reward line: "Renly:" + items with icon. */
 @Component({
   selector: 'app-reward-line',
   imports: [GameIconComponent],
@@ -50,7 +50,7 @@ export class RewardLineComponent {
   readonly from = input<string | undefined>();
   readonly items = input<RewardItem[]>([]);
   readonly iconSize = input(16);
-  /** Só ícones (o nome aparece ao passar o mouse): para o HUD. */
+  /** Icons only (the name shows on hover): for the HUD. */
   readonly compact = input(false);
   protected qty(label: string): string {
     return /^\d+/.exec(label)?.[0] ?? '';

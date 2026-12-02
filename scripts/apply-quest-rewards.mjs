@@ -1,7 +1,7 @@
 /**
- * Anota em public/data/guide.json as recompensas oficiais das missões (public/data/quests.json).
- * O mapa abaixo diz em qual passo do guia cada recompensa é recebida.
- * Uso: node scripts/apply-quest-rewards.mjs
+ * Writes the official quest rewards (public/data/quests.json) into public/data/guide.json.
+ * The map below says on which guide step each reward is received.
+ * Usage: node scripts/apply-quest-rewards.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ const find = (act, name, includes) => {
   return q;
 };
 
-/** passo → [{ act, quest, from?, includes? }] (recompensa de missão principal) */
+/** step → [{ act, quest, from?, includes? }] (main quest reward) */
 const MAIN = {
   'a1-02': [{ act: 'Act 1', quest: 'Reaching Clearfell', from: 'Renly' }],
   'a1-08': [{ act: 'Act 1', quest: 'Secrets in the Dark', from: 'Renly' }],
@@ -38,7 +38,7 @@ const MAIN = {
   'a4-22': [{ act: 'Act 4', quest: 'Dark Mists', includes: 'Tome' }],
 };
 
-/** Recompensas de missões opcionais: entram no texto do opcional correspondente. */
+/** Optional quest rewards: they go into the text of the matching optional. */
 const OPTIONAL = {
   'a1-05': { match: /Devourer/, act: 'Act 1', quest: 'Treacherous Ground', from: 'Renly' },
   'a3-03': { match: /Venom/, act: 'Act 3', quest: 'The Slithering Dead' },
@@ -70,7 +70,7 @@ for (const act of guide.acts) {
     }
   }
 }
-// Opcionais sem recompensa voltam a ser texto simples.
+// Optionals without a reward become plain text again.
 for (const act of guide.acts)
   for (const s of act.steps)
     if (s.optionals) s.optionals = s.optionals.map((x) => (typeof x === 'object' && !x.reward ? x.text : x));

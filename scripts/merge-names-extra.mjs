@@ -1,10 +1,10 @@
 /**
- * Mescla em public/data/names-pt.json (items) os nomes oficiais em português de currencies, essências, presságios
- * (omens), runas e núcleos d'alma, vindos das páginas /pt/ do poe2db.tw e guardados em scripts/names-pt-extra.txt
- * (uma linha "Nome em inglês|Nome em português"). Os endereços do site perdem os apóstrofos; este script os devolve
- * (Blacksmith's Whetstone, Hinekora's Lock, Hayoxi's Soul Core...). Rode depois do import-poe2db-names.mjs.
+ * Merges into public/data/names-pt.json (items) the official Portuguese names of currencies, essences,
+ * omens, runes and soul cores, taken from the poe2db.tw /pt/ pages and stored in scripts/names-pt-extra.txt
+ * (one line "English name|Portuguese name"). The site addresses drop apostrophes; this script puts them back
+ * (Blacksmith's Whetstone, Hinekora's Lock, Hayoxi's Soul Core...). Run after import-poe2db-names.mjs.
  *
- * Uso: node scripts/merge-names-extra.mjs
+ * Usage: node scripts/merge-names-extra.mjs
  */
 import fs from 'node:fs';
 

@@ -7,7 +7,7 @@ import { LogWatcherService } from '../core/log-watcher.service';
 import type { AppConfig } from '../core/models';
 import { HotkeyFieldComponent } from './hotkey-field.component';
 
-/** Painéis de "Ajustes" de cada aba: mesmo padrão de linhas das Configurações (.set-* em styles.scss). */
+/** "Settings" panels of each tab: same row pattern as the app Settings (.set-* in styles.scss). */
 const PANEL_STYLES = `
   :host { display: block; }
   .set-group.gap { margin-top: 30px; }
@@ -15,7 +15,7 @@ const PANEL_STYLES = `
   .set-note.warn { margin-top: 6px; }
 `;
 
-/** Ajustes da Campanha: guia, cronômetro, HUD e atalhos de navegação. */
+/** Campaign settings: guide, timer, HUD and navigation hotkeys. */
 @Component({
   selector: 'app-campaign-settings',
   imports: [TPipe, FormsModule, HotkeyFieldComponent],
@@ -171,7 +171,7 @@ export class CampaignSettingsComponent {
   }
 }
 
-/** Ajustes da aba Regex: tecla do menu rápido e comportamento ao escolher uma busca. */
+/** Regex tab settings: quick menu key and behavior when a search is chosen. */
 @Component({
   selector: 'app-regex-settings',
   imports: [TPipe, HotkeyFieldComponent],
@@ -206,13 +206,6 @@ export class CampaignSettingsComponent {
         </div>
         <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="q().remember" (change)="bool('remember', $event)" /></div>
       </label>
-      <label class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'fs.quickPaste' | t }}</span>
-          <span class="d">{{ 'fs.quickPaste.d' | t }}</span>
-        </div>
-        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="q().autoPaste" (change)="bool('autoPaste', $event)" /></div>
-      </label>
     </div>
   `,
 })
@@ -223,21 +216,20 @@ export class RegexSettingsComponent {
     return this.cfg.config().regex.quick;
   }
 
-  protected bool(key: 'onlyFavorites' | 'closeAfter' | 'remember' | 'autoPaste', ev: Event): void {
+  protected bool(key: 'onlyFavorites' | 'closeAfter' | 'remember', ev: Event): void {
     const quick: AppConfig['regex']['quick'] = { ...this.q(), [key]: (ev.target as HTMLInputElement).checked };
     this.cfg.patch('regex', { quick });
   }
 }
 
-/** Ajustes do Item info e do Map-info: popup ao copiar um item e a omnikey. */
+/** Item shortcuts (Settings): the popup shown when an item is copied, and the omnikey. */
 @Component({
   selector: 'app-item-settings',
   imports: [TPipe, HotkeyFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: PANEL_STYLES,
   template: `
-    <div class="panel">
-      <h3 class="set-group">{{ 'settings.itemInfo' | t }}</h3>
+    <div>
       <label class="set-row">
         <div class="set-label">
           <span class="t">{{ 'settings.itemInfoEnabled' | t }}</span>

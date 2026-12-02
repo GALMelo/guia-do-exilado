@@ -1,9 +1,9 @@
 /**
- * Converte os dados de áreas e gemas do Exile-UI (MIT, (c) 2022 Lailloken)
- * para o formato do Guia do Exilado. Os dados de origem, por sua vez,
- * derivam de Path of Building e poedb (ver NOTICE.md).
+ * Converts the Exile-UI area and gem data (MIT, (c) 2022 Lailloken)
+ * into the Guia do Exilado format. The source data in turn
+ * derives from Path of Building and poedb (see NOTICE.md).
  *
- * Uso: node scripts/import-exileui-data.mjs "<pasta do Exile-UI>"
+ * Usage: node scripts/import-exileui-data.mjs "<Exile-UI folder>"
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const areasRaw = JSON.parse(fs.readFileSync(path.join(src, 'data/english/[leveltracker] areas 2.json'), 'utf8'));
 const gemsRaw = JSON.parse(fs.readFileSync(path.join(src, 'data/english/[leveltracker] gems 2.json'), 'utf8'));
 
-// Nomes oficiais (em inglês, como aparecem no cliente) onde a fonte abrevia.
+// Official names (in English, as shown in the client) where the source abbreviates.
 const NAME_OVERRIDES = {
   g1_1: 'The Riverbank',
   g1_4: 'The Grelwood',
