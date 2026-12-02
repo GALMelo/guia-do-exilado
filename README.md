@@ -30,7 +30,6 @@ Vai ter pro PoE1?
 - **Profit calculator**
 - **POB/Build planner**
 - **Instill Helper**
-- **Tablet RegEx**
 - **Estratégias de farm**
 - **ETC**
 
@@ -45,6 +44,10 @@ npm run dist    # gera instalador e portátil em release/
 ```
 
 Para contribuir, veja [REGRAS.md](docs/REGRAS.md).
+
+## Créditos
+
+Parte dos dados das buscas de tábuas, relíquias e bases de itens vem do [poe.re](https://github.com/veiset/poe.re) (poe2.re), de Vegard Veiset. A lista completa de fontes está no [NOTICE.md](NOTICE.md).
 
 ## Licença
 
