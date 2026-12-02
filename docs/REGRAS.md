@@ -2,6 +2,8 @@
 
 Valem para qualquer pessoa (ou IA) que contribua com o Guia do Exilado.
 
+> A documentação interna (status, arquitetura, notas de versão, estudos) fica só na máquina do autor; links daqui para esses arquivos não abrem no GitHub.
+
 ## 1. Privacidade do autor
 
 - O projeto é publicado sob o nome criativo **Zahduk**.
@@ -16,6 +18,8 @@ Valem para qualquer pessoa (ou IA) que contribua com o Guia do Exilado.
 ## 1.1 Git e releases
 
 - Commit e push **só quando o autor autorizar**: o trabalho fica local e sobe em lotes, sem encher o histórico.
+- **Mensagem de commit:** mostrar ao autor antes e esperar o ok; curta e direta (título + tópicos de uma linha), sem `Co-Authored-By`.
+- **Markdown no GitHub:** só `README.md`, `NOTICE.md`, `docs/REGRAS.md`, `docs/SEGURANCA.md`, `docs/POLITICAS_GGG.md` e `docs/PRIVACIDADE.md`.
 - Todo push vem com um **Release no GitHub** contendo o EXE pronto (portátil + instalador), para quem só quer baixar e usar.
 - **Como publicar**: atualizar `package.json` e `docs/releases/vX.Y.Z.md`, rodar `npm run dist`, commitar, `git push origin main` e `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md` (faz a varredura de privacidade e envia os EXEs). O workflow `release.yml` é só uma conferência manual do build.
 - Sem assinatura de código por enquanto: cada versão é enviada à Microsoft (SmartScreen) pelo autor.
@@ -108,7 +112,7 @@ demais que ninguém abre sozinhos devem ficar juntos; depois de mover, conferir 
 ## 8. Como trabalhar neste projeto (para qualquer chat ou IA)
 
 - **Idioma**: responder sempre em português do Brasil; textos do app em pt-BR (inglês também, nas chaves de `i18n`).
-- **Não subir nada ao GitHub sem o autor pedir.** Mudanças ficam locais; cada subida leva junto uma Release com os EXEs.
+- **Não subir nada ao GitHub sem o autor pedir.** Mudanças ficam locais (commit e Release: seção 1.1).
 - **Antes de implementar mudanças grandes**, olhar as imagens e textos que o autor manda: ele costuma enviar wireframes e pede
   "parecido, não igual" (manter a identidade visual: tema escuro, cobre/laranja, serifada).
 - **Dados do jogo**: confirmar no poe2db (ou no que o Exile-UI usa) antes de escrever; não inventar rotas, IDs ou valores. Dizer

@@ -27,12 +27,10 @@ Vai ter pro PoE1?
 
 ## Funcionalidades a caminho:
 
-- **Craft simulador**
 - **Profit calculator**
 - **POB/Build planner**
 - **Instill Helper**
 - **Tablet RegEx**
-- **Builds recomendadas**
 - **Estratégias de farm**
 - **ETC**
 
@@ -46,7 +44,7 @@ npm run dev     # Angular + Electron com recarga
 npm run dist    # gera instalador e portátil em release/
 ```
 
-Para contribuir, veja [ARQUITETURA.md](docs/ARQUITETURA.md) e [REGRAS.md](docs/REGRAS.md).
+Para contribuir, veja [REGRAS.md](docs/REGRAS.md).
 
 ## Licença
 
