@@ -285,14 +285,14 @@ export class MapsComponent {
   }
 
   protected removeNamed(kind: 'build' | 'farm', name: string): void {
-    if (!confirm(this.i18n.t('map.profile.deleteConfirm', { name }))) return;
+    if (!confirm(this.i18n.t('map.profile.deleteConfirm', { name: this.profileLabel(name) }))) return;
     if (kind === 'build') this.maps.deleteProfileNamed(name);
     else this.maps.deleteFarmNamed(name);
   }
 
   protected deleteProfile(kind: 'build' | 'farm'): void {
     const mi = this.cfg.config().mapInfo;
-    const name = kind === 'build' ? mi.profile : mi.farmProfile;
+    const name = kind === 'build' ? this.profileLabel(mi.profile || 'Padrão') : mi.farmProfile;
     if (!confirm(this.i18n.t('map.profile.deleteConfirm', { name }))) return;
     if (kind === 'build') this.maps.deleteProfile();
     else this.maps.deleteFarm();

@@ -70,15 +70,21 @@ class LogWatcher {
       return;
     }
     try {
-      const st = fs.statSync(file);
-      this.backscan(st.size);
-      this.offset = st.size;
-      this.emit({ type: 'status', file, ok: true });
+      this.recover();
     } catch (err) {
-      this.offset = 0;
+      // Not readable yet (drive not ready, log not created): the history is recovered on the first successful poll.
+      this.offset = null;
       this.emit({ type: 'status', file, ok: false, error: err.code || err.message });
     }
     this.timer = setInterval(() => this.poll(), POLL_MS);
+  }
+
+  /** Recovers the current state from the history and starts following the file from its end. */
+  recover() {
+    const { size } = fs.statSync(this.file);
+    this.backscan(size);
+    this.offset = size;
+    this.emit({ type: 'status', file: this.file, ok: true });
   }
 
   stop() {
@@ -127,6 +133,7 @@ class LogWatcher {
       } catch {
         return; // file disappeared for a moment (the game is recreating the log)
       }
+      if (this.offset === null) return this.recover(); // old lines are history, never live events
       if (st.size < this.offset) {
         // File was recreated/truncated (e.g. LatestClient.txt in a new session).
         this.offset = 0;

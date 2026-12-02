@@ -479,7 +479,12 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     return this.cfg.config().price.showSeller;
   }
 
+  /** Number of the check on screen: when a newer one starts, the older ones give up after each wait. */
+  private checkNo = 0;
+
   private async start(text: string, locked: boolean): Promise<void> {
+    const check = ++this.checkNo;
+    this.preparing.set(false);
     this.locked.set(locked);
     this.pinned.set(false);
     this.problem.set(null);
@@ -499,6 +504,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     if (this.itemLang.isPt(text)) {
       this.preparing.set(true); // the first time downloads the Portuguese lists (a few seconds)
       const lerr = await this.itemLang.load();
+      if (check !== this.checkNo) return;
       this.preparing.set(false);
       if (lerr) {
         this.problem.set(lerr);
@@ -515,6 +521,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     this.svc.syncLeague();
     this.preparing.set(true);
     const err = await this.svc.prepare();
+    if (check !== this.checkNo) return;
     this.preparing.set(false);
     if (err) {
       this.problem.set(err);
@@ -543,7 +550,12 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   /** Runs the search with the current filters. */
   protected async search(): Promise<void> {
     const plan = this.plan();
-    if (!plan || this.svc.busy()) return;
+    if (!plan) return;
+    // A search is still running: what changed now is not in it, so the "search again" state stays on.
+    if (this.svc.busy()) {
+      this.dirty.set(true);
+      return;
+    }
     this.dirty.set(false);
     this.tipId.set('');
     bridge.price.tip(null, 0);

@@ -21,6 +21,8 @@ export interface MapRun {
 
 const KEY = 'gde.maptracker.v1';
 const MAX_RUNS = 2000;
+/** A longer stay is not play time: closing the game inside a map logs nothing until it is opened again. */
+const MAX_TRIP_SECS = 60 * 60;
 
 /** Boss name to display: "beira + ignagduk" → "Beira + Ignagduk"; "blackjaw2" → "Blackjaw". */
 export function bossLabel(b: string | null): string {
@@ -66,6 +68,11 @@ export class MapTrackerService {
 
     this.log.areaEntered$.subscribe((ev) => this.onArea(ev.areaId, ev.areaLevel, ev.seed));
     this.log.death$.subscribe(() => this.onDeath());
+    // Character selection (or the game opening again): the player is no longer in the map.
+    this.log.login$.subscribe(() => {
+      this.closeOpen();
+      this.current.set(null);
+    });
   }
 
   private load(): MapRun[] {
@@ -107,6 +114,7 @@ export class MapTrackerService {
     const { run, since } = this.open;
     this.open = null;
     const add = Math.round((Date.now() - since) / 1000);
+    if (add > MAX_TRIP_SECS) return;
     this.replace(run, { ...run, secs: run.secs + add });
   }
 

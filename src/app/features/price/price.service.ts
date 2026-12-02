@@ -133,6 +133,8 @@ export class PriceService {
     if (this.league() && (!wanted || this.leagueChecked)) return null;
     const r = await bridge.price.leagues();
     if (r.ok) this.leagues.set(r.data.list);
+    // The league was changed while the list was loading: starts over with the current choice.
+    if (this.cfg.config().price.league !== wanted) return this.resolveLeague();
     if (wanted) {
       this.leagueChecked = true;
       // A saved league that no longer exists (ended) goes back to automatic. Offline, the saved one is kept,
@@ -161,6 +163,8 @@ export class PriceService {
   /** The player chose the league: it is saved in Settings and applies to the next checks. */
   pickLeague(id: string): void {
     if (!id || id === this.league()) return;
+    // Whatever was on screen (or still on the way) belongs to the previous league.
+    this.reset();
     this.league.set(id);
     this.autoLeague.set(false);
     this.leagueFromSetting = true;
@@ -331,7 +335,7 @@ export class PriceService {
     try {
       if (plan.mode === 'bulk' && plan.bulk) await this.runBulk(plan, listing, my);
       else if (plan.mode === 'search') await this.runSearch(plan, listing, my);
-      this.searched.set(true);
+      if (my === this.token) this.searched.set(true);
     } finally {
       if (my === this.token) this.busy.set(false);
     }

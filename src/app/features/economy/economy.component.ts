@@ -140,7 +140,8 @@ export class EconomyComponent implements OnInit {
     const key = this.sortKey();
     const dir = this.sortDesc() ? -1 : 1;
     return [...list].sort((a, b) => {
-      if (key === 'name') return a.name.localeCompare(b.name) * -dir;
+      // By the name on screen (it follows the game language).
+      if (key === 'name') return this.nm(a.name).localeCompare(this.nm(b.name), this.i18n.locale()) * dir;
       const x = (key === 'div' ? a.div : key === 'ex' ? (a.ex ?? 0) : (a.change ?? -Infinity)) as number;
       const y = (key === 'div' ? b.div : key === 'ex' ? (b.ex ?? 0) : (b.change ?? -Infinity)) as number;
       return (x - y) * dir;

@@ -42,7 +42,7 @@ const MAIN = {
 const OPTIONAL = {
   'a1-05': { match: /Devourer/, act: 'Act 1', quest: 'Treacherous Ground', from: 'Renly' },
   'a3-03': { match: /Venom/, act: 'Act 3', quest: 'The Slithering Dead' },
-  'a3-08': { match: /Ignagduk/, act: 'Act 3', quest: 'Tribal Vengeance' },
+  'a3-12': { match: /Ignagduk/, act: 'Act 3', quest: 'Tribal Vengeance' },
   'a3-17': { add: 'Tesouros de Utzaal (missão opcional)', act: 'Act 3', quest: 'Treasures of Utzaal' },
   'a4-09': { add: 'Missão de Whakapanu Island', act: 'Act 4', quest: 'Whakapanu Island' },
   'a4-12': { add: 'Missão da Abandoned Prison', act: 'Act 4', quest: 'Abandoned Prison' },
@@ -52,28 +52,33 @@ let n = 0;
 for (const act of guide.acts) {
   for (const s of act.steps) {
     if (MAIN[s.id]) {
+      // Rewards written by hand on the step (boss bonuses) stay, after the quest ones.
+      const byHand = (s.rewards || []).filter((r) => !MAIN[s.id].some((m) => m.quest === r.quest));
       s.rewards = MAIN[s.id].map((m) => {
         const q = find(m.act, m.quest, m.includes);
         n++;
         return { quest: q.name, items: q.reward, ...(m.from ? { from: m.from } : {}) };
       });
+      s.rewards.push(...byHand);
     }
     const o = OPTIONAL[s.id];
     if (o) {
       const q = find(o.act, o.quest);
       const reward = { quest: q.name, items: q.reward, ...(o.from ? { from: o.from } : {}) };
       s.optionals = (s.optionals || []).map((x) => (typeof x === 'string' ? { text: x } : x));
-      const hit = o.match ? s.optionals.find((x) => o.match.test(x.text)) : null;
+      // Running the script again updates the optional already there instead of adding another.
+      const hit = s.optionals.find((x) => (o.match ? o.match.test(x.text) : x.text === o.add));
       if (hit) hit.reward = reward;
-      else s.optionals.push({ text: o.add, reward });
+      else if (o.add) s.optionals.push({ text: o.add, reward });
+      else throw new Error('opcional não encontrada no passo ' + s.id);
       n++;
     }
   }
 }
-// Optionals without a reward become plain text again.
+// Optionals with nothing besides the text become plain text again (the others keep their area, items and English text).
 for (const act of guide.acts)
   for (const s of act.steps)
-    if (s.optionals) s.optionals = s.optionals.map((x) => (typeof x === 'object' && !x.reward ? x.text : x));
+    if (s.optionals) s.optionals = s.optionals.map((x) => (typeof x === 'object' && Object.keys(x).join() === 'text' ? x.text : x));
 
 fs.writeFileSync(file, JSON.stringify(guide, null, 2) + '\n', 'utf8');
 console.log('recompensas aplicadas:', n);

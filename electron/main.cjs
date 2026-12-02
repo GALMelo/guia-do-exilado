@@ -227,6 +227,16 @@ function send(win, channel, payload) {
 }
 
 /**
+ * Tells every window that keeps a copy of the config that it changed. All of them must hear it: they follow the
+ * interface language, and the ones that save a setting write the whole config back (an old copy would undo the change).
+ */
+function broadcastConfig(except) {
+  for (const w of [mainWin, hudWin, itemWin, macroWin, regexWin, priceWin, priceTipWin, ...Object.values(widgetWins)]) {
+    if (w && !w.isDestroyed() && w.webContents !== except) send(w, 'config:changed', config);
+  }
+}
+
+/**
  * Rare overlays (macro and regex menus, price preview, widgets) are only created when they need to show up:
  * each window is a Chromium process (~80 MB). Waits for the page to mount (the component already registered its listeners)
  * before sending the first event. Returns false if the window is gone or the page was not ready within 6 s.
@@ -969,7 +979,7 @@ function openCraftOfExile(text) {
   try {
     const file = path.join(app.getPath('temp'), `gde-craft-of-exile-${Date.now()}.html`);
     const target = JSON.stringify(url).replace(/</g, '\\u003c');
-    fs.writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Craft of Exile</title><body style="background:#111;color:#ccc;font:16px sans-serif">Abrindo o Craft of Exile...<script>location.replace(${target})</script>`);
+    fs.writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Craft of Exile</title><body style="background:#111;color:#ccc;font:16px sans-serif">${tr('Abrindo o Craft of Exile...', 'Opening Craft of Exile...')}<script>location.replace(${target})</script>`);
     void shell.openPath(file);
     setTimeout(() => fs.rm(file, { force: true }, () => {}), 60000);
   } catch {
@@ -987,7 +997,7 @@ function detectGameLanguage(text) {
   if (!ui.lang || ui.gameNamesManual || ui.gameNames === 'pt') return; // no language stored yet: let the screen pick the first-launch one
   config.ui = { ...ui, gameNames: 'pt' };
   configStore.write(config);
-  for (const w of [mainWin, hudWin, itemWin, macroWin, priceWin]) if (w && !w.isDestroyed()) send(w, 'config:changed', config);
+  broadcastConfig();
   dlog('idioma do jogo detectado', { gameNames: 'pt' });
 }
 
@@ -1490,19 +1500,33 @@ function closeMacroMenu() {
   macroWin?.hide();
 }
 
+/** Pending restore of the player's clipboard after a chat message. */
+let clipRestore = null;
+
+function cancelClipRestore() {
+  if (clipRestore) clearTimeout(clipRestore.timer);
+  clipRestore = null;
+}
+
 /** One player choice = one chat message (Enter, Ctrl+V, Enter). */
 async function sendChatCommand(command) {
   // One key = one message: only the first line counts (a line break in the text would send more than one message).
   const text = String(command || '').split(/\r?\n/)[0].trim().slice(0, 256);
   if (!text || !foregroundInfo().poeFocused) return;
   suppressClipUntil = Date.now() + 2000;
-  const previous = await readClipboardText();
+  // A second message right after another: the clipboard still holds the first one, so keeps what was saved before it.
+  const previous = clipRestore ? clipRestore.text : await readClipboardText();
+  cancelClipRestore();
   await clipboard.writeText(text);
   sendChatPaste();
   // A whisper starts with the other player's name, which does not go to the log.
   dlog('chat macro', { command: text.startsWith('@') ? 'whisper' : text.split(' ')[0] });
   // Restores what was in the clipboard.
-  setTimeout(() => void clipboard.writeText(previous), 500);
+  const timer = setTimeout(() => {
+    clipRestore = null;
+    void clipboard.writeText(previous);
+  }, 500);
+  clipRestore = { text: previous, timer };
 }
 
 async function runMacro(index) {
@@ -1619,17 +1643,25 @@ const PASTE_WAIT_BEFORE_FIND = 15;
 const PASTE_WAIT_BEFORE_PASTE = 45;
 
 /** One player choice = the search goes to the clipboard and into the search field. */
-function pickRegex(id, variantIndex) {
+async function pickRegex(id, variantIndex) {
   const item = regexItems().find((s) => s.id === String(id));
   if (!item) return;
   const text = item.variants[Math.max(0, Math.min(item.variants.length - 1, Number(variantIndex) || 0))];
   const q = config?.regex?.quick || {};
   suppressClipUntil = Date.now() + 2000;
-  clipboard.writeText(text);
+  // A chat message sent just before must not put the old clipboard back over the search.
+  cancelClipRestore();
+  try {
+    // The paste only goes after the search really is in the clipboard (writing is asynchronous).
+    await clipboard.writeText(text);
+  } catch (err) {
+    dlog('regex rapida erro', String(err && err.message ? err.message : err));
+    return;
+  }
   if (q.remember !== false && q.lastId !== item.id) {
     config.regex = { ...(config.regex || {}), quick: { ...q, lastId: item.id } };
     configStore.write(config);
-    send(mainWin, 'config:changed', config);
+    broadcastConfig();
   }
   if (q.closeAfter !== false) closeRegexMenu();
   dlog('regex rapida', { id: item.id });
@@ -1690,7 +1722,7 @@ function registerHotkeys() {
     tryRegister(hk.toggleHud, () => {
       config.hud = { ...(config.hud || {}), enabled: config?.hud?.enabled === false };
       configStore.write(config);
-      send(mainWin, 'config:changed', config);
+      broadcastConfig();
       lastEnvKey = '';
       pollEnv();
     });
@@ -1886,7 +1918,7 @@ function registerIpc() {
     applyHudLock();
     lastEnvKey = '';
     pollEnv();
-    for (const w of [mainWin, hudWin, itemWin, macroWin, priceWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'config:changed', config);
+    broadcastConfig(e.sender);
     return true;
   });
 

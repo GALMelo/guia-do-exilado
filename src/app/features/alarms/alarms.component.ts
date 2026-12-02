@@ -6,9 +6,13 @@ import { IconComponent } from '../../shared/icon.component';
 
 const MAX_MIN = 999;
 
-/** Short duration: "5 min", "1 h", "1 h 30", "45 s". */
+/** Minutes shown in the saved alarm editor (it has no seconds field). */
+const editorMin = (secs: number) => Math.max(1, Math.round(secs / 60));
+
+/** Short duration: "5 min", "1 min 30 s", "1 h", "1 h 30", "45 s". */
 function short(secs: number): string {
   if (secs < 60) return `${secs} s`;
+  if (secs < 3600 && secs % 60) return `${Math.floor(secs / 60)} min ${secs % 60} s`;
   const m = Math.round(secs / 60);
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);
@@ -120,7 +124,7 @@ export class AlarmsComponent {
   }
 
   protected editPreset(p: AlarmPreset): void {
-    this.draft.set({ label: this.tools.presetLabel(p), min: Math.max(1, Math.round(p.secs / 60)), icon: p.icon });
+    this.draft.set({ label: this.tools.presetLabel(p), min: editorMin(p.secs), icon: p.icon });
     this.editing.set(p.id);
   }
 
@@ -131,7 +135,12 @@ export class AlarmsComponent {
   protected savePreset(): void {
     const d = this.draft();
     const id = this.editing();
-    this.tools.savePreset({ id: id && id !== 'new' ? id : undefined, label: d.label, secs: Math.max(1, d.min) * 60, icon: d.icon });
+    const old = this.tools.presets().find((p) => p.id === id);
+    // Removed while the editor was open: nothing to save.
+    if (id !== 'new' && !old) return this.editing.set(null);
+    // Minutes left as they were: keeps the saved time, seconds included (e.g. 1 min 30 s).
+    const secs = old && d.min === editorMin(old.secs) ? old.secs : Math.max(1, d.min) * 60;
+    this.tools.savePreset({ id: old?.id, label: d.label, secs, icon: d.icon });
     this.editing.set(null);
   }
 }

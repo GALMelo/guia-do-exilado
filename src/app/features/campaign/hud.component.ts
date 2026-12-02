@@ -5,6 +5,10 @@ import type { HudSnapshot } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { GuideTextComponent, RewardLineComponent } from '../../shared/guide-text.component';
 
+/** Verb at the start of a step title, the name to highlight and the rest, in each interface language. */
+const TITLE_PT = /^(Derrote|Abra o portão e derrote|Complete os rituais e derrote|Atravesse|Viaje para|Navegue para|Siga para|Entre n[oa]s?|Suba até|Conclua)\s+(.+?)(\s+(?:e |em |até ).*)?$/;
+const TITLE_EN = /^(Defeat|Open the gate and defeat|Complete the rituals and defeat|Cross to|Cross|Travel to|Sail to|Head to|Enter the|Climb to|Complete)\s+(.+?)(\s+(?:and |to |in (?!the )).*)?$/;
+
 /**
  * Compact HUD overlay: transparent window, always on top and click-through.
  * Only the buttons and the drag handle capture the mouse (released when the cursor hovers them).
@@ -82,7 +86,7 @@ export class HudComponent implements AfterViewInit, OnDestroy {
 
   /** Highlights the boss/target name ("Defeat X", "Cross X"...) in orange, like Exile-UI. */
   protected titleParts(title: string): { pre: string; hl: string; post: string } {
-    const m = /^(Derrote|Abra o portão e derrote|Complete os rituais e derrote|Atravesse|Viaje para|Navegue para|Siga para|Entre n[oa]s?|Suba até|Conclua)\s+(.+?)(\s+(?:e |em |até ).*)?$/.exec(title);
+    const m = TITLE_PT.exec(title) ?? TITLE_EN.exec(title);
     return m ? { pre: m[1] + ' ', hl: m[2], post: m[3] ?? '' } : { pre: title, hl: '', post: '' };
   }
 

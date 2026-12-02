@@ -13,6 +13,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
+const { Readable, Transform } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
 const { tr } = require('./lang.cjs');
 
 const REPO = 'zahduk/guia-do-exilado';
@@ -95,39 +97,37 @@ class Updater {
     if (!res.ok || !res.body) throw new Error(tr('Falha no download (', 'Download failed (') + res.status + ')');
     const total = Number(res.headers.get('content-length')) || asset.size || 0;
     const tmp = dest + '.part';
-    const out = fs.createWriteStream(tmp);
     const hash = crypto.createHash('sha256');
     let done = 0;
     let lastEmit = 0;
-    const reader = res.body.getReader();
-    try {
-      for (;;) {
-        const { done: end, value } = await reader.read();
-        if (end) break;
-        const chunk = Buffer.from(value);
+    const meter = new Transform({
+      transform: (chunk, _enc, next) => {
         hash.update(chunk);
-        if (!out.write(chunk)) await new Promise((r) => out.once('drain', r));
         done += chunk.length;
         if (Date.now() - lastEmit > 250) {
           lastEmit = Date.now();
           this.set({ state: 'downloading', progress: total ? done / total : 0 });
         }
+        next(null, chunk);
+      },
+    });
+    try {
+      // pipeline reports any failure (connection lost, disk full, folder without write access) and closes the file.
+      await pipeline(Readable.fromWeb(res.body), meter, fs.createWriteStream(tmp));
+      if (asset.size && done !== asset.size) throw new Error(tr('Download incompleto', 'Incomplete download'));
+      // The SHA-256 reported by GitHub is mandatory: without it there is no way to know the downloaded EXE is the published one.
+      const digest = String(asset.digest || '');
+      if (!digest.startsWith('sha256:')) throw new Error(tr('A Release não informa o SHA-256 do arquivo; atualização recusada por segurança.', 'The release does not provide the file SHA-256; update refused for safety.'));
+      if (digest.slice(7).toLowerCase() !== hash.digest('hex')) throw new Error(tr('Arquivo corrompido (SHA-256 diferente)', 'Corrupted file (SHA-256 mismatch)'));
+      fs.renameSync(tmp, dest);
+    } catch (err) {
+      try {
+        fs.rmSync(tmp, { force: true });
+      } catch {
+        /* the partial file stays; the next try overwrites it */
       }
-    } finally {
-      await new Promise((r) => out.end(r));
+      throw err;
     }
-    if (asset.size && done !== asset.size) throw new Error(tr('Download incompleto', 'Incomplete download'));
-    // The SHA-256 reported by GitHub is mandatory: without it there is no way to know the downloaded EXE is the published one.
-    const digest = String(asset.digest || '');
-    if (!digest.startsWith('sha256:')) {
-      fs.rmSync(tmp, { force: true });
-      throw new Error(tr('A Release não informa o SHA-256 do arquivo; atualização recusada por segurança.', 'The release does not provide the file SHA-256; update refused for safety.'));
-    }
-    if (digest.slice(7).toLowerCase() !== hash.digest('hex')) {
-      fs.rmSync(tmp, { force: true });
-      throw new Error(tr('Arquivo corrompido (SHA-256 diferente)', 'Corrupted file (SHA-256 mismatch)'));
-    }
-    fs.renameSync(tmp, dest);
   }
 
   async install() {
@@ -151,7 +151,10 @@ class Updater {
       this.set({ state: 'installing' });
       this.log('update instalando', { kind: this.kind, file: asset.name });
       const args = this.kind === 'installed' ? ['/S', '--force-run'] : [];
-      spawn(dest, args, { detached: true, stdio: 'ignore' }).unref();
+      const child = spawn(dest, args, { detached: true, stdio: 'ignore' });
+      // Only closes the app once the new EXE really started (a blocked or removed file fails here).
+      await new Promise((resolve, reject) => child.once('spawn', resolve).once('error', reject));
+      child.unref();
       setTimeout(() => app.quit(), 600);
     } catch (err) {
       this.set({ state: 'error', error: String(err.message || err) });
