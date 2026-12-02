@@ -51,3 +51,12 @@ Thumbs.db
 /scripts/.privacy-patterns.txt
 /.claude/
 scripts/.cache-poe2db/
+
+# Documentação interna: só fica no GitHub o que é regra (GGG, segurança, projeto) e privacidade
+docs/*
+!docs/POLITICAS_GGG.md
+!docs/SEGURANCA.md
+!docs/REGRAS.md
+!docs/PRIVACIDADE.md
+claude.md
+cloudflare/twitch-status/README.md
