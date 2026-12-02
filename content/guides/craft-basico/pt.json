@@ -8,18 +8,19 @@
   "level": "iniciante",
   "readMin": 6,
   "cover": "cover.webp",
-  "desc": "Aprenda a transformar uma base comum em um equipamento útil e saiba quando vale a pena investir suas currencies.",
+  "desc": "Transforme uma base simples em um equipamento bom, sem jogar currency fora.",
+  "about": [
+    {
+      "t": "p",
+      "text": "Vamos do item branco ao raro, passo a passo: o que cada orbe faz, quando usar cada uma e como dar o acabamento. No final, tem um atalho para o nosso Simulador de Craft, para você testar sem arriscar nada."
+    }
+  ],
   "chapters": [
     {
       "id": "raridades",
       "title": "Raridades e afixos",
-      "intro": "Antes de gastar qualquer currency, entenda o que o item pode ter. A raridade define quantos modificadores (afixos) ele aceita.",
+      "intro": "Antes de gastar qualquer currency, precisamos entender o item. A raridade dele diz quantos modificadores cabem no mesmo.",
       "blocks": [
-        {
-          "t": "image",
-          "src": "cover.webp",
-          "alt": "Um arco normal, mágico e raro, com as orbes de craft abaixo"
-        },
         {
           "t": "rarity",
           "items": [
@@ -47,11 +48,11 @@
         },
         {
           "t": "p",
-          "text": "**Prefixos e sufixos** são duas \"gavetas\" separadas. Se um raro já tem 3 prefixos, as próximas orbes só conseguem rolar sufixos (e vice-versa). Por isso o resultado de cada currency depende dos espaços que sobraram."
+          "text": "Os modificadores se dividem em **prefixos e sufixos**, como duas gavetas. Se uma gaveta enche, as próximas orbes só conseguem colocar coisa na outra."
         },
         {
           "t": "p",
-          "text": "**Nível do item (iLvl)** limita os tiers: cada modificador tem um nível mínimo, então itens de nível baixo não rolam os melhores (T1 é o melhor tier). Confira o iLvl da base antes de investir. As versões **Greater** e **Perfect** das orbes só rolam modificadores a partir de um nível mínimo, o que corta os tiers fracos."
+          "text": "O **nível do item (iLvl)** também conta: itens de nível baixo não conseguem os modificadores mais fortes (T1 é o melhor). Dê uma olhada nele antes de investir. As orbes **Greater** e **Perfect** ajudam, porque deixam de fora os modificadores mais fracos."
         },
         {
           "t": "callout",
@@ -129,14 +130,14 @@
         {
           "t": "callout",
           "kind": "bad",
-          "text": "Modificadores ruins? Uma Orb of Alchemy rerrola o item como raro com 4 modificadores novos, ou troque de base: bases comuns costumam ser baratas."
+          "text": "Modificadores ruins? Uma Orb of Alchemy rerrola o item inteiro, transformando ele em um item raro com 4 modificadores novos, ou troque de base: bases comuns costumam ser baratas."
         }
       ]
     },
     {
       "id": "magico-raro",
       "title": "Do mágico ao raro",
-      "intro": "Itens raros comportam até 6 modificadores. Há três caminhos principais, e a escolha depende do que você quer manter.",
+      "intro": "No item raro podemos colocar até 6 modificadores. Existem três caminhos para chegar lá, e a escolha depende do que você quer guardar.",
       "blocks": [
         {
           "t": "cur",
@@ -212,7 +213,7 @@
     {
       "id": "raro",
       "title": "Melhorando um item raro",
-      "intro": "Com o raro em mãos, cada orbe faz uma coisa bem específica. Saber qual usar evita desperdício.",
+      "intro": "Agora cada orbe tem um trabalho. Sabendo qual é qual, você não desperdiça.",
       "blocks": [
         {
           "t": "cur",
@@ -235,13 +236,13 @@
             {
               "cur": "Divine Orb",
               "name": "Divine Orb",
-              "desc": "Rerrola os **valores numéricos** dos modificadores, sem trocar quais modificadores o item tem."
+              "desc": "Rerrola os **valores numéricos** dos modificadores, sem trocar quais modificadores o item tem (também não muda o TIER do modificador)."
             }
           ]
         },
         {
           "t": "p",
-          "text": "**Omens** são itens que mudam o comportamento da próxima orbe. Exemplos: **Whittling** (a próxima Chaos Orb remove o modificador de menor nível), **Light** (a próxima Annulment remove só modificadores profanados), **Greater Exaltation** (a próxima Exalted adiciona dois modificadores) e as versões **Sinistral/Dextral** (limitam o resultado a prefixos ou a sufixos)."
+          "text": "**Omens** são itens que mudam o que a próxima orbe faz. Alguns exemplos: **Whittling** faz a Chaos Orb tirar o modificador de nível mais baixo, **Greater Exaltation** faz a Exalted colocar dois de uma vez, **Light** faz a Annulment tirar só modificadores profanados, e os **Sinistral/Dextral** escolhem entre prefixo e sufixo."
         },
         {
           "t": "tree"
@@ -249,7 +250,7 @@
         {
           "t": "callout",
           "kind": "warn",
-          "text": "Cuidado: a **Fracturing Orb** trava 1 modificador aleatório de um raro com 4 ou mais modificadores (não dá para desfazer) e a **Vaal Orb** corrompe o item, com resultado imprevisível e sem possibilidade de novas modificações. Deixe essas para o final, e só com o item pronto."
+          "text": "Muito cuidado com estas duas: a **Fracturing Orb** trava para sempre um modificador sorteado (o raro precisa ter 4 ou mais), e a **Vaal Orb** corrompe o item, que pode melhorar ou estragar e não pode mais ser mexido. Deixe para o final."
         }
       ]
     },
@@ -314,16 +315,18 @@
       "intro": "Aprenda praticando, sem gastar suas currencies no jogo.",
       "blocks": [
         {
-          "t": "workshop"
+          "t": "p",
+          "text": "Em **Ferramentas > Simulador de Craft (BETA)** você escolhe um material, clica no item e vê o que acontece. Ele mostra a chance de cada modificador e usa dados do PoE2DB."
+        },
+        {
+          "t": "goto",
+          "label": "Abrir o Simulador de Craft",
+          "route": "/ferramentas?tab=craft"
         },
         {
           "t": "callout",
           "kind": "info",
-          "text": "A oficina é didática: usa modificadores ilustrativos e não reproduz os pesos, tiers, grupos de afixos nem as probabilidades reais do jogo. Para números de verdade, use o Craft of Exile."
-        },
-        {
-          "t": "p",
-          "text": "Fontes consultadas em 28/11/2026 (PoE2DB mostrava a liga Runes of Aldur, v0.5). As regras de craft mudam a cada patch: confira os links antes de investir muito."
+          "text": "Ele ainda está em BETA: antes de gastar muita currency, confira também no Craft of Exile."
         },
         {
           "t": "links",

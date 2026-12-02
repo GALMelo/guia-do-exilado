@@ -312,6 +312,8 @@
   gap: 14px;
 }
 .hero {
+  width: 50%;
+  min-width: min(100%, 18rem);
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--line);

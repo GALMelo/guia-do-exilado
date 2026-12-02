@@ -5,18 +5,19 @@
   "level": "iniciante",
   "readMin": 6,
   "cover": "cover.webp",
-  "desc": "Learn how to turn a plain base into useful gear and when it is worth investing your currency.",
+  "desc": "Turn a simple base into good gear, without throwing currency away.",
+  "about": [
+    {
+      "t": "p",
+      "text": "We go from the white item to the rare, step by step: what each orb does, when to use each one and how to finish it off. At the end there is a shortcut to our Craft Simulator, for you to try things without risking anything."
+    }
+  ],
   "chapters": [
     {
       "id": "raridades",
       "title": "Rarities and affixes",
-      "intro": "Before spending any currency, understand what the item can have. Rarity defines how many modifiers (affixes) it accepts.",
+      "intro": "Before spending any currency, we need to understand the item. Its rarity says how many modifiers fit on it.",
       "blocks": [
-        {
-          "t": "image",
-          "src": "cover.webp",
-          "alt": "A normal, a magic and a rare bow, with the crafting orbs below"
-        },
         {
           "t": "rarity",
           "items": [
@@ -44,11 +45,11 @@
         },
         {
           "t": "p",
-          "text": "**Prefixes and suffixes** are two separate \"drawers\". If a rare already has 3 prefixes, the next orbs can only roll suffixes (and vice versa). That is why the result of each currency depends on the slots left."
+          "text": "Modifiers are split into **prefixes and suffixes**, like two drawers. When one drawer is full, the next orbs can only put things in the other."
         },
         {
           "t": "p",
-          "text": "**Item level (iLvl)** limits the tiers: each modifier has a minimum level, so low-level items cannot roll the best ones (T1 is the best tier). Check the base iLvl before investing. The **Greater** and **Perfect** versions of the orbs only roll modifiers from a minimum level, which cuts the weak tiers."
+          "text": "**Item level (iLvl)** counts too: low-level items cannot get the strongest modifiers (T1 is the best). Take a look at it before investing. The **Greater** and **Perfect** orbs help, because they leave out the weaker modifiers."
         },
         {
           "t": "callout",
@@ -126,14 +127,14 @@
         {
           "t": "callout",
           "kind": "bad",
-          "text": "Bad modifiers? An Orb of Alchemy rerolls the item as a rare with 4 new modifiers, or switch bases: common bases are usually cheap."
+          "text": "Bad modifiers? An Orb of Alchemy rerolls the whole item, turning it into a rare with 4 new modifiers, or switch bases: common bases are usually cheap."
         }
       ]
     },
     {
       "id": "magico-raro",
       "title": "From magic to rare",
-      "intro": "Rare items hold up to 6 modifiers. There are three main paths, and the choice depends on what you want to keep.",
+      "intro": "On a rare item we can put up to 6 modifiers. There are three ways to get there, and the choice depends on what you want to keep.",
       "blocks": [
         {
           "t": "cur",
@@ -209,7 +210,7 @@
     {
       "id": "raro",
       "title": "Improving a rare item",
-      "intro": "With the rare in hand, each orb does one very specific thing. Knowing which to use avoids waste.",
+      "intro": "Now each orb has one job. Knowing which is which, you do not waste any.",
       "blocks": [
         {
           "t": "cur",
@@ -232,13 +233,13 @@
             {
               "cur": "Divine Orb",
               "name": "Divine Orb",
-              "desc": "Rerolls the **numeric values** of the modifiers, without changing which modifiers the item has."
+              "desc": "Rerolls the **numeric values** of the modifiers, without changing which modifiers the item has (it also does not change the modifier's TIER)."
             }
           ]
         },
         {
           "t": "p",
-          "text": "**Omens** are items that change the behavior of the next orb. Examples: **Whittling** (the next Chaos Orb removes the lowest-level modifier), **Light** (the next Annulment only removes desecrated modifiers), **Greater Exaltation** (the next Exalted adds two modifiers) and the **Sinistral/Dextral** versions (limit the result to prefixes or to suffixes)."
+          "text": "**Omens** are items that change what the next orb does. A few examples: **Whittling** makes the Chaos Orb remove the lowest-level modifier, **Greater Exaltation** makes the Exalted add two at once, **Light** makes the Annulment remove only desecrated modifiers, and the **Sinistral/Dextral** ones choose between prefix and suffix."
         },
         {
           "t": "tree"
@@ -246,7 +247,7 @@
         {
           "t": "callout",
           "kind": "warn",
-          "text": "Careful: the **Fracturing Orb** locks 1 random modifier on a rare with 4 or more modifiers (it cannot be undone) and the **Vaal Orb** corrupts the item, with an unpredictable result and no further modifications possible. Leave those for the end, and only with the item finished."
+          "text": "Be very careful with these two: the **Fracturing Orb** permanently locks a random modifier (the rare needs 4 or more), and the **Vaal Orb** corrupts the item, which may get better or worse and can no longer be changed. Leave them for last."
         }
       ]
     },
@@ -311,16 +312,18 @@
       "intro": "Learn by practicing, without spending your in-game currency.",
       "blocks": [
         {
-          "t": "workshop"
+          "t": "p",
+          "text": "In **Tools > Craft Simulator (BETA)** you pick a material, click the item and see what happens. It shows the chance of each modifier and uses PoE2DB data."
+        },
+        {
+          "t": "goto",
+          "label": "Open the Craft Simulator",
+          "route": "/ferramentas?tab=craft"
         },
         {
           "t": "callout",
           "kind": "info",
-          "text": "The workshop is educational: it uses illustrative modifiers and does not reproduce the real weights, tiers, affix groups or probabilities of the game. For real numbers, use Craft of Exile."
-        },
-        {
-          "t": "p",
-          "text": "Sources consulted on 11/28/2026 (PoE2DB showed the Runes of Aldur league, v0.5). Crafting rules change every patch: check the links before investing a lot."
+          "text": "It is still in BETA: before spending a lot of currency, check Craft of Exile too."
         },
         {
           "t": "links",

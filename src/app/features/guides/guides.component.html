@@ -81,28 +81,38 @@
     <div class="reader">
       <nav class="toc">
         <span class="cap">{{ 'guides.inGuide' | t }}</span>
+        <button [class.on]="isAbout()" (click)="go(-1)"><i>00</i> {{ 'guides.about' | t }}</button>
         @for (c of g.chapters; track c.id; let i = $index) {
           <button [class.on]="chapter() === i" (click)="go(i)"><i>{{ num(i) }}</i> {{ loc(c.title) }}</button>
         }
       </nav>
 
       <div class="rmain">
-        @if (g.cover) {
+        <!-- The full header only appears on step 00; the other steps keep a single line with time, chapter and buttons -->
+        @if (isAbout() && g.cover) {
           <div class="hero"><img [src]="g.cover" alt="" /></div>
         }
         <div class="meta">
-          <span class="g-cat">{{ 'guides.cat.' + g.category | t }} · <b [class]="'lvl ' + g.level">{{ 'guides.lvl.' + g.level | t }}</b></span>
+          @if (isAbout()) {
+            <span class="g-cat">{{ 'guides.cat.' + g.category | t }} · <b [class]="'lvl ' + g.level">{{ 'guides.lvl.' + g.level | t }}</b></span>
+          } @else {
+            <p class="rmin"><app-icon name="timer" [size]="15" /> {{ g.readMin }} {{ 'guides.readMin' | t }} · {{ 'guides.chap' | t: { n: chapter() + 1, total: g.chapters.length } }}</p>
+          }
           <span class="meta-actions">
             <button [class.on]="isLater(g.id)" (click)="toggle('later', g.id)"><app-icon name="bookmark" [size]="16" /> {{ (isLater(g.id) ? 'guides.delLater' : 'guides.addLater') | t }}</button>
             <button [class.on]="isFav(g.id)" (click)="toggle('fav', g.id)"><app-icon name="star" [size]="16" /> {{ (isFav(g.id) ? 'guides.delFav' : 'guides.addFav') | t }}</button>
           </span>
         </div>
-        <h1 class="g-title">{{ loc(g.title) }}</h1>
-        <p class="rmin"><app-icon name="timer" [size]="15" /> {{ g.readMin }} {{ 'guides.readMin' | t }} · {{ 'guides.chap' | t: { n: chapter() + 1, total: g.chapters.length } }}</p>
+        @if (isAbout()) {
+          <h1 class="g-title">{{ loc(g.title) }}</h1>
+          <p class="rmin"><app-icon name="timer" [size]="15" /> {{ g.readMin }} {{ 'guides.readMin' | t }}</p>
+        }
 
       <article class="chap">
         @if (current(); as c) {
-          <h2>{{ loc(c.title) }}</h2>
+          @if (!isAbout()) {
+            <h2>{{ loc(c.title) }}</h2>
+          }
           @if (c.intro) {
             <p class="intro">{{ loc(c.intro) }}</p>
           }
@@ -245,8 +255,10 @@
                   }
                 </div>
               }
-              @case ('workshop') {
-                <app-workshop />
+              @case ('goto') {
+                <div class="links">
+                  <button (click)="goTo(b.route)">{{ loc(b.label) }} →</button>
+                </div>
               }
               @case ('links') {
                 <div class="links">
@@ -259,7 +271,7 @@
           }
 
           <footer class="pager">
-            <button (click)="prev()" [disabled]="chapter() === 0">← {{ 'guides.prev' | t }}</button>
+            <button (click)="prev()" [disabled]="isAbout()">← {{ 'guides.prev' | t }}</button>
             <button (click)="next()" [disabled]="chapter() === g.chapters.length - 1">{{ 'guides.next' | t }} →</button>
           </footer>
         }

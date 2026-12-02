@@ -5,12 +5,18 @@
   "level": "iniciante",
   "readMin": 5,
   "cover": "cover.webp",
-  "desc": "Dying too much? See what really keeps your character alive and how to find it at the vendor without wasting time.",
+  "desc": "Dying way too much? Let's find out what is wrong with your character's defenses.",
+  "about": [
+    {
+      "t": "p",
+      "text": "Here you will see why your character dies, how much resistance is worth having at each stage and what each kind of defense does for you. At the end there are also ready-made searches to find all of it at the vendor."
+    }
+  ],
   "chapters": [
     {
       "id": "por-que-morre",
-      "title": "Why does the character die?",
-      "intro": "It is almost always one of these reasons: low resistance, low life, or no defense against the type of damage you take the most.",
+      "title": "Why do I die so much?",
+      "intro": "It is almost always one of these: not enough resistance, not enough life, or no protection against whatever is hitting you.",
       "blocks": [
         {
           "t": "image",
@@ -19,12 +25,12 @@
         },
         {
           "t": "p",
-          "text": "Think of **three layers**. **Resistances** reduce fire, cold, lightning and chaos damage. **Life** (or energy shield) is the size of your bar. And **armour, evasion and block** make hits hurt less, or not land at all."
+          "text": "Think of **three layers**. **Resistances** reduce fire, cold, lightning and chaos damage. **Life** (or energy shield) is the size of your bar. And **armour, evasion and block** make you take less damage, or dodge attacks completely."
         },
         {
           "t": "callout",
           "kind": "good",
-          "text": "**Start with resistances.** PoE2DB itself says they should be one of the first things to check when you are struggling to survive."
+          "text": "**Start with resistances.** If you are struggling to stay alive, they are the first thing to look at."
         }
       ]
     },
@@ -65,17 +71,17 @@
         },
         {
           "t": "p",
-          "text": "Resistances have a **cap of 75%** (it can be raised to 90% with special items and passives). Going above 75% does not increase protection, but it helps if an enemy effect reduces your resistances."
+          "text": "Resistance normally stops at **75%** (some special items and passives take it up to 90%). Having a bit extra is not a waste: it has your back when an enemy lowers your resistances."
         },
         {
           "t": "p",
-          "text": "Here is the campaign catch: **elemental resistances keep dropping as you progress**. Maxroll counts 10% less for each act you complete. So what seemed enough in Act 1 gets tight in the next ones. You can check your current value on the character sheet."
+          "text": "And here is the campaign's catch: **your elemental resistances drop as you progress**. What was more than enough in Act 1 may fall short soon after, so check your character's stats now and then (PRESS C)."
         },
         {
           "t": "table",
           "head": [
             "Stage",
-            "What to aim for (Maxroll tips)"
+            "What to look for"
           ],
           "rows": [
             [
@@ -88,7 +94,7 @@
             ],
             [
               "During the campaign",
-              "Try to stay above 30% in elemental resistances. Reaching the cap is not mandatory"
+              "Try to stay above 30% in elemental resistances. Reaching the cap is not mandatory in the campaign"
             ],
             [
               "Before waystones",
@@ -99,7 +105,7 @@
         {
           "t": "callout",
           "kind": "info",
-          "text": "Some quests give **permanent resistances**. They show up in the **Campaign tab, under Rewards** of Guia do Exilado, with the location and how to get them. It is worth not missing any."
+          "text": "Some quests give **permanent resistances**. You can see where to get each one in **Campaign > Rewards**, here in Guia do Exilado. Do not leave any behind."
         }
       ]
     },
@@ -124,17 +130,17 @@
             [
               "Armour",
               "Strength",
-              "Reduces physical hit damage. Works better against small hits than big ones"
+              "Lowers the damage of physical hits. Handles weak hits well, but struggles more with very strong ones"
             ],
             [
               "Evasion",
               "Dexterity",
-              "Gives a chance to dodge hits, which then do not land"
+              "Gives you a chance to dodge and take no damage"
             ],
             [
               "Energy shield",
               "Intelligence",
-              "Extra life that recharges on its own. Chaos damage takes double, and bleeding and poison go straight to life"
+              "Extra life that comes back on its own. Chaos damage takes double from it, and bleeding and poison go straight to your life, ignoring this layer"
             ],
             [
               "Block",
@@ -145,19 +151,19 @@
         },
         {
           "t": "p",
-          "text": "When choosing the base of a piece of equipment, the rule of thumb is to **follow your build attribute**: Strength items bring armour, Dexterity items bring evasion and Intelligence items bring energy shield. There are mixed bases (for example, armour with evasion), which help if your build uses two attributes."
+          "text": "When choosing gear, follow **your build's attribute**: Strength pieces usually bring armour, Dexterity pieces bring evasion and Intelligence pieces bring energy shield. If your build uses two attributes, there are pieces that mix both protections."
         },
         {
           "t": "callout",
           "kind": "warn",
-          "text": "**Watch out for a common mistake:** armour only helps against **physical** damage. Against fire, cold, lightning and chaos, resistance is what protects you. So having only armour does not solve it."
+          "text": "**A very common mistake:** thinking armour protects against everything. It only helps against **physical** damage. Against fire, cold, lightning and chaos, resistance is what saves you."
         }
       ]
     },
     {
       "id": "vendedor",
       "title": "Finding it at the vendor",
-      "intro": "Instead of looking at each piece of equipment, let the game highlight what is useful. Click Copy and paste in game (Ctrl+F, then Ctrl+V).",
+      "intro": "Instead of looking piece by piece, let the game show you what is useful. Just copy and paste into the vendor search (Ctrl+F, then Ctrl+V).",
       "blocks": [
         {
           "t": "code",
@@ -205,11 +211,7 @@
         },
         {
           "t": "p",
-          "text": "The routine in short: **check your resistances every act**, use F6 at the vendor to replace what is missing and do not skip the permanent resistances from quests."
-        },
-        {
-          "t": "p",
-          "text": "Sources consulted on 11/30/2026: PoE2DB (armour, evasion, energy shield, block and resistances) and the Maxroll defense guide (updated in September 2026). Resistance values per act change with patches: check in game."
+          "text": "So you do not forget: **check your resistances every act**, use F6 at the vendor to replace what is missing and grab the resistances the quests give you."
         },
         {
           "t": "links",

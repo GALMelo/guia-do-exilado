@@ -5,7 +5,13 @@
   "level": "iniciante",
   "readMin": 5,
   "cover": "cover.webp",
-  "desc": "Stop swapping weapons every level: see the damage steps that are worth the swap and where to spend your currency.",
+  "desc": "No need to swap weapons all the time. See which swaps really make a difference.",
+  "about": [
+    {
+      "t": "p",
+      "text": "Using the bow as an example, you will see which weapons are worth the swap, when to spend your currency, how to find them at the vendor and how to make them stand out when they drop."
+    }
+  ],
   "chapters": [
     {
       "id": "por-que",
@@ -14,11 +20,11 @@
       "blocks": [
         {
           "t": "p",
-          "text": "Each weapon type has a list of **bases**, and each base has its own damage and a **minimum level** to use. The higher the level, in general, the more damage. But the increase is not the same from one base to the next: sometimes the jump is huge, sometimes it is small."
+          "text": "Each weapon comes in several versions, which the game calls **bases**. Each one needs a level and has its own damage. Some are a huge jump, others barely change anything."
         },
         {
           "t": "p",
-          "text": "The big jumps are the **steps** (or breakpoints). Those are worth the swap. The small jumps you can skip without fear, and save for what matters."
+          "text": "The big jumps are the ones worth swapping for. You can skip the small ones without worry and save your currency."
         },
         {
           "t": "callout",
@@ -36,7 +42,7 @@
           "t": "image",
           "src": "bows-chart.svg",
           "alt": "Chart of the estimated damage per second of each bow base",
-          "caption": "Estimated physical damage per second of the base (average damage × attack speed)."
+          "caption": "Roughly how hard each bow hits, from the base alone."
         },
         {
           "t": "table",
@@ -99,23 +105,23 @@
         },
         {
           "t": "p",
-          "text": "Note **level 11**: the Warden Bow gives 12–20 damage against 7–14 for the Shortbow. The level 16 Recurve gives 15–31. Skipping the Warden and waiting for the Recurve is better."
+          "text": "Look at **level 11**: the Warden Bow is a bit better (12–20 damage against 7–14 on the Shortbow), but the Recurve Bow, at level 16, already reaches 15–31. It is worth the wait."
         },
         {
           "t": "p",
-          "text": "At **level 45**, the Artillery Bow has 39–72 damage: a huge jump. It has reduced projectile range, but for the damage it is well worth it. After it, the jumps get small (the level 65 Heavy Bow yields only about 18% more from the base), and you can finish the campaign without hunting for a new bow."
+          "text": "At **level 45** comes the big jump: the Artillery Bow, with 39–72 damage. Its projectiles do not travel as far, but the damage more than makes up for it. After that the upgrades are small (the Heavy Bow, at level 65, is only about 18% better), so you can finish the campaign with it."
         },
         {
           "t": "callout",
           "kind": "info",
-          "text": "The numbers come from PoE2DB and the damage column is an estimate of the base only (average damage × attacks per second), not counting modifiers. Levels can change with patches: check before betting."
+          "text": "The damage column is our own math, just to compare the bases, without counting anything written on the item. The numbers come from PoE2DB and may change with patches."
         }
       ]
     },
     {
       "id": "investir",
       "title": "Where to spend your currency",
-      "intro": "Not every weapon deserves investment. A good rule: the less time it will stay with you, the less you spend.",
+      "intro": "Not every weapon deserves your currency. Think of it this way: if it will be gone soon, spend little.",
       "blocks": [
         {
           "t": "table",
@@ -126,7 +132,7 @@
           "rows": [
             [
               "Levels 5 and 16 (Shortbow, Recurve)",
-              "Stopgap weapon: one Orb of Transmutation and one Orb of Augmentation, at most. Do not spend more than that"
+              "It is just a bridge: one Orb of Transmutation and one Orb of Augmentation are enough"
             ],
             [
               "Levels 28 to 33 (Dualstring, Cultist)",
@@ -195,18 +201,18 @@
         },
         {
           "t": "p",
-          "text": "What about other weapons? The idea is the same: look at the base list of your weapon on PoE2DB, find the big damage jumps and save a search with the names of those bases. The steps change from weapon to weapon."
+          "text": "Using another weapon? The idea is the same: look at its bases on PoE2DB, see where the damage jumps and save a search with those names."
         }
       ]
     },
     {
       "id": "filtro",
       "title": "Highlighting on the ground with a filter",
-      "intro": "The vendor is only one part. The other is glancing at the ground and instantly seeing that weapon is worth the swap.",
+      "intro": "The vendor is only one part. With a good filter, the ground gets cleaner and what matters catches your eye.",
       "blocks": [
         {
           "t": "p",
-          "text": "A **loot filter** is a file that tells the game how to show each item on the ground: color, text size, a sound, a glow and even a minimap icon. You can make the bases of your step **orange, with sound and glow**, and keep everything else discreet. It is a feature of the game itself, and Guia do Exilado does not touch your filter."
+          "text": "A **loot filter** changes how items look on the ground. And you do not need to create anything: the **NeverSink** filter comes ready, and you get it on the **FilterBlade** site."
         },
         {
           "t": "table",
@@ -216,39 +222,32 @@
           ],
           "rows": [
             [
-              "1. Get a ready-made filter",
-              "On the FilterBlade site (filterblade.xyz), choose Path of Exile 2 and the strictness level. For the first campaign, Boostmatch suggests Soft (Semi-Strict is the most used default). Very high strictness (Very Strict or more) only when you are already well equipped"
+              "1. Open FilterBlade",
+              "Go to filterblade.xyz and choose Path of Exile 2"
             ],
             [
-              "2. Put it in the folder",
-              "Save the .filter file in Documents, My Games, Path of Exile 2"
+              "2. Pick the strictness",
+              "Go with Semi-Strict, the one suggested for beginners. The stricter it is, the less shows up. Very Strict and above only when you are well geared"
             ],
             [
-              "3. Enable it in game",
-              "In Options, on the game tab, choose the filter from the item filter list. The game does not reload by itself: after editing, use the reload button"
+              "3. Download",
+              "Download the filter and put the file in Documents > My Games > Path of Exile 2 OR use online sync and FilterBlade itself imports the filter into the game for you"
+            ],
+            [
+              "4. Turn it on in game",
+              "Press Esc, go to Options > Game > Filters and pick yours from the list"
             ]
           ]
         },
         {
-          "t": "p",
-          "text": "To highlight the guide bases, add blocks like these **at the top of the file** (the game uses the first block that matches the item, so they need to come before the general blocks). The names are the same as in the vendor searches."
-        },
-        {
-          "t": "code",
-          "label": "Filter: the steps worth the swap",
-          "pattern": "Show\n    BaseType \"Shortbow\" \"Recurve Bow\" \"Cultist Bow\" \"Artillery Bow\"\n    SetBorderColor 255 140 0\n    SetBackgroundColor 60 30 0 220\n    SetFontSize 36\n    PlayAlertSound 1 100\n    PlayEffect Orange\n    MinimapIcon 1 Orange Diamond",
-          "note": "Orange border, dark background, big text, sound, glow on the ground and a minimap icon."
-        },
-        {
-          "t": "code",
-          "label": "Filter: the optional one (more discreet)",
-          "pattern": "Show\n    BaseType \"Dualstring Bow\"\n    SetBorderColor 255 200 120\n    SetFontSize 32",
-          "note": "Just a lighter border: noticeable, but without sound or glow."
+          "t": "callout",
+          "kind": "good",
+          "text": "**Want bows to stand out more?** On FilterBlade, search for \"bow\", open **Campaign Magic & Normal, Bows** and click **Edit visuals and sounds**. Change it however you like and download the filter again. This applies to all normal and magic bows in the campaign."
         },
         {
           "t": "callout",
           "kind": "info",
-          "text": "**Tip:** the filter only changes how the item appears on the ground; it does not change the item. After each patch or new league, download the updated version of your filter: an old filter can show new items the wrong way, and GGG sometimes renames bases."
+          "text": "**Tip:** new patch or new league? Download the filter again to keep it up to date."
         }
       ]
     },
@@ -270,10 +269,6 @@
           "text": "The Guide's **Library** also already has a ready-made search for bows (and for other weapons), in case you want to filter by modifiers instead of by base."
         },
         {
-          "t": "p",
-          "text": "Sources consulted on 11/30/2026: the PoE2DB bow list, the GGG item filter page, FilterBlade/NeverSink and the experience of those who play bow. Base levels and damage can change every patch, so check in game before investing."
-        },
-        {
           "t": "links",
           "items": [
             {
@@ -289,8 +284,8 @@
               "url": "https://filterblade.xyz/"
             },
             {
-              "label": "GGG: about item filters",
-              "url": "https://www.pathofexile.com/item-filter/about"
+              "label": "NeverSink filter (GitHub)",
+              "url": "https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2"
             }
           ]
         }

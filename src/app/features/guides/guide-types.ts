@@ -28,7 +28,8 @@ export type GuideBlock =
   | { t: 'image'; src: string; alt: string; caption?: string }
   | { t: 'code'; label: string; pattern: string; /** Search for the Portuguese client; '' = does not exist yet. */ patternPt?: string; note?: string }
   | { t: 'tree' }
-  | { t: 'workshop' }
+  /** Button that takes the reader to another screen of the app (e.g. '/ferramentas?tab=craft'). */
+  | { t: 'goto'; label: string; route: string }
   | { t: 'links'; items: { label: string; url: string }[] };
 
 export interface GuideChapter {
@@ -53,5 +54,7 @@ export interface Guide {
   readMin: number;
   /** Library cover image (path in public/). */
   cover?: string;
+  /** Extra blocks of step 00 ("About"), shown below the description. */
+  about?: GuideBlock[];
   chapters: GuideChapter[];
 }

@@ -32,12 +32,13 @@
   color: var(--text-2);
   font-size: var(--fs-md);
   text-align: left;
-  white-space: nowrap;
+  line-height: 1.3;
   cursor: pointer;
   transition:
     background 0.15s,
     color 0.15s;
   app-icon {
+    flex: none;
     color: var(--muted);
   }
   &:hover {

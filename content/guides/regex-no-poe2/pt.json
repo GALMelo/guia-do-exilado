@@ -8,20 +8,26 @@
   "level": "iniciante",
   "readMin": 3,
   "cover": "cover.webp",
-  "desc": "Pare de procurar item no olho: aprenda a achar equipamentos, gemas e waystones com uma única busca.",
+  "desc": "Não olhe item por item, deixe a busca do jogo fazer isso por você.",
+  "about": [
+    {
+      "t": "p",
+      "text": "Descubra o que é um Regex e onde ele te economiza tempo. Copie alguns exemplos prontos ou monte seus próprios Regexes com o Guia do Exilado."
+    }
+  ],
   "chapters": [
     {
       "id": "o-que-e",
-      "title": "O que é uma Regex?",
-      "intro": "Você já perdeu tempo procurando uma arma melhor, botas com velocidade de movimento ou equipamentos com resistência nos vendedores? É justamente para isso que serve uma Regex.",
+      "title": "O que é um Regex?",
+      "intro": "Você já perdeu tempo procurando uma arma melhor, botas com velocidade de movimento ou equipamentos com resistência nos vendedores? É justamente para isso que serve um Regex.",
       "blocks": [
         {
           "t": "p",
-          "text": "Uma **Regex** (expressão regular) deixa você pesquisar vários termos ou modificadores de uma só vez. Resultado: você acha o equipamento certo mais rápido e economiza tempo na campanha e no endgame."
+          "text": "Um **Regex** é um jeito de pedir várias coisas de uma vez na busca do jogo. Você acha o que precisa muito mais rápido, na campanha e no endgame."
         },
         {
           "t": "p",
-          "text": "No Path of Exile 2, você usa a **barra de pesquisa** (Ctrl+F) nos vendedores e no stash. Ao digitar uma Regex, os itens que você procura ficam **destacados** e os outros ficam **escurecidos**."
+          "text": "É só abrir a **barra de pesquisa** (Ctrl+F) no vendedor ou no stash e colar. O que você procura fica **aceso/em destaque** e o resto fica **apagado**."
         },
         {
           "t": "p",
@@ -34,14 +40,14 @@
         {
           "t": "callout",
           "kind": "good",
-          "text": "**Fique tranquilo:** a busca do jogo tem algumas limitações, mas você não precisa saber programar nem dominar expressões regulares. Neste guia, você aprende a usar de um jeito simples e prático."
+          "text": "**Fique tranquilo:** você não precisa saber programar nem decorar nada. A ideia aqui é copiar, colar e aproveitar."
         }
       ]
     },
     {
       "id": "por-que",
       "title": "Por que vale a pena?",
-      "intro": "Procurar item no olho cansa e a gente sempre deixa alguma coisa passar. A Regex faz esse trabalho chato por você.",
+      "intro": "Procurar item no olho cansa e a gente sempre deixa alguma coisa passar. O Regex faz esse trabalho chato por você.",
       "blocks": [
         {
           "t": "image",
@@ -77,7 +83,7 @@
         {
           "t": "callout",
           "kind": "good",
-          "text": "**Na prática:** um vendedor com 40 itens vira uma meia dúzia de candidatos. No endgame, a mesma ideia separa waystones tranquilos dos arriscados."
+          "text": "**Na prática:** um vendedor com 40 itens vira uma meia dúzia de candidatos. No endgame, a mesma ideia separa waystones boas das ruins."
         }
       ]
     },
@@ -135,16 +141,16 @@
       "blocks": [
         {
           "t": "p",
-          "text": "Na aba **Regex**, o **Criar** monta a busca enquanto você clica nos equipamentos e modificadores, mostra a Regex pronta e tem o botão **Copiar Regex**. A **Biblioteca** traz buscas prontas para a campanha e **Meus RegEx** guarda as suas."
+          "text": "Na aba **Regex**, o **Criar** monta a busca enquanto você clica nos equipamentos e modificadores, mostra o Regex pronto e tem o botão **Copiar Regex**. A **Biblioteca** traz algumas buscas prontas para a campanha e **Meus RegEx** guarda as suas."
         },
         {
           "t": "p",
-          "text": "Marque a **estrela** de uma busca e ela aparece no **menu rápido (F6)** dentro do jogo, ao lado do vendedor. Na aba **Mapas**, a busca rápida monta a Regex dos waystones com base nos critérios que você escolheu."
+          "text": "Marque a **estrela** de uma busca e ela aparece no **menu rápido (F6)** dentro do jogo, ao lado do vendedor. Na aba **Mapas**, a busca rápida monta o Regex dos waystones com base nos critérios que você escolheu."
         },
         {
           "t": "callout",
           "kind": "good",
-          "text": "Com o menu rápido (F6), é só escolher a busca: o Guia abre a barra de pesquisa e cola por você, e o vendedor já filtra na hora, sem apertar Enter. Depois é só clicar nos itens para comprar. Sem o F6, o Guia copia a Regex e você cola com Ctrl+V."
+          "text": "Com o menu rápido (F6), é só escolher a busca: o Guia abre a barra de pesquisa e cola por você, e o vendedor já filtra na hora. Depois é só clicar nos itens para comprar. Sem o F6, o Guia copia o Regex e você cola com Ctrl+V."
         }
       ]
     },
@@ -162,7 +168,7 @@
           "rows": [
             [
               "Nada fica destacado",
-              "Confira se o jogo está em inglês e se a busca foi colada inteira"
+              "Confira se a busca foi colada inteira, caso esteja jogando em português considere trocar para inglês, regexes funcionam melhor na língua nativa do jogo"
             ],
             [
               "Destaca coisa demais",
@@ -170,17 +176,13 @@
             ],
             [
               "A busca é cortada",
-              "É grande demais para a barra: o Guia divide em partes e você usa uma de cada vez"
+              "Ela ficou grande demais para o jogo: o Guia divide em partes e você usa uma de cada vez"
             ],
             [
               "Funcionava e parou",
               "Um patch mudou o texto: gere a busca de novo pelo Guia"
             ]
           ]
-        },
-        {
-          "t": "p",
-          "text": "Fontes consultadas em 30/11/2026: guias da comunidade e testes do próprio app. Alguns detalhes (como o limite de caracteres) variam conforme o patch, então teste no jogo antes de confiar em buscas muito longas."
         },
         {
           "t": "links",
@@ -190,7 +192,7 @@
               "url": "https://boostmatch.gg/blog/poe-2/articles/poe2-regex-search-bar-guide"
             },
             {
-              "label": "Regex do PoE2 explicada (VULKK)",
+              "label": "Regex do PoE2 explicado (VULKK)",
               "url": "https://vulkk.com/2026/05/29/path-of-exile-2-regex-system-explained/"
             },
             {

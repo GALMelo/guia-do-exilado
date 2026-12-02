@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { bridge } from '../../core/bridge';
 import { DataService } from '../../core/data.service';
 import { GuideIconsService } from './guide-icons.service';
-import { GUIDE_CATEGORIES, GUIDE_LEVELS, type Guide, type GuideBlock, type GuideCategory, type GuideLevel } from './guide-types';
+import { GUIDE_CATEGORIES, GUIDE_LEVELS, type Guide, type GuideBlock, type GuideCategory, type GuideChapter, type GuideLevel } from './guide-types';
 import { guidesFor } from './guides-index';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 import { DecisionTreeComponent } from './decision-tree.component';
-import { WorkshopComponent } from './workshop.component';
 
 const KEY = 'gde.guides.v1';
 const KEY2 = 'gde.guides.v2';
@@ -42,6 +42,8 @@ function blockText(b: GuideBlock): string {
       return b.note + ' ' + b.curName;
     case 'table':
       return [...b.head, ...b.rows.flat()].join(' ');
+    case 'goto':
+      return b.label;
     case 'code':
       return b.label + ' ' + b.pattern + ' ' + (b.note ?? '');
     case 'image':
@@ -57,7 +59,7 @@ function blockText(b: GuideBlock): string {
  */
 @Component({
   selector: 'app-guides',
-  imports: [TPipe, IconComponent, WorkshopComponent, DecisionTreeComponent],
+  imports: [TPipe, IconComponent, DecisionTreeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guides.component.html',
   styleUrl: './guides.component.scss',
@@ -66,6 +68,7 @@ export class GuidesComponent {
   protected icons = inject(GuideIconsService);
   private game = inject(DataService);
   private i18n = inject(I18n);
+  private router = inject(Router);
   /** Guides in the interface language. */
   private readonly all = computed(() => guidesFor(this.i18n.lang()));
 
@@ -87,7 +90,13 @@ export class GuidesComponent {
   protected readonly copiedPattern = signal('');
 
   protected readonly guide = computed<Guide | null>(() => this.all().find((g) => g.id === this.openId()) ?? null);
-  protected readonly current = computed(() => this.guide()?.chapters[this.chapter()] ?? null);
+  /** Step 00 ("About") comes before the first chapter and holds the guide header. */
+  protected readonly isAbout = computed(() => this.chapter() < 0);
+  protected readonly current = computed<GuideChapter | null>(() => {
+    const g = this.guide();
+    if (!g) return null;
+    return this.isAbout() ? { id: 'about', title: '', intro: g.desc, blocks: g.about ?? [] } : (g.chapters[this.chapter()] ?? null);
+  });
 
   /** Searchable text of each guide (title, description, chapters and content), without accents. */
   private readonly index = computed(
@@ -95,7 +104,7 @@ export class GuidesComponent {
       new Map<string, string>(
         this.all().map((g) => [
           g.id,
-          norm([g.title, g.desc, ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
+          norm([g.title, g.desc, ...(g.about ?? []).map(blockText), ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
         ]),
       ),
   );
@@ -125,7 +134,8 @@ export class GuidesComponent {
     this.icons.load();
     effect(() => {
       const g = this.openId();
-      if (g) {
+      // Step 00 is not saved, so visiting it does not lose the chapter you stopped at
+      if (g && this.chapter() >= 0) {
         this.progress[g] = this.chapter();
         try {
           localStorage.setItem(KEY, JSON.stringify(this.progress));
@@ -164,7 +174,8 @@ export class GuidesComponent {
 
   protected open(g: Guide): void {
     this.openId.set(g.id);
-    this.chapter.set(Math.min(this.progress[g.id] ?? 0, g.chapters.length - 1));
+    const stopped = this.progress[g.id] ?? 0;
+    this.chapter.set(stopped > 0 ? Math.min(stopped, g.chapters.length - 1) : -1);
     this.saved.update((s) => ({ ...s, recent: [g.id, ...s.recent.filter((i) => i !== g.id)].slice(0, 20) }));
   }
 
@@ -187,7 +198,7 @@ export class GuidesComponent {
   }
 
   protected prev(): void {
-    if (this.chapter() > 0) this.go(this.chapter() - 1);
+    if (!this.isAbout()) this.go(this.chapter() - 1);
   }
 
   protected isFav(id: string): boolean {
@@ -276,6 +287,10 @@ export class GuidesComponent {
   /** Swaps game names mentioned in the text for the game language (only acts in Portuguese mode). */
   protected loc(text: string): string {
     return this.game.localize(text);
+  }
+
+  protected goTo(route: string): void {
+    void this.router.navigateByUrl(route);
   }
 
   protected openLink(url: string): void {

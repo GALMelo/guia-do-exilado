@@ -13,10 +13,10 @@ const at = (...p) => path.join(root, ...p);
 const BUILD_KEYS = ['format', 'order', 'id', 'name', 'class', 'ascendancy', 'skill', 'summary', 'summaryEn', 'purposes', 'languages', 'creator', 'image', 'status', 'league', 'playstyle', 'damage', 'investment', 'difficulty', 'difficultyEn', 'links'];
 const BUILD_REQUIRED = ['name', 'class', 'ascendancy', 'skill', 'summary', 'summaryEn', 'creator'];
 const CREATOR_KEYS = ['id', 'name', 'youtube', 'twitch', 'mobalytics', 'maxroll'];
-const GUIDE_KEYS = ['format', 'order', 'notes', 'id', 'title', 'category', 'level', 'desc', 'readMin', 'cover', 'chapters'];
+const GUIDE_KEYS = ['format', 'order', 'notes', 'id', 'title', 'category', 'level', 'desc', 'readMin', 'cover', 'about', 'chapters'];
 const CATEGORIES = ['campanha', 'endgame', 'farm', 'crafting', 'economia'];
 const LEVELS = ['iniciante', 'intermediario', 'avancado'];
-const BLOCKS = ['p', 'rarity', 'cur', 'flow', 'callout', 'table', 'image', 'code', 'tree', 'workshop', 'links'];
+const BLOCKS = ['p', 'rarity', 'cur', 'flow', 'callout', 'table', 'image', 'code', 'tree', 'goto', 'links'];
 
 export function buildContent({ write = true } = {}) {
   const errors = [];
@@ -91,24 +91,25 @@ export function buildContent({ write = true } = {}) {
     for (const k of ['title', 'category', 'level', 'desc', 'readMin', 'chapters']) if (!g[k]) fail(where, `falta "${k}"`);
     if (g.category && !CATEGORIES.includes(g.category)) fail(where, `categoria desconhecida "${g.category}"`);
     if (g.level && !LEVELS.includes(g.level)) fail(where, `dificuldade desconhecida "${g.level}"`);
-    const chapters = (g.chapters ?? []).map((c) => ({
-      ...c,
-      blocks: (c.blocks ?? []).map((x) => {
-        if (!BLOCKS.includes(x.t)) fail(where, `${c.id}: bloco desconhecido "${x.t}"`);
+    const blocks = (id, list) =>
+      (list ?? []).map((x) => {
+        if (!BLOCKS.includes(x.t)) fail(where, `${id}: bloco desconhecido "${x.t}"`);
         return x.t === 'image' ? { ...x, src: image(where, folder, x.src) } : x;
-      }),
-    }));
+      });
+    const chapters = (g.chapters ?? []).map((c) => ({ ...c, blocks: blocks(c.id, c.blocks) }));
     const { format: _format, order: _order, notes: _notes, ...rest } = g;
-    return { ...rest, cover: image(where, folder, g.cover), chapters };
+    return { ...rest, cover: image(where, folder, g.cover), ...(g.about && { about: blocks('about', g.about) }), chapters };
   };
   /** The English version must have the same structure; only the text changes. */
   const parity = (folder, a, b) => {
     if (!Array.isArray(a.chapters) || !Array.isArray(b.chapters)) return fail(folder, 'falta "chapters" em pt.json ou en.json');
     if (a.chapters.length !== b.chapters.length) return fail(folder, 'número de capítulos diferente entre pt.json e en.json');
-    a.chapters.forEach((c, i) => {
-      const d = b.chapters[i];
+    const steps = (g) => [{ id: 'about', blocks: g.about ?? [] }, ...g.chapters];
+    const other = steps(b);
+    steps(a).forEach((c, i) => {
+      const d = other[i];
       const where = `${folder}/${c.id}`;
-      if (c.id !== d.id) return fail(where, `capítulo ${i + 1} com id diferente no inglês`);
+      if (c.id !== d.id) return fail(where, `capítulo ${i} com id diferente no inglês`);
       if (!Array.isArray(c.blocks) || !Array.isArray(d.blocks)) return fail(where, 'falta "blocks" em pt.json ou en.json');
       if (c.blocks.length !== d.blocks.length) return fail(where, 'número de blocos diferente no inglês');
       c.blocks.forEach((x, j) => {
@@ -119,6 +120,7 @@ export function buildContent({ write = true } = {}) {
         if (missing) return fail(where, `falta "${missing}" no bloco ${j + 1}`);
         if (x.t === 'table' && (x.rows.length !== y.rows.length || x.head.length !== y.head.length)) fail(where, `tabela ${j + 1} com tamanho diferente`);
         if (x.t === 'code' && (x.pattern !== y.pattern || x.patternPt !== y.patternPt)) fail(where, `a busca do bloco ${j + 1} não pode mudar entre idiomas`);
+        if (x.t === 'goto' && x.route !== y.route) fail(where, `o atalho do bloco ${j + 1} não pode mudar entre idiomas`);
         if (x.t === 'cur' && x.items.length !== y.items.length) fail(where, `lista de currencies ${j + 1} com tamanho diferente`);
         if (x.t === 'links' && x.items.map((l) => l.url).join() !== y.items.map((l) => l.url).join()) fail(where, 'links diferentes no inglês');
       });
