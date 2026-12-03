@@ -1,0 +1,66 @@
+<header class="set-head">
+  <h2>{{ 'set.nav.obs' | t }}</h2>
+  <p>{{ 'set.obs.sub' | t }}</p>
+</header>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.obs.enable' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="obs().enabled" (change)="obsToggle($event)" /></div>
+</label>
+
+@if (obs().enabled) {
+  <div class="set-row stack">
+    <div class="obs-status">
+      <span class="status-dot" [class.ok]="obsStatus()?.running" [class.bad]="obsStatus() && !obsStatus()?.running">
+        {{ (obsStatus()?.running ? 'set.obs.on' : 'set.obs.off') | t }}
+      </span>
+      @if (obsStatus()?.error) {
+        <span class="set-note warn">{{ obsStatus()?.error }}</span>
+      }
+    </div>
+    <p class="set-note">{{ 'set.obs.hudOnly.d' | t }}</p>
+    @for (o of ['hud', 'alarm', 'note', 'main']; track o) {
+      <div class="obs-link">
+        <b class="obs-name">{{ 'set.obs.link.' + o | t }}</b>
+        <code>{{ obsUrl(true, o) }}</code>
+        <button class="btn small" (click)="obsCopy(o)">
+          <app-icon [name]="obsCopied() ? 'check' : 'copy'" [size]="16" />
+          {{ (obsCopied() ? 'set.obs.copied' : 'set.obs.copy') | t }}
+        </button>
+      </div>
+    }
+    <p class="set-note">{{ 'set.obs.app.d' | t }}</p>
+    <p class="set-note">{{ 'set.obs.all.d' | t }}</p>
+    <div class="obs-link">
+      <code>{{ obsUrl(true) }}</code>
+      <button class="btn small" (click)="obsCopy()">
+        <app-icon [name]="obsCopied() ? 'check' : 'copy'" [size]="16" />
+        {{ (obsCopied() ? 'set.obs.copied' : 'set.obs.copy') | t }}
+      </button>
+    </div>
+  </div>
+
+  <div class="set-row stack">
+    <h3 class="set-group">{{ 'set.obs.how' | t }}</h3>
+    <ol class="steps">
+      <li>{{ 'set.obs.step1' | t }}</li>
+      <li>{{ 'set.obs.step2' | t }}</li>
+      <li>{{ 'set.obs.step3' | t }}</li>
+      <li>{{ 'set.obs.step4' | t }}</li>
+    </ol>
+    <p class="set-note">{{ 'set.obs.transparent' | t }}</p>
+  </div>
+
+  <div class="set-row stack">
+    <div class="callout">
+      <app-icon name="shield" [size]="20" />
+      <div>
+        <b>{{ 'set.obs.private' | t }}</b>
+        <p>{{ 'set.obs.private.d' | t }}</p>
+      </div>
+    </div>
+    <button class="link-btn end" (click)="obsRegenerate()"><app-icon name="reset" [size]="15" /> {{ 'set.obs.regen' | t }}</button>
+  </div>
+}

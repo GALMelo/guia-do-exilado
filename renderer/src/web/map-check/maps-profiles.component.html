@@ -1,0 +1,58 @@
+<section class="panel profs2">
+  @for (kind of ['build', 'farm']; track kind) {
+    <div class="pcol">
+      <div class="p-head" [class.danger]="kind === 'build'" [class.want]="kind === 'farm'">
+        <h2><app-icon [name]="kind === 'build' ? 'skull' : 'star'" [size]="26" [stroke]="1.6" /> {{ 'map.profile.' + kind + 's' | t }}</h2>
+        <button class="newb" (click)="openForm($any(kind), 'new')">+ {{ 'map.profile.new' | t }}</button>
+      </div>
+      <p class="muted">{{ 'map.profile.' + kind + 'Hint' | t }}</p>
+
+      @let f = state.form();
+      @if (f && f.kind === kind) {
+        <div class="prof-form">
+          @if (f.action === 'new') {
+            <input class="txt" type="text" maxlength="40" [placeholder]="'map.profile.namePh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })" (keydown.enter)="submitForm()" />
+            @if (kind === 'farm') {
+              <app-select [options]="presetOptions()" [value]="f.preset" (valueChange)="patchForm({ preset: $any($event) })" />
+            }
+          } @else {
+            <textarea class="txt" rows="2" [placeholder]="'map.profile.importPh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })"></textarea>
+          }
+          <div class="btns">
+            <button class="btn small primary" (click)="submitForm()">{{ (f.action === 'new' ? 'common.ok' : 'map.profile.import') | t }}</button>
+            <button class="btn small ghost" (click)="state.form.set(null)">✕</button>
+          </div>
+        </div>
+      }
+
+      <div class="plist">
+        @for (n of names($any(kind)); track n) {
+          @let on = active($any(kind)) === n;
+          <div class="prow" [class.on]="on" (click)="choose($any(kind), n)">
+            <span class="mark">
+              @if (on) {
+                <app-icon name="check" [size]="15" [stroke]="2.4" />
+              }
+            </span>
+            @if (state.renaming()?.from === n && state.renaming()?.kind === kind) {
+              <input class="txt rn" type="text" maxlength="40" [value]="n" (click)="$event.stopPropagation()" (keydown.enter)="commitRename($event)" (keydown.escape)="state.renaming.set(null)" (blur)="commitRename($event)" />
+            } @else {
+              <span class="pn">{{ state.profileLabel(n) }}</span>
+            }
+            @if (state.manage() === kind) {
+              <button class="ib" (click)="state.renaming.set({ kind: $any(kind), from: n }); $event.stopPropagation()" [title]="'map.profile.rename' | t"><app-icon name="edit" [size]="16" /></button>
+              <button class="ib danger" [disabled]="names($any(kind)).length < 2" (click)="removeNamed($any(kind), n); $event.stopPropagation()" [title]="'map.profile.delete' | t"><app-icon name="trash" [size]="16" /></button>
+            } @else if (on) {
+              <span class="act">{{ 'map.profile.active' | t }}</span>
+            }
+          </div>
+        }
+      </div>
+      <div class="pfoot">
+        <button (click)="openForm($any(kind), 'import')">{{ 'map.profile.import' | t }}</button> ·
+        <button (click)="exportProfile($any(kind))">{{ 'map.profile.export' | t }}</button> ·
+        <button [class.on]="state.manage() === kind" (click)="toggleManage($any(kind))">{{ 'map.profile.manage' | t }}</button>
+      </div>
+    </div>
+  }
+</section>

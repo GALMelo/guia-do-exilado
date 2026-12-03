@@ -1,0 +1,24 @@
+/* Pieces used by more than one part of the item window. */
+
+.card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(24, 20, 16, 0.97), rgba(10, 8, 7, 0.98));
+  border: 1px solid #5a4733;
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 220, 180, 0.06);
+  color: #f3ede4;
+  font-family: var(--font-body);
+  font-size: 21px;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--copper-2), transparent);
+}

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
+import { I18n } from '../i18n/i18n';
 import type { ParsedItem } from '../../parser/item-parser';
 import { MapInfo, parseMap } from '../../parser/map-parser';
 import { MAP_MOD_DEFAULT_RANKS, MAP_MOD_LABELS, MAP_PROP_MODS } from './map-mods-pt';
@@ -18,13 +19,13 @@ export function skullsOf(rank: number): number {
 export function rankOfSkulls(skulls: number): number {
   return skulls > 0 ? skulls + 1 : 0;
 }
-export const STAR_COUNT = 3;
 
 /** Map modifier ratings (default + player adjustments) and waystone reading. */
 @Injectable({ providedIn: 'root' })
 export class MapInfoService {
   private cfg = inject(ConfigService);
   private data = inject(DataService);
+  private i18n = inject(I18n);
 
   /**
    * Modifier label in the GAME language (Settings → Language): in English, the official game text
@@ -173,7 +174,7 @@ export class MapInfoService {
         Object.fromEntries(Object.entries(r ?? {}).filter(([k, v]) => /^\d{3}$/.test(k) && ok(v)));
       const ranks = clean(o.ranks, (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < RANK_COUNT) as Record<string, number>;
       const hidden = clean(o.hidden, (v) => typeof v === 'boolean') as Record<string, boolean>;
-      let name = String(o.name || 'Importado').slice(0, 40);
+      let name = String(o.name || this.i18n.t('map.importedName')).slice(0, 40);
       while (this.profileNames().includes(name)) name += ' (2)';
       this.cfg.update((c) => {
         const mi = c.mapInfo;
@@ -331,7 +332,7 @@ export class MapInfoService {
       const mins = Object.fromEntries(
         Object.entries(o.mins ?? {}).filter(([k, v]) => MAP_PROPS.some((p) => p.key === k) && Number.isInteger(v) && (v as number) >= 0 && (v as number) < 200),
       ) as Record<string, number>;
-      let name = String(o.name || 'Importado').slice(0, 40);
+      let name = String(o.name || this.i18n.t('map.importedName')).slice(0, 40);
       while (this.farmNames().includes(name)) name += ' (2)';
       this.cfg.update((c) => {
         const mi = c.mapInfo;

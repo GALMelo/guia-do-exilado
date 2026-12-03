@@ -54,7 +54,8 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     document.body.classList.add('hud-mode');
     this.unsub = bridge.price.onShow((p) => void this.state.start(p.text));
     // Warms up (site data, league, exchange) so the first check does not wait for the network.
-    void this.svc.prepare();
+    // A failure here is shown again by the check itself, which calls prepare() and reports the error.
+    void this.svc.prepare().catch(() => null);
   }
 
   ngAfterViewInit(): void {

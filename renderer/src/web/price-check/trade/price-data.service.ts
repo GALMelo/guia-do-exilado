@@ -171,17 +171,24 @@ export class PriceDataService {
 
   /** Runes, soul cores and idols (loaded only when the rune editor opens). */
   augments(): Promise<Augment[]> {
+    // A failed load is not kept: the next call tries again (otherwise runes stayed unknown until the app restarted).
     this.augmentList ??= fetch('data/augments.json')
-      .then((r) => r.json() as Promise<Augment[]>)
-      .catch(() => []);
+      .then((r) => (r.ok ? (r.json() as Promise<Augment[]>) : Promise.reject(new Error(String(r.status)))))
+      .catch(() => {
+        this.augmentList = null;
+        return [];
+      });
     return this.augmentList;
   }
 
   /** Anoints ("Allocates X" → 3 oils in the right order); loaded once, only when an anointed item shows up. */
   anoints(): Promise<AnointData> {
     this.anointData ??= fetch('data/anoints.json')
-      .then((r) => r.json() as Promise<AnointData>)
-      .catch(() => ({ oils: [], map: {} }));
+      .then((r) => (r.ok ? (r.json() as Promise<AnointData>) : Promise.reject(new Error(String(r.status)))))
+      .catch(() => {
+        this.anointData = undefined;
+        return { oils: [], map: {} };
+      });
     return this.anointData;
   }
 

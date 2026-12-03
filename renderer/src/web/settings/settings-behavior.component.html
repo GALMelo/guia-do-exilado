@@ -1,0 +1,27 @@
+<header class="set-head">
+  <h2>{{ 'set.nav.behavior' | t }}</h2>
+  <p>{{ 'set.behavior.sub' | t }}</p>
+</header>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.esc' | t }}</span>
+    <span class="d">{{ 'set.esc.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().window.escMenu" (change)="state.patchBool('window', 'escMenu', $event)" /></div>
+</label>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.tray' | t }}</span>
+    <span class="d">{{ 'set.tray.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().window.startMinimized" (change)="state.patchBool('window', 'startMinimized', $event)" /></div>
+</label>
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.noGpu' | t }}</span>
+    <span class="d">{{ 'set.noGpu.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().window.disableGpu === true" (change)="state.patchBool('window', 'disableGpu', $event)" /></div>
+</label>

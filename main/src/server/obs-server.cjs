@@ -15,7 +15,7 @@ const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { tr } = require('../lang.cjs');
+const { tr } = require('../app/lang.cjs');
 
 const PAGE = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Guia do Exilado - OBS</title>

@@ -1,0 +1,67 @@
+<div class="saved-layout">
+  <div class="saved-toolbar">
+    <div class="s-search">
+      <app-icon name="search" [size]="19" />
+      <input type="search" [placeholder]="'regex.saved.filterLong' | t" [ngModel]="state.savedFilter()" (ngModelChange)="state.savedFilter.set($event)" />
+      <span class="vsep"></span>
+      <div class="filt-wrap" (appClickOutside)="state.filtersOpen.set(false)">
+        <button class="filt-btn" [class.on]="!!state.catFilter()" (click)="state.filtersOpen.set(!state.filtersOpen())">
+          <app-icon name="sliders" [size]="17" /> {{ state.catFilter() || ('regex.filters' | t) }} <app-icon name="chevronDown" [size]="14" />
+        </button>
+        @if (state.filtersOpen()) {
+          <div class="filt-menu">
+            <button [class.on]="!state.catFilter()" (click)="state.catFilter.set(''); state.filtersOpen.set(false)">{{ 'regex.allCats' | t }}</button>
+            @for (c of categories(); track c) {
+              <button [class.on]="state.catFilter() === c" (click)="state.catFilter.set(c); state.filtersOpen.set(false)">{{ c }}</button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <button class="btn" (click)="exportCollection()"><app-icon name="download" [size]="17" class="up" /> {{ 'map.profile.export' | t }}</button>
+    <button class="btn" (click)="state.importing.set('')"><app-icon name="download" [size]="17" /> {{ 'map.profile.import' | t }}</button>
+    <button class="btn primary" (click)="newString()"><app-icon name="plus" [size]="17" /> {{ 'regex.saved.new' | t }}</button>
+  </div>
+
+  @if (state.importing() !== null) {
+    <div class="card editor">
+      <label>
+        {{ 'regex.saved.importPh' | t }}
+        <textarea rows="3" [ngModel]="state.importing()" (ngModelChange)="state.importing.set($event)"></textarea>
+      </label>
+      <div class="editor-actions">
+        <button class="btn small" (click)="state.importing.set(null)">{{ 'regex.saved.cancel' | t }}</button>
+        <button class="btn small primary" (click)="importCollection()">{{ 'map.profile.import' | t }}</button>
+      </div>
+    </div>
+  }
+
+  @if (state.editing(); as e) {
+    <div class="card editor">
+      <div class="row2">
+        <label>{{ 'regex.saved.name' | t }}<input [ngModel]="e.name" (ngModelChange)="patchEditing('name', $event)" /></label>
+        <label>{{ 'regex.saved.category' | t }}<input [ngModel]="e.category" (ngModelChange)="patchEditing('category', $event)" /></label>
+      </div>
+      <label>
+        {{ 'regex.saved.variants' | t }}
+        <textarea rows="4" [ngModel]="state.editVariants()" (ngModelChange)="state.editVariants.set($event)"></textarea>
+      </label>
+      <div class="var-counts">
+        @for (v of variantLines(); track $index) {
+          @if (v.trim()) {
+            <span class="count" [class.over]="v.trim().length > state.limit">{{ $index + 1 }}: {{ v.trim().length }}/250</span>
+          }
+        }
+      </div>
+      <div class="editor-actions">
+        <button class="btn small" (click)="state.editing.set(null)">{{ 'regex.saved.cancel' | t }}</button>
+        <button class="btn small primary" (click)="saveEditing()" [disabled]="!e.name.trim()">{{ 'regex.saved.save' | t }}</button>
+      </div>
+    </div>
+  }
+
+  <!-- Quick access: what appears in the in-game quick menu (F6), in number order -->
+  <app-regex-quick-list />
+
+  <app-regex-other-list />
+</div>

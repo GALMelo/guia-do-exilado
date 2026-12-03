@@ -1,0 +1,188 @@
+.panel h2 app-icon {
+  color: var(--copper-2);
+}
+
+.txt {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.txt:focus {
+  outline: none;
+  border-color: var(--copper-dim);
+}
+
+.btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.prof-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ===== Profiles tab (two columns, simple list) ===== */
+.profs2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.pcol .p-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pcol .p-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+}
+
+.pcol .p-head.danger h2 {
+  color: #e8896b;
+}
+
+.pcol .p-head.want h2 {
+  color: #e8c05c;
+}
+
+.pcol > .muted {
+  margin: 6px 0 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #4a3828;
+}
+
+.newb {
+  padding: 8px 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.newb:hover {
+  border-color: var(--copper-dim);
+}
+
+.plist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #4a3828;
+}
+
+.prow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px;
+  border-radius: 8px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.prow .mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #6a5a48;
+  color: #1a120a;
+}
+
+.prow .pn {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-lg);
+}
+
+.prow .rn {
+  flex: 1;
+  min-width: 0;
+}
+
+.prow .act {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.prow .ib {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.prow .ib:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.prow .ib.danger:hover:not(:disabled) {
+  color: var(--danger);
+}
+
+.prow .ib:disabled {
+  opacity: 0.3;
+}
+
+.prow:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.prow.on {
+  background: #33261a;
+  color: #f4d9b0;
+}
+
+.prow.on .mark {
+  background: transparent;
+  border: 1px solid #c79a60;
+  color: #e0b57a;
+}
+
+.pfoot {
+  padding-top: 14px;
+  color: var(--text-2);
+}
+
+.pfoot button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--fs-md);
+  padding: 0 2px;
+}
+
+.pfoot button:hover,
+.pfoot button.on {
+  color: #f4d9b0;
+}
+
+@media (max-width: 900px) {
+  .profs2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

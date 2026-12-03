@@ -6,7 +6,7 @@ import { DataService } from './background/data.service';
 import { GuideEngine } from './leveling/guide-engine.service';
 import { LogWatcherService } from './background/log-watcher.service';
 import { ObsAppViewService } from './background/obs-app-view.service';
-import { StateService } from './leveling/state.service';
+import { PersistedStateService } from './leveling/persisted-state.service';
 import { TimerService } from './leveling/timer.service';
 import { UpdateService } from './background/update.service';
 
@@ -20,7 +20,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const data = inject(DataService);
       const config = inject(ConfigService);
-      const state = inject(StateService);
+      const state = inject(PersistedStateService);
       const guide = inject(GuideEngine);
       const timer = inject(TimerService);
       const log = inject(LogWatcherService);

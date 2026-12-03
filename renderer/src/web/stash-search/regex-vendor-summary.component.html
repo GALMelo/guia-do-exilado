@@ -1,0 +1,71 @@
+<section class="col summary">
+  @let pk = picked();
+  <div class="col-head">
+    <h2>{{ 'regex.summary' | t }}</h2>
+    @if (result().text) {
+      <button class="link" (click)="resetVendor()">{{ 'regex.clear' | t }}</button>
+    }
+  </div>
+
+  <p class="s-l">{{ 'regex.s.equip' | t }}</p>
+  @if (pk.classes.length) {
+    <div class="tags">
+      @for (c of pk.classes; track c.id) {
+        <span class="tag">{{ c.name }} <button (click)="clearSel('c', c.id)" [attr.aria-label]="'regex.mod.remove' | t">×</button></span>
+      }
+    </div>
+  } @else {
+    <p class="muted">{{ 'regex.anyEquip' | t }}</p>
+  }
+
+  <p class="s-l">{{ (state.modMode() === 'all' ? 'regex.s.modsAll' : 'regex.s.modsAny') | t }}</p>
+  @if (pk.props.length || pk.mods.length || state.moveSpeed() || state.minItemLevel() || state.maxReqLevel()) {
+    <ul class="s-list">
+      @if (state.moveSpeed()) {
+        <li><span>✓ {{ 'regex.explain.move' | t: { n: state.moveSpeed() } }}</span><button (click)="state.moveSpeed.set(0)" [attr.aria-label]="'regex.mod.remove' | t">×</button></li>
+      }
+      @for (m of pk.props; track m.group + m.id) {
+        <li><span>✓ {{ m.name }}</span><button (click)="clearSel('m', m.id, m.group)" [attr.aria-label]="'regex.mod.remove' | t">×</button></li>
+      }
+      @for (m of pk.mods; track m.group + m.id) {
+        <li><span>✓ {{ m.name }}</span><button (click)="clearSel('m', m.id, m.group)" [attr.aria-label]="'regex.mod.remove' | t">×</button></li>
+      }
+      @if (state.minItemLevel()) {
+        <li><span>✓ {{ 'regex.explain.ilvl' | t: { n: state.minItemLevel() } }}</span><button (click)="state.minItemLevel.set(0)" [attr.aria-label]="'regex.mod.remove' | t">×</button></li>
+      }
+      @if (state.maxReqLevel()) {
+        <li><span>✓ {{ 'regex.explain.req' | t: { n: state.maxReqLevel() } }}</span><button (click)="state.maxReqLevel.set(0)" [attr.aria-label]="'regex.mod.remove' | t">×</button></li>
+      }
+    </ul>
+  } @else {
+    <p class="muted">{{ 'regex.s.noMods' | t }}</p>
+  }
+
+  <div class="rx-block">
+    <p class="s-l">{{ 'regex.genRegex' | t }}</p>
+    <div class="rx-box" [class.empty]="!result().text">{{ result().text || ('regex.rxPlaceholder' | t) }}</div>
+    <div class="rx-meta">
+      <span class="count" [class.over]="result().over">{{ result().text.length }}/{{ state.limit }}</span>
+    </div>
+    @if (result().over) {
+      <p class="hint warn">{{ 'regex.tooLong' | t }}</p>
+    }
+  </div>
+
+  <button class="btn primary wide" [class.ok]="state.done() === 'copy'" (click)="copyNow()" [disabled]="!result().text">
+    <app-icon [name]="state.done() === 'copy' ? 'check' : 'copy'" [size]="17" /> {{ (state.done() === 'copy' ? 'regex.copiedBtn' : 'regex.copyRegex') | t }}
+  </button>
+
+  <div class="name-block">
+    <p class="s-l">{{ 'regex.s.name' | t }}</p>
+    <input class="name-in" [placeholder]="suggestedName() || ('regex.saved.name' | t)" [value]="state.saveName()" (input)="state.saveName.set($any($event.target).value)" (keydown.enter)="saveVendor(false)" maxlength="80" />
+    <div class="save-line">
+      <button class="btn grow" [class.ok]="state.done() === 'save'" (click)="saveVendor(false)" [disabled]="!result().text">
+        <app-icon [name]="state.done() === 'save' ? 'check' : 'bookmark'" [size]="17" /> {{ (state.done() === 'save' ? 'regex.savedBtn' : 'regex.saveRegex') | t }}
+      </button>
+      <button class="btn star-btn" [class.ok]="state.done() === 'star'" (click)="saveVendor(true)" [disabled]="!result().text" [title]="'regex.saveFav' | t">
+        <app-icon [name]="state.done() === 'star' ? 'check' : 'star'" [size]="18" />
+      </button>
+    </div>
+  </div>
+</section>

@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
 import { LogWatcherService } from '../background/log-watcher.service';
-import { StateService } from './state.service';
+import { PersistedStateService } from './persisted-state.service';
 import type { FlatStep } from '../background/models';
 
 const MANUAL_GRACE_MS = 2000;
@@ -17,7 +17,7 @@ export class GuideEngine {
   private data = inject(DataService);
   private cfg = inject(ConfigService);
   private log = inject(LogWatcherService);
-  private state = inject(StateService);
+  private state = inject(PersistedStateService);
 
   private readonly currentId = signal<string | null>(null);
   private lastManual = 0;

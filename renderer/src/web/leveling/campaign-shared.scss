@@ -1,0 +1,9 @@
+/* Pieces used by more than one part of the Campaign tab. */
+
+/* ===== Scrolling of the Rewards and Performance tabs ===== */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 4px 18px;
+}

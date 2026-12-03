@@ -29,14 +29,20 @@ if (-not $token) { throw 'Sem credencial do GitHub. Faca um git push antes para 
 $h = @{ Authorization = "Bearer $token"; 'User-Agent' = 'guia-do-exilado-release'; Accept = 'application/vnd.github+json' }
 
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-$notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile))
-$body = @{ tag_name = $Tag; target_commitish = 'main'; name = "Guia do Exilado $Tag"; body = $notes; draft = $false; prerelease = $false } | ConvertTo-Json
-$rel = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$Repo/releases" -Headers $h -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8'
-
+# Everything is checked before touching GitHub: the app updater must never see a release without its files.
+if ($Tag -ne "v$version") { throw "A tag $Tag nao bate com a versao do package.json (v$version)." }
 $files = @(
   @{ Path = "release\Guia do Exilado-$version-portatil.exe"; Name = "Guia-do-Exilado-$version-portatil.exe" },
   @{ Path = "release\Guia do Exilado-$version-instalador.exe"; Name = "Guia-do-Exilado-$version-instalador.exe" }
 )
+foreach ($f in $files) {
+  if (-not (Test-Path -LiteralPath $f.Path)) { throw "Arquivo nao encontrado: $($f.Path)" }
+}
+$notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile))
+$body = @{ tag_name = $Tag; target_commitish = 'main'; name = "Guia do Exilado $Tag"; body = $notes; draft = $true; prerelease = $false } | ConvertTo-Json
+$rel = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$Repo/releases" -Headers $h -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8'
+
+# The release stays a draft until both files are up; if an upload fails, delete the draft on GitHub and run again.
 foreach ($f in $files) {
   $uri = ($rel.upload_url -replace '\{.*\}', '') + '?name=' + [Uri]::EscapeDataString($f.Name)
   # Uploads a copy: the portable EXE may be open (being tested) and locked for reading.
@@ -45,4 +51,6 @@ foreach ($f in $files) {
   try { $null = Invoke-RestMethod -Method Post -Uri $uri -Headers $h -InFile $tmp -ContentType 'application/octet-stream' -TimeoutSec 1800 } finally { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
   "enviado: $($f.Name)"
 }
+$publish = @{ draft = $false } | ConvertTo-Json
+$rel = Invoke-RestMethod -Method Patch -Uri "https://api.github.com/repos/$Repo/releases/$($rel.id)" -Headers $h -Body $publish -ContentType 'application/json'
 "release: $($rel.html_url)"

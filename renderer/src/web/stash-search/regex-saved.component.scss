@@ -1,0 +1,145 @@
+/* My Regex */
+.saved-toolbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+  gap: 10px;
+}
+
+/* Editor and import */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-2);
+}
+
+.editor textarea,
+.editor input {
+  width: 100%;
+}
+
+.editor .row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.editor .editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.editor .var-counts {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.saved-toolbar .btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+.saved-toolbar .btn .up {
+  transform: rotate(180deg);
+}
+
+.s-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: #0f0c09;
+  color: var(--muted);
+}
+
+.s-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: var(--fs-md);
+}
+
+.s-search .vsep {
+  width: 1px;
+  height: 24px;
+  background: var(--line-2);
+}
+
+.filt-wrap {
+  position: relative;
+}
+
+.filt-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+.filt-btn:hover,
+.filt-btn.on {
+  color: #f4d9b0;
+}
+
+.filt-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  min-width: 14rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #5a4733;
+  border-radius: 10px;
+  background: #16110d;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+}
+
+.filt-menu button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  text-align: left;
+  cursor: pointer;
+  font-size: var(--fs-md);
+}
+
+.filt-menu button:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.filt-menu button.on {
+  color: #f4d9b0;
+  background: #2a1e14;
+}

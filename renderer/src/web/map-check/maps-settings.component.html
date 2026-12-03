@@ -1,0 +1,13 @@
+<section class="panel">
+  <h2>{{ 'map.overlay' | t }}</h2>
+  <div>
+    <label class="set-row">
+      <div class="set-label"><span class="t">{{ 'map.enabled' | t }}</span></div>
+      <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="cfg.config().mapInfo.enabled" (change)="opt('enabled', $event)" /></div>
+    </label>
+    <div class="set-row">
+      <div class="set-label"><span class="t">{{ 'map.reset' | t }}</span><span class="d">{{ 'map.reset.d' | t }}</span></div>
+      <div class="set-ctrl"><button class="btn small danger" (click)="reset()">{{ 'map.reset.btn' | t }}</button></div>
+    </div>
+  </div>
+</section>

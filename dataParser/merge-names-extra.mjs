@@ -19,6 +19,7 @@ function fixEnglish(slug) {
 
 const file = 'renderer/public/data/names-pt.json';
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+data.items ??= {};
 let added = 0;
 for (const line of fs.readFileSync('dataParser/names-pt-extra.txt', 'utf8').split(/\r?\n/)) {
   const i = line.indexOf('|');

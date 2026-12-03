@@ -194,7 +194,14 @@ function sources(en, pt) {
   return out;
 }
 
-const pageTitle = (html, slug) => (/<title>([^<]*?)s+-s+PoE2DB/.exec(html)?.[1] ?? slug).replace(/&amp;/g, '&');
+/** Official class names: PoE2DB titles these pages with the slug, so they come from the slug and the app's name list. */
+const NAMES_PT = JSON.parse(fs.readFileSync(path.join(root, 'renderer', 'public', 'data', 'names-pt.json'), 'utf8'));
+function classTitle({ slug, attr }) {
+  const en = (attr ? slug.slice(0, -(attr.length + 1)) : slug).replace(/_/g, ' ');
+  const pt = NAMES_PT.classes?.[en];
+  if (!pt) throw new Error(`sem nome em português para a classe ${en}`);
+  return { en, pt };
+}
 
 /** Downloads the base image into the app (renderer/public/icons/bases) and returns the local path; offline, keeps the PoE2DB address. */
 const imgDir = path.join(root, 'renderer', 'public', 'icons', 'bases');
@@ -228,7 +235,7 @@ async function build(cls) {
     kind: cls.kind,
     attr: cls.attr ?? '',
     code: en.opt?.ItemClassesCode ?? '',
-    title: { en: pageTitle(us, cls.slug), pt: pageTitle(pt, cls.slug) },
+    title: classTitle(cls),
     bases: enBases.map((b, i) => ({ ...b, pt: ptBases[i]?.name ?? b.name, ptProps: ptBases[i]?.props ?? b.props, ptImplicit: ptBases[i]?.implicit ?? b.implicit })),
     mods: zip(en.normal ?? [], br.normal ?? [], 'normal', (r) => Number(r.DropChance) > 0 && ['1', '2'].includes(String(r.ModGenerationTypeID))),
     essences: [],

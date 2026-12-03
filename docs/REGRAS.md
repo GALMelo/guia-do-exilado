@@ -50,7 +50,7 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 - **Comentários no código em inglês** (decisão do autor, 02/12/2026).
 - Interface em **pt-BR e English**: todo texto visível vai em `renderer/src/web/i18n/pt-BR.ts` **e** `en.ts` (mesma chave nos dois, mesmos `{parâmetros}`).
   **Nada de texto fixo em português no código** (template, `confirm()`, mensagem de erro, nome de arquivo exportado): use `i18n.t()`. Datas e números: `i18n.locale()`.
-  No processo principal (bandeja, diálogos, erros do trade e do atualizador) use `tr('português', 'English')` de `main/src/lang.cjs`.
+  No processo principal (bandeja, diálogos, erros do trade e do atualizador) use `tr('português', 'English')` de `main/src/app/lang.cjs`.
   Conteúdo escrito (guias, passos da campanha, builds): sempre as duas versões (ver `docs/funcionalidades/guias.md`). **Antes de entregar rode `npm run check:i18n`**: ele falha se faltar chave, guia, passo ou resumo em algum idioma.
   Nomes que o app cria sozinho e ficam gravados na config (macros e buscas iniciais, alarmes prontos) estão em `web/background/default-names.ts` e são traduzidos ao trocar o idioma.
 - **Idioma do app × idioma do jogo** (Configurações → Idioma). O idioma do app (pt-BR ou English) vale para a interface: menus,
@@ -162,7 +162,7 @@ pelas Releases, o que importa é **ler com atenção antes de aceitar**. Confira
    terceiros; o aviso do Exile-UI e os créditos continuam.
 8. **Padrões do projeto:** textos da interface em pt-BR e inglês (`i18n`), idioma do jogo separado do idioma da interface (seção 4),
    tamanhos de texto só pelos tokens `--fs-*` (4b), visual no padrão (5).
-9. **Funciona de verdade:** rodar `npm run build` e abrir o app (ou `dist:teste`). Dizer o que **não** foi testado dentro do jogo.
+9. **Funciona de verdade:** rodar `npm run build` (e `npm run check:ipc` se mexeu na ponte entre o app e a interface) e abrir o app (ou `dist:teste`). Dizer o que **não** foi testado dentro do jogo.
 10. **Workflows de PR de fora:** se o repositório ganhar checagens automáticas, exigir a aprovação do autor antes de rodar o código de
     colaboradores novos (Settings → Actions → General). O robô atual roda só por agenda ou manualmente e não recebe PR.
 11. **Tags, Releases e branch `status`:** o PR não pode mexer em tags, Releases ou na branch `status` (ela recebe force push do robô).

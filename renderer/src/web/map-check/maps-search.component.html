@@ -1,0 +1,63 @@
+<section class="panel">
+
+  @let o = state.sOpt();
+
+  <div class="crit-cols">
+  <!-- Criterion 1 -->
+  <div class="crit-box" [class.off]="!o.avoid">
+    <label class="head">
+      <button type="button" class="check" [class.on]="o.avoid" (click)="patchOpt({ avoid: !o.avoid })" role="switch" [attr.aria-checked]="o.avoid">
+        @if (o.avoid) {
+          <app-icon name="check" [size]="16" [stroke]="2.8" />
+        }
+      </button>
+      <app-icon name="skull" [size]="22" class="ico danger" />
+      <span class="h-txt"><b>{{ 'mp.q.avoid' | t }}</b><small>{{ 'mp.q.avoid.d' | t }}</small></span>
+    </label>
+    @if (o.avoid) {
+      <span class="lbl">{{ 'mp.q.from' | t }}</span>
+      <div class="seg3">
+        @for (n of state.levels; track n) {
+          <button [class.on]="o.avoidSkulls === n" class="sk-btn" (click)="patchOpt({ avoidSkulls: n })">
+            @for (i of range(n); track $index) {
+              <app-icon name="skull" [size]="20" [stroke]="1.7" />
+            }
+          </button>
+        }
+      </div>
+      <p class="muted names">{{ avoidNames().length ? avoidNames().join(', ') : ('mp.q.none.avoid' | t) }}</p>
+    }
+  </div>
+
+  <!-- Criterion 2 -->
+  <div class="crit-box" [class.off]="!o.find">
+    <label class="head">
+      <button type="button" class="check" [class.on]="o.find" (click)="patchOpt({ find: !o.find })" role="switch" [attr.aria-checked]="o.find">
+        @if (o.find) {
+          <app-icon name="check" [size]="16" [stroke]="2.8" />
+        }
+      </button>
+      <app-icon name="star" [size]="22" class="ico want" />
+      <span class="h-txt"><b>{{ 'mp.q.find' | t }}</b><small>{{ 'mp.q.find.d' | t }}</small></span>
+    </label>
+    @if (o.find) {
+      <span class="lbl">{{ 'mp.q.min' | t }}</span>
+      <div class="seg3 star">
+        @for (n of state.levels; track n) {
+          <button [class.on]="o.minStars === n" class="st-btn" (click)="patchOpt({ minStars: n })">
+            @for (i of range(n); track $index) {
+              <span>☆</span>
+            }
+          </button>
+        }
+      </div>
+      <label class="radio"><button type="button" class="dot" [class.on]="!o.all" (click)="patchOpt({ all: false })"></button> {{ 'mp.q.any' | t }}</label>
+      <label class="radio"><button type="button" class="dot" [class.on]="o.all" (click)="patchOpt({ all: true })"></button> {{ 'mp.q.all' | t }}</label>
+      <p class="muted names">{{ wantNames().length ? wantNames().join(', ') : ('mp.q.none.want' | t) }}</p>
+    }
+  </div>
+  </div>
+
+  <!-- Result -->
+  <app-maps-search-result />
+</section>

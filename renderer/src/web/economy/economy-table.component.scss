@@ -1,0 +1,131 @@
+.muted.pad {
+  padding: 16px 14px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.content h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-body);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  color: #f4ebde;
+}
+
+.table {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #130f0b;
+  overflow: hidden;
+}
+
+.r {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px 110px 90px 70px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+.r:last-child {
+  border-bottom: none;
+}
+
+.r .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.r .gold {
+  color: #e6c690;
+}
+
+.r .up {
+  color: #8fd1a1;
+}
+
+.r .down {
+  color: #ea8f7a;
+}
+
+.r.head {
+  background: #1a1510;
+  padding: 8px 14px;
+}
+
+.r.head button,
+.r.head span {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.r.head button.num,
+.r.head span.num {
+  text-align: right;
+}
+
+.r.head span {
+  cursor: default;
+}
+
+.r.head button:hover {
+  color: var(--text);
+}
+
+.r.row {
+  cursor: pointer;
+}
+
+.r.row:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.r.row.on {
+  background: rgba(194, 122, 67, 0.16);
+}
+
+.r .n {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.r .n img,
+.r .n .ph {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--bg-2);
+}
+
+.r .n .ph {
+  border: 1px solid var(--line);
+}
+
+.r .n .nm {
+  display: flex;
+  flex-direction: column;
+  color: #f4ebde;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kd {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}

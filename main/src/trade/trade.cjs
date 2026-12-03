@@ -27,7 +27,7 @@ const DATA_TTL_MS = 12 * 60 * 60 * 1000;
 /** poe.ninja types that have exchange prices (the trade "static" group id has the same name). */
 const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach']);
 
-const { tr } = require('../lang.cjs');
+const { tr } = require('../app/lang.cjs');
 
 class TradeError extends Error {
   constructor(message, extra = {}) {
@@ -133,11 +133,15 @@ class TradeClient {
     if (!ALLOWED_HOSTS.has(host)) throw new TradeError(tr('Host não permitido', 'Host not allowed'));
     const g = gate ? this.gates[gate] : null;
     if (g) {
-      const wait = g.waitMs();
-      // Like Exiled Exchange 2: does not queue when the wait is long; warns the player.
-      if (wait > MAX_WAIT_MS) throw new TradeError(tr(`Aguarde ${Math.ceil(wait / 1000)} s para pesquisar de novo.`, `Wait ${Math.ceil(wait / 1000)} s before searching again.`), { retry: Math.ceil(wait / 1000) });
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      g.record();
+      // Asks again after sleeping: another request waiting at the same time may have taken the free slot.
+      let waited = 0;
+      for (let wait = g.waitMs(); wait > 0; wait = g.waitMs()) {
+        // Like Exiled Exchange 2: does not queue when the wait is long; warns the player.
+        if (waited + wait > MAX_WAIT_MS) throw new TradeError(tr(`Aguarde ${Math.ceil(wait / 1000)} s para pesquisar de novo.`, `Wait ${Math.ceil(wait / 1000)} s before searching again.`), { retry: Math.ceil(wait / 1000) });
+        await new Promise((r) => setTimeout(r, wait));
+        waited += wait;
+      }
+      g.record(); // right after the check, with no await in between
     }
     let res;
     const t0 = Date.now();
@@ -180,7 +184,7 @@ class TradeClient {
   async leagues(force = false) {
     if (this.leagueList && !force) return this.leagueList;
     // Both requests go out together (poe.ninja tells which league is current).
-    const [j, st] = await Promise.all([this.http(`${GGG}/api/trade2/data/leagues`, { fresh: force }), this.http(`${NINJA}/poe2/api/data/index-state`, { fresh: force }).catch(() => null)]);
+    const [j, st] = await Promise.all([this.http(`${GGG}/api/trade2/data/leagues`, { fresh: force }), this.http(`${NINJA}/poe2/api/data/index-state`, { fresh: force }).catch((err) => { this.log('liga: index-state falhou, liga adivinhada', { msg: err.message }); return null; })]);
     const list = (j.result || []).map((l) => ({ id: l.id, text: l.text || l.id }));
     let suggested = '';
     try {

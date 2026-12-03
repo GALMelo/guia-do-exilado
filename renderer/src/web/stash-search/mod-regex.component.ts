@@ -7,7 +7,8 @@ import { IconComponent } from '../ui/icon.component';
 import { SelectComponent, SelectOption } from '../ui/select.component';
 import { SEARCH_LIMIT } from './regex';
 import { RegexBase, StatLine, buildModSearch, hasMin, modTokens, numberAtLeast, statLines } from './mod-regex';
-import { ModKind, ModRegexState, emptySelection } from './mod-regex.state';
+import { ModKind, ModRegexStore, emptySelection } from './mod-regex.store';
+import { ModRegexSavedComponent } from './mod-regex-saved.component';
 import { VENDOR_CLASSES, VENDOR_GROUPS, VendorOption, optPattern } from './vendor-regex';
 
 const ATTRS = ['str', 'dex', 'int', 'str_dex', 'str_int', 'dex_int'];
@@ -27,17 +28,17 @@ const RARITIES: Record<ModKind, string[]> = { tablet: ['rare', 'magic', 'normal'
  */
 @Component({
   selector: 'app-mod-regex',
-  imports: [TPipe, IconComponent, SelectComponent],
+  imports: [TPipe, IconComponent, SelectComponent, ModRegexSavedComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mod-regex.component.html',
-  styleUrls: ['./regex.component.scss', './mod-regex.component.scss'],
+  styleUrls: ['./regex-common.scss', './mod-regex.component.scss'],
 })
 export class ModRegexComponent implements OnInit {
   readonly kind = input.required<ModKind>();
 
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
-  private state = inject(ModRegexState);
+  private state = inject(ModRegexStore);
 
   protected readonly limit = SEARCH_LIMIT;
   protected readonly attrs = ATTRS;
@@ -201,7 +202,6 @@ export class ModRegexComponent implements OnInit {
   /* ---------- Copy and save ---------- */
   protected readonly done = signal<'' | 'copy' | 'save' | 'star'>('');
   protected readonly saveName = signal('');
-  protected readonly toast = signal('');
 
   private readonly category = computed(() => this.i18n.t('regex.cat.' + this.kind()));
 
@@ -230,43 +230,5 @@ export class ModRegexComponent implements OnInit {
     const item: SavedString = { id: crypto.randomUUID(), kind: this.kind(), name: this.saveName().trim() || this.suggestedName(), category: this.category(), variants: [text], fav };
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: [item, ...c.regex.saved] } }));
     this.confirm(fav ? 'star' : 'save');
-  }
-
-  /* ---------- Saved ---------- */
-  protected readonly savedFilter = signal('');
-  protected readonly renaming = signal<string | null>(null);
-  protected readonly open = signal<string | null>(null);
-  protected readonly savedList = computed(() => {
-    const q = this.savedFilter().trim().toLowerCase();
-    return this.cfg
-      .config()
-      .regex.saved.filter((s) => s.kind === this.kind())
-      .filter((s) => !q || s.name.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q)))
-      .sort((a, b) => Number(!!b.fav) - Number(!!a.fav));
-  });
-
-  private edit(id: string, change: (s: SavedString) => SavedString): void {
-    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.map((s) => (s.id === id ? change(s) : s)) } }));
-  }
-
-  protected toggleFav(id: string): void {
-    this.edit(id, (s) => ({ ...s, fav: !s.fav }));
-  }
-
-  protected rename(id: string, name: string): void {
-    // Esc (or Enter) already closed the field: the blur that follows must not save it again.
-    if (this.renaming() !== id) return;
-    if (name.trim()) this.edit(id, (s) => ({ ...s, name: name.trim().slice(0, 80) }));
-    this.renaming.set(null);
-  }
-
-  protected remove(id: string): void {
-    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.filter((s) => s.id !== id) } }));
-  }
-
-  protected async copy(text: string): Promise<void> {
-    await bridge.clipboard.write(text);
-    this.toast.set(this.i18n.t('regex.copied'));
-    setTimeout(() => this.toast.set(''), 2200);
   }
 }

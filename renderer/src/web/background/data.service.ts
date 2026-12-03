@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ConfigService } from './config.service';
 import { GAME_TERMS } from './game-terms';
 import { swapGameTerms } from './game-text';
-import type { AreaInfo, FlatStep, GemInfo, GuideFile } from './models';
+import type { AreaInfo, FlatStep, GuideFile } from './models';
 import type { MapModDef } from '../../parser/map-parser';
 
 export interface CampaignBonus {
@@ -25,7 +25,6 @@ export interface CampaignBonus {
 @Injectable({ providedIn: 'root' })
 export class DataService {
   readonly areas = signal<AreaInfo[]>([]);
-  readonly gems = signal<GemInfo[]>([]);
   private readonly guidePt = signal<GuideFile | null>(null);
   /** English of the steps (by id): title and notes. Empty until loaded. */
   private readonly guideEn = signal<Record<string, { title?: string; notes?: string[] }>>({});
@@ -69,9 +68,8 @@ export class DataService {
 
   async load(): Promise<void> {
     if (this.loaded()) return;
-    const [areas, gems, guide, mapMods] = await Promise.all([
+    const [areas, guide, mapMods] = await Promise.all([
       fetch('data/areas.json').then((r) => r.json()),
-      fetch('data/gems.json').then((r) => r.json()),
       fetch('data/guide.json').then((r) => r.json()),
       fetch('data/map-mods.json').then((r) => r.json()),
     ]);
@@ -100,7 +98,6 @@ export class DataService {
       /* no translation: stays in Portuguese */
     }
     this.areas.set(areas.areas);
-    this.gems.set(gems.gems);
     this.guidePt.set(guide);
     this.loaded.set(true);
   }

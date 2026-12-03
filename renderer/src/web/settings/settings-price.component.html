@@ -1,0 +1,92 @@
+<header class="set-head">
+  <h2>{{ 'set.nav.price' | t }}</h2>
+  <p>{{ 'set.price.sub' | t }}</p>
+</header>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.enable' | t }}</span>
+    <span class="d">{{ 'set.price.enable.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().price.enabled" (change)="state.patchBool('price', 'enabled', $event)" /></div>
+</label>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.league' | t }}</span>
+    <span class="d">{{ leaguesError() || ('set.price.league.d' | t) }}</span>
+  </div>
+  <div class="set-ctrl">
+    <app-select [options]="leagueOptions()" [value]="state.c().price.league" (valueChange)="patchPrice({ league: $any($event) })" />
+  </div>
+</div>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.listing' | t }}</span>
+    <span class="d">{{ 'set.price.listing.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <app-select [options]="listingOptions()" [value]="state.c().price.listing" (valueChange)="patchPrice({ listing: $any($event) })" [sort]="false" />
+  </div>
+</div>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.core' | t }}</span>
+    <span class="d">{{ 'set.price.core.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <app-select [options]="coreOptions" [value]="state.c().price.coreCurrency" (valueChange)="patchPrice({ coreCurrency: $any($event) })" />
+  </div>
+</div>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.seller' | t }}</span>
+    <span class="d">{{ 'set.price.seller.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().price.showSeller" (change)="state.patchBool('price', 'showSeller', $event)" /></div>
+</label>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.account' | t }}</span>
+    <span class="d">{{ 'set.price.account.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <input class="text" [ngModel]="state.c().price.accountName" (change)="patchPrice({ accountName: $any($event.target).value.trim() })" [placeholder]="'set.price.account.ph' | t" />
+  </div>
+</div>
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.private' | t }}</span>
+    <span class="d">{{ 'set.price.private.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <input class="text" [ngModel]="state.c().price.league" (change)="patchPrice({ league: $any($event.target).value.trim() })" placeholder="My League (PL12345)" />
+  </div>
+</div>
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.all' | t }}</span>
+    <span class="d">{{ 'set.price.all.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().price.defaultAll" (change)="state.patchBool('price', 'defaultAll', $event)" /></div>
+</label>
+
+<h3 class="set-group gap">{{ 'set.price.keys' | t }}</h3>
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.key1' | t }}</span>
+    <span class="d">{{ 'set.price.key1.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><app-hotkey-field name="priceCheck" /></div>
+</div>
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.key2' | t }}</span>
+    <span class="d">{{ 'set.price.key2.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><app-hotkey-field name="priceLocked" /></div>
+</div>

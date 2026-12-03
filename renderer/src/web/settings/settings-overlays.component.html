@@ -1,0 +1,51 @@
+<header class="set-head">
+  <h2>{{ 'set.nav.overlays' | t }}</h2>
+  <p>{{ 'set.overlays.sub' | t }}</p>
+</header>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.ovScale' | t }}</span>
+    <span class="d">{{ 'set.ovScale.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <input type="range" min="0.6" max="1.6" step="0.05" [value]="state.c().hud.scale" (change)="setHudScale($any($event.target).value)" />
+    <span class="val">{{ (state.c().hud.scale * 100).toFixed(0) }}%</span>
+    <button class="icon-btn" [title]="'set.reset' | t" (click)="setHudScale(1)"><app-icon name="reset" [size]="17" /></button>
+  </div>
+</div>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.ov.hud' | t }}</span>
+    <span class="d">{{ 'set.ov.hud.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <button class="link-btn" (click)="$event.preventDefault(); state.open('/campanha', 'settings')">{{ 'set.more' | t }}</button>
+    <input type="checkbox" class="toggle" [checked]="state.c().hud.enabled" (change)="state.patchBool('hud', 'enabled', $event)" />
+  </div>
+</label>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.ov.item' | t }}</span>
+    <span class="d">{{ 'set.ov.item.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <button class="link-btn" (click)="$event.preventDefault(); state.go('item')">{{ 'set.more' | t }}</button>
+    <input type="checkbox" class="toggle" [checked]="state.c().itemInfo.enabled" (change)="state.patchBool('itemInfo', 'enabled', $event)" />
+  </div>
+</label>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.ov.map' | t }}</span>
+    <span class="d">{{ 'set.ov.map.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <button class="link-btn" (click)="$event.preventDefault(); state.open('/regex?type=maps')">{{ 'set.more' | t }}</button>
+    <input type="checkbox" class="toggle" [checked]="state.c().mapInfo.enabled" (change)="state.patchBool('mapInfo', 'enabled', $event)" />
+  </div>
+</label>
+
+<p class="set-note foot">{{ 'set.overlays.menus' | t }}</p>

@@ -4,8 +4,8 @@
 
 O Guia do Exilado reimplementa, em Angular + Electron, ideias e funções do
 [Exile-UI](https://github.com/Lailloken/Exile-UI) (Act-Tracker e search-strings).
-Nenhum código AutoHotkey foi copiado. Os arquivos `renderer/public/data/areas.json` e
-`renderer/public/data/gems.json` foram **derivados** dos dados do Exile-UI pelo script
+Nenhum código AutoHotkey foi copiado. O arquivo `renderer/public/data/areas.json` foi
+**derivado** dos dados do Exile-UI pelo script
 `dataParser/import-exileui-data.mjs`, e os padrões de modificadores de mapa em
 `renderer/public/data/map-mods.json` foram derivados de `map-info 2.txt` pelo script
 `dataParser/import-map-mods.mjs`. Por isso, o aviso de copyright e a licença
@@ -64,7 +64,7 @@ IMPLIED.
 ## Fontes de dados
 
 - **[Path of Building (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)**:
-  dados de gemas usados pelo Exile-UI.
+  dados de áreas usados pelo Exile-UI.
 - **[poedb / poe2db](https://poe2db.tw/)**: dados de áreas e níveis usados pelo Exile-UI.
 - Faixas de nível recomendadas por área: Exile-UI.
 

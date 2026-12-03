@@ -8,7 +8,7 @@ import type {
   WidgetCommand,
   WidgetKind,
   WidgetSnapshot,
-} from '../renderer/src/web/background/models';
+} from './models';
 
 type Unsub = () => void;
 

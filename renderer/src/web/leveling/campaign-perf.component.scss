@@ -1,0 +1,146 @@
+.muted {
+  color: var(--muted);
+}
+
+/* Performance */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.stat {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #15110d;
+  padding: 10px 16px;
+}
+
+.stat .lbl {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.stat .v {
+  font-weight: 600;
+  color: #f1e6d6;
+  font-size: var(--fs-xl);
+}
+
+.stat .v.good {
+  color: #7bd88f;
+}
+
+.stat .v.bad {
+  color: #e8785c;
+}
+
+.t-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  margin: 2px 0 12px;
+}
+
+.csv-error {
+  margin: 0 0 12px;
+  color: #e8785c;
+  font-size: var(--fs-sm);
+}
+
+.t-actions .state {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.t-actions .state.running {
+  color: #7bd88f;
+}
+
+.t-actions .state.paused {
+  color: var(--edge);
+}
+
+.perf {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.perf th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  padding: 8px 10px;
+}
+
+.perf td {
+  border-bottom: 1px solid var(--line);
+  color: #f1e6d6;
+  font-size: var(--fs-md);
+  padding: 9px 10px;
+}
+
+.perf td.muted {
+  color: var(--muted);
+}
+
+.perf td.n {
+  color: #f0c58a;
+  font-size: var(--fs-md);
+}
+
+.perf td.good {
+  color: #7bd88f;
+}
+
+.perf td.bad {
+  color: #e8785c;
+}
+
+.perf th.w,
+.perf td.w {
+  width: 38%;
+}
+
+.perf tr {
+  cursor: pointer;
+}
+
+.perf tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.perf tr.cur td.n {
+  font-weight: 700;
+}
+
+.perf .bar {
+  border-radius: 999px;
+  background: #2a2017;
+  overflow: hidden;
+  height: 7px;
+  margin-bottom: 6px;
+}
+
+.perf .bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #a97c45, #e0a85a);
+}
+
+.perf small {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.t-actions .btn {
+  font-size: var(--fs-sm);
+  padding: 6px 12px;
+}

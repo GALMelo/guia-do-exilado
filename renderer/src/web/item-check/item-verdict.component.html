@@ -1,0 +1,79 @@
+@let v = state.verdict();
+@let st = state.status();
+<div class="card verdict" [class]="'st-' + st.kind">
+  <div class="vtop">
+    <span class="badge">
+      @if (st.kind === 'good') {
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg>
+      } @else if (st.kind === 'high') {
+        <app-icon name="skull" [size]="22" [stroke]="1.7" />
+      } @else {
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
+      }
+      {{ st.title }}
+    </span>
+  </div>
+
+  <div class="vbody">
+    <div class="m-line">
+      <b>{{ wayName() }}@if (mp.tier) { Tier {{ mp.tier }} }</b>
+      @if (mp.corrupted) {
+        <span class="bad">{{ term('corrupted') }}</span>
+      }
+    </div>
+
+    @if (stats().length) {
+      <div class="vstats">
+        @for (x of stats(); track x.label) {
+          <div [class.low]="x.ok === false">
+            <b>{{ x.value }}</b>
+            <span>{{ x.label }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (v.key.length || farmHits() > 0) {
+      <div class="vlines">
+        @if (st.kind === 'low') {
+          <div class="vl bad">
+            <app-icon name="skull" [size]="22" [stroke]="1.6" class="ic" />
+            <span class="mm-label">{{ 'map.st.low' | t: { n: v.key.length } }}</span>
+          </div>
+        } @else if (st.kind === 'high') {
+          <div class="vl bad">
+            <app-icon name="skull" [size]="22" [stroke]="1.6" class="ic" />
+            <span class="mm-label">{{ 'map.st.high' | t: { n: v.key.length } }}</span>
+          </div>
+          <div class="names">{{ keyNames() }}</div>
+        } @else {
+          @for (m of v.key; track m.id) {
+            <div class="vl bad">
+              <app-icon name="skull" [size]="22" [stroke]="1.6" class="ic" />
+              <span class="mm-label">{{ m.label }}</span>
+              @if (m.value) {
+                <span class="mm-val">{{ m.value }}</span>
+              }
+            </div>
+          }
+        }
+        @if (farmHits() > 0) {
+          <div class="vl star">
+            <span class="ic">★</span>
+            <span class="mm-label">{{ 'map.st.farm' | t: { n: farmHits() } }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (v.rest.length || mp.unknown.length || v.wanted.length) {
+      <button class="more" (click)="state.expanded.set(!state.expanded())" (mouseenter)="state.interactive(true)" (mouseleave)="state.interactive(false)">
+        {{ (state.expanded() ? 'map.hideAll' : 'map.showAll') | t }}
+        <span class="chev" [class.up]="state.expanded()">⌄</span>
+      </button>
+    }
+    @if (state.expanded()) {
+      <app-item-map-mods [mp]="mp" />
+    }
+  </div>
+</div>

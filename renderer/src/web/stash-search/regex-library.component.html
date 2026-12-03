@@ -1,0 +1,36 @@
+<div class="lib2">
+  <div class="lib-top">
+    <div class="filters">
+      @for (s of ['favs', 'all', 'essentials', 'class']; track s) {
+        <button [class.on]="state.libSection() === s" (click)="setLibSection($any(s))">
+          @if (s === 'favs') {
+            <app-icon name="star" [size]="16" />
+          }
+          {{ 'regex.libf.' + s | t }}
+        </button>
+      }
+    </div>
+    <input class="pill-search" type="search" [placeholder]="'regex.lib.filter' | t" [value]="state.libFilter()" (input)="state.libFilter.set($any($event.target).value)" />
+  </div>
+
+  <div class="lib-body">
+    <div class="lib-list">
+      <div class="lib-cols"><span>{{ 'regex.lib.colName' | t }}</span><span>{{ 'regex.lib.colActions' | t }}</span></div>
+      <div class="lib-scroll">
+        @for (e of state.libItems(); track e.id) {
+          <div class="lib-row" [class.sel]="state.libCurrent()?.id === e.id" (click)="state.libSel.set(e.id)">
+            <span class="l-ic"><app-icon [name]="e.icon" [size]="20" [stroke]="1.6" /></span>
+            <b>{{ e.name }}</b>
+            <button class="ib star" [class.on]="e.fav" (click)="state.libStar(e); $event.stopPropagation()" [title]="'regex.lib.save' | t"><app-icon name="star" [size]="18" /></button>
+            <button class="ib" (click)="state.copy(e.text); $event.stopPropagation()" [title]="'regex.copy' | t"><app-icon name="copy" [size]="18" /></button>
+          </div>
+        } @empty {
+          <p class="muted pad">{{ 'map.noMatch' | t }}</p>
+        }
+      </div>
+      <p class="lib-count">{{ 'regex.lib.count' | t: { n: state.libItems().length } }}</p>
+    </div>
+
+    <app-regex-library-detail />
+  </div>
+</div>

@@ -4,11 +4,12 @@ import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
 import { I18n } from '../i18n/i18n';
 import { LogWatcherService } from '../background/log-watcher.service';
-import { StateService } from './state.service';
+import { PersistedStateService } from './persisted-state.service';
 import type { TimerRun } from '../background/models';
 
 export const TIMER_ACTS = 7; // Acts 1–4 + Interludes 1–3
 const ENDGAME_ACT = 8;
+const LAST_STORY_ACT = 4; // after it come the interludes
 const CSV_FILE = 'campanhas-poe2.csv';
 
 export function formatSeconds(total: number): string {
@@ -32,7 +33,7 @@ export class TimerService {
   private cfg = inject(ConfigService);
   private log = inject(LogWatcherService);
   private data = inject(DataService);
-  private state = inject(StateService);
+  private state = inject(PersistedStateService);
   private i18n = inject(I18n);
 
   readonly run = signal<TimerRun | null>(null);
@@ -40,6 +41,8 @@ export class TimerService {
   readonly manualPause = signal(false);
   readonly history = signal<TimerRun[]>([]);
   readonly lastCsv = signal<string | null>(null);
+  /** The last CSV export could not be written (usually the file is open in Excel). */
+  readonly csvFailed = signal(false);
 
   private lastTick = Date.now();
   /** When the character last entered the first area (so the first minutes of a new character are not lost). */
@@ -132,13 +135,19 @@ export class TimerService {
   private onLevel(character: string, level: number): void {
     const r = this.run();
     if (!r || r.finished || !character) return;
+    if (r.character === character) {
+      // The run owner levelling up in a later act confirms a jump that onArea does not accept on its own (app closed for a while).
+      const act = this.data.actOf(this.log.areaId()) ?? 0;
+      if (act < ENDGAME_ACT && act > this.currentAct()) this.enterAct(act);
+      return;
+    }
     if (!r.character) {
       if (level > 2) {
         this.run.set({ ...r, character });
         this.persist();
         return;
       }
-    } else if (r.character === character || level > 2) {
+    } else if (level > 2) {
       return;
     }
     // Only at the start of the campaign: a party member at level 2 while you are in another act does not count as a new character.
@@ -152,7 +161,7 @@ export class TimerService {
     // The old run is not lost: it goes to history before restarting.
     if (this.totalSeconds() > 0) {
       this.history.update((h) => [r, ...h.filter((x) => x.id !== r.id)].slice(0, 50));
-      void this.exportCsv();
+      this.autoExport();
     }
     const seed = this.firstAreaAt ? Math.min(600, (Date.now() - this.firstAreaAt) / 1000) : 0;
     const acts: number[] = Array(TIMER_ACTS).fill(0);
@@ -175,15 +184,20 @@ export class TimerService {
     const act = this.data.actOf(areaId);
     if (!act) return;
     if (act >= ENDGAME_ACT) {
-      this.finish();
+      // Only ends a run that got to the last act: another character standing in the endgame town does not finish the campaign.
+      if (this.currentAct() >= TIMER_ACTS) this.finish();
       return;
     }
-    if (act > this.currentAct()) {
-      // New act: closes the previous act's split and exports the CSV.
-      this.currentAct.set(act);
-      this.persist(true);
-      void this.exportCsv();
-    }
+    // One act at a time (the interludes, after act 4, in any order): a bigger jump is most likely another character.
+    const next = act === this.currentAct() + 1 || (this.currentAct() >= LAST_STORY_ACT && act > LAST_STORY_ACT);
+    if (act > this.currentAct() && next) this.enterAct(act);
+  }
+
+  /** New act: closes the previous act's split and exports the CSV. */
+  private enterAct(act: number): void {
+    this.currentAct.set(act);
+    this.persist(true);
+    this.autoExport();
   }
 
   private finish(): void {
@@ -193,7 +207,7 @@ export class TimerService {
     this.run.set(done);
     this.history.update((h) => [done, ...h.filter((x) => x.id !== done.id)].slice(0, 50));
     this.persist(true);
-    void this.exportCsv();
+    this.autoExport();
   }
 
   private persist(immediate = false): void {
@@ -216,8 +230,19 @@ export class TimerService {
       return [date, ...acts, total, r.finished ? this.i18n.t('timer.csv.yes') : this.i18n.t('timer.csv.no')];
     });
     const csv = [header, ...rows].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
-    const file = await bridge.files.saveCsv(CSV_FILE, csv);
-    this.lastCsv.set(file);
-    return file;
+    try {
+      const file = await bridge.files.saveCsv(CSV_FILE, csv);
+      this.lastCsv.set(file);
+      this.csvFailed.set(false);
+      return file;
+    } catch (err) {
+      this.csvFailed.set(true);
+      throw err;
+    }
+  }
+
+  /** Export nobody is waiting for: a failure only shows the warning on the performance screen. */
+  private autoExport(): void {
+    void this.exportCsv().catch(() => undefined);
   }
 }

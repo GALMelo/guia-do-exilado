@@ -88,12 +88,16 @@ for (const a of areaData.areas) {
 }
 console.log('áreas', Object.keys(areas).length, '/', areaData.areas.length);
 
+// Keeps what other scripts add (items, monsters) and the names of pages that failed this time.
+const file = path.resolve('renderer/public/data/names-pt.json');
+const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 const out = {
+  ...old,
   _source: 'Nomes em português extraídos de poe2db.tw (/pt/), que por sua vez vêm dos dados do jogo.',
-  classes,
-  bases,
-  uniques,
-  areas,
+  classes: { ...old.classes, ...classes },
+  bases: { ...old.bases, ...bases },
+  uniques: { ...old.uniques, ...uniques },
+  areas: { ...old.areas, ...areas },
 };
-fs.writeFileSync(path.resolve('renderer/public/data/names-pt.json'), JSON.stringify(out, null, 1));
+fs.writeFileSync(file, JSON.stringify(out, null, 1));
 console.log('classes', Object.keys(classes).length, 'bases', Object.keys(bases).length, 'únicos', Object.keys(uniques).length, 'áreas', Object.keys(areas).length);

@@ -1,5 +1,5 @@
 /**
- * Converts the Exile-UI area and gem data (MIT, (c) 2022 Lailloken)
+ * Converts the Exile-UI area data (MIT, (c) 2022 Lailloken)
  * into the Guia do Exilado format. The source data in turn
  * derives from Path of Building and poedb (see NOTICE.md).
  *
@@ -17,7 +17,6 @@ const outDir = path.resolve('renderer/public/data');
 fs.mkdirSync(outDir, { recursive: true });
 
 const areasRaw = JSON.parse(fs.readFileSync(path.join(src, 'data/english/[leveltracker] areas 2.json'), 'utf8'));
-const gemsRaw = JSON.parse(fs.readFileSync(path.join(src, 'data/english/[leveltracker] gems 2.json'), 'utf8'));
 
 // Official names (in English, as shown in the client) where the source abbreviates.
 const NAME_OVERRIDES = {
@@ -67,20 +66,8 @@ areasRaw.forEach((list, i) => {
   }
 });
 
-const ATTR = { 1: 'str', 2: 'dex', 3: 'int', 4: 'none' };
-const gems = [];
-for (const [type, list] of Object.entries(gemsRaw)) {
-  if (!['skill', 'spirit', 'support'].includes(type)) continue;
-  for (const [name, val] of Object.entries(list)) {
-    const [tier, attr] = Array.isArray(val) ? val : [0, 4];
-    gems.push({ name, type, tier, attr: ATTR[attr] || 'none' });
-  }
-}
-gems.sort((a, b) => a.name.localeCompare(b.name));
-
 const header = {
   _source: 'Derivado do Exile-UI (MIT, (c) 2022 Lailloken) — dados originais de Path of Building e poedb.',
 };
 fs.writeFileSync(path.join(outDir, 'areas.json'), JSON.stringify({ ...header, areas }, null, 1));
-fs.writeFileSync(path.join(outDir, 'gems.json'), JSON.stringify({ ...header, gems }, null, 1));
-console.log(`areas: ${areas.length}, gems: ${gems.length}`);
+console.log(`areas: ${areas.length}`);

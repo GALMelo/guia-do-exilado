@@ -1,0 +1,49 @@
+// Any other item: wiki, PoE2DB, modifiers and Craft of Exile.
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { modifiersPage } from '../../parser/item-parser';
+import { bridge } from '../background/bridge';
+import { I18n } from '../i18n/i18n';
+import { IconComponent } from '../ui/icon.component';
+import { ItemInfoState } from './item-info.state';
+import { ItemLangService } from './item-lang.service';
+
+@Component({
+  selector: 'app-item-tiles',
+  host: { style: 'display: contents' },
+  imports: [IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './item-tiles.component.html',
+  styleUrls: ['./shared.scss', './item-tiles.component.scss'],
+})
+export class ItemTilesComponent {
+  private i18n = inject(I18n);
+  private lang = inject(ItemLangService);
+  protected readonly state = inject(ItemInfoState);
+
+  /** The 4 buttons (open in the default browser). Wiki and PoE2DB use the base (or the name, if unique). */
+  protected readonly tiles = computed(() => {
+    const it = this.state.item();
+    if (!it) return [];
+    const main = it.rarity === 'Unique' || !it.base ? it.name : it.base;
+    const modsPage = modifiersPage(it);
+    return [
+      { id: 'wiki', icon: 'book', label: this.i18n.t('item.tile.wiki'), enabled: !!main },
+      { id: 'db', icon: 'database', label: 'PoE2DB', enabled: !!main },
+      { id: 'mods', icon: 'scroll', label: this.i18n.t('item.tile.mods'), enabled: !!modsPage },
+      { id: 'craft', icon: 'hammer', label: 'Craft of Exile', enabled: true },
+    ];
+  });
+
+  protected openTile(id: string): void {
+    const it = this.state.item();
+    if (!it) return;
+    const wiki = (page: string) => 'https://www.poe2wiki.net/index.php?search=' + encodeURIComponent(page);
+    const db = (page: string) => 'https://poe2db.tw/us/' + encodeURIComponent(page.replace(/ /g, '_'));
+    const main = it.rarity === 'Unique' || !it.base ? it.name : it.base;
+    if (id === 'wiki' && main) void bridge.files.openExternal(wiki(main));
+    else if (id === 'db' && main) void bridge.files.openExternal(db(main));
+    else if (id === 'mods') void bridge.files.openExternal(db(modifiersPage(it)) + '#ModifiersCalc');
+    else if (id === 'craft') void bridge.item.craftOfExile(this.lang.translate(this.state.raw())); // Craft of Exile imports the English text
+    bridge.item.hide();
+  }
+}

@@ -1,0 +1,43 @@
+<section class="content">
+  <h2>{{ searching() ? ('eco.results' | t) : state.view() === 'fav' ? ('eco.favorites' | t) : state.kindLabel(state.view()) }}</h2>
+  <div class="table">
+    <div class="r head">
+      <button (click)="sort('name')">{{ 'eco.item' | t }} {{ state.sortKey() === 'name' ? (state.sortDesc() ? '↓' : '↑') : '' }}</button>
+      <button class="num" (click)="sort('div')">Divine {{ state.sortKey() === 'div' ? (state.sortDesc() ? '↓' : '↑') : '' }}</button>
+      <button class="num" (click)="sort('ex')">Exalted {{ state.sortKey() === 'ex' ? (state.sortDesc() ? '↓' : '↑') : '' }}</button>
+      <span class="num">{{ 'eco.chart' | t }}</span>
+      <button class="num" (click)="sort('change')">{{ 'eco.week' | t }} {{ state.sortKey() === 'change' ? (state.sortDesc() ? '↓' : '↑') : '' }}</button>
+    </div>
+    @for (r of rows(); track r.kind + r.id) {
+      <div class="r row" [class.on]="state.detail()?.id === r.id && state.detail()?.kind === r.kind" (click)="pick(r)">
+        <span class="n">
+          <button class="star-btn" [class.on]="state.isFav(r)" (click)="state.toggleFav(r, $event)" [title]="'eco.favorite' | t">{{ state.isFav(r) ? '★' : '☆' }}</button>
+          @if (r.icon) {
+            <img [src]="r.icon" alt="" loading="lazy" />
+          } @else {
+            <i class="ph"></i>
+          }
+          <span class="nm">{{ state.nm(r.name) }}@if (searching()) { <small class="kd">{{ state.kindLabel(r.kind) }}</small> }</span>
+        </span>
+        <span class="num gold">{{ state.fmt(r.div) }}</span>
+        <span class="num">{{ r.ex === null ? '—' : state.fmt(r.ex) }}</span>
+        <span class="num">
+          @if (spark(r); as d) {
+            <svg width="70" height="22" viewBox="0 0 70 22" aria-hidden="true"><path [attr.d]="d" fill="none" [attr.stroke]="(r.change ?? 0) >= 0 ? '#7fbf93' : '#e08470'" stroke-width="1.6" stroke-linejoin="round" /></svg>
+          }
+        </span>
+        <span class="num" [class.up]="(r.change ?? 0) > 0" [class.down]="(r.change ?? 0) < 0">{{ r.change === null ? '—' : (r.change > 0 ? '+' : '') + r.change.toFixed(0) + '%' }}</span>
+      </div>
+    } @empty {
+      <p class="muted pad">
+        @if (state.busy()) {
+          {{ 'eco.loading' | t }}
+        } @else if (state.view() === 'fav') {
+          {{ 'eco.noFav' | t }}
+        } @else {
+          {{ 'eco.none' | t }}
+        }
+      </p>
+    }
+  </div>
+</section>

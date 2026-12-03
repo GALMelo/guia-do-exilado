@@ -6,83 +6,10 @@ import { PriceDataService } from './price-data.service';
 import { buildExchangeQuery } from './pathofexile-bulk';
 import { buildSearchQuery } from './pathofexile-trade';
 import { type Listing, type PricePlan } from '../filters/interfaces';
-import { toTip, type TipItem, type TradeItem } from './price-tip';
+import type { BulkRow, ExchangeResult, FetchedItem, ListingRow, NinjaRef } from './price.models';
+import { groupListings, sellerStatus, timeAgo, toListingRows } from './listing-rows';
 
-export interface ListingRow {
-  id: string;
-  amount: number;
-  currency: string;
-  currencyText: string;
-  image: string;
-  /** Value in Divine (to sort/compare), if poe.ninja knows the currency. */
-  div: number | null;
-  ago: string;
-  /** Exact date and time (hover tooltip). */
-  agoFull: string;
-  status: 'online' | 'afk' | 'offline';
-  instant: boolean;
-  account: string;
-  ign: string;
-  ilvl: number | null;
-  level: number | null;
-  quality: number | null;
-  corrupted: boolean;
-  /** How many similar listings of the same seller were grouped. */
-  count: number;
-  /** Total DPS of the weapon (the site computes it). */
-  dps: number | null;
-  /** Item preview (window on hover). */
-  tip: TipItem | null;
-  /** Listing of the player's own account (account name in settings). */
-  mine: boolean;
-  /** The site marks the listing as already sold/removed. */
-  gone: boolean;
-  /** The site marks the item as in high demand. */
-  demand: boolean;
-  /** Ready-made whisper message, provided by the site ('@seller Hi, I would like to buy...'). */
-  whisper: string;
-}
-
-export interface BulkRow {
-  have: string;
-  haveText: string;
-  image: string;
-  /** How much of the buyer's currency per 1 unit of the item. */
-  rate: number;
-  /** Listing lot: the seller trades `lot` items for `lotPay` of the buyer's currency (e.g. 10 divine for 60 chaos). */
-  lot: number;
-  lotPay: number;
-  stock: number;
-  ago: string;
-  agoFull: string;
-  status: 'online' | 'afk' | 'offline';
-  account: string;
-  ign: string;
-  div: number | null;
-}
-
-export interface NinjaRef {
-  name: string;
-  div: number;
-  change: number | null;
-  volume: number | null;
-  url: string;
-  /** Points of the last 7 days (poe.ninja), oldest to newest. */
-  spark: number[];
-  /** Items similar in value, of the same type (poe.ninja). */
-  related: { name: string; div: number; change: number | null; image: string }[];
-}
-
-interface FetchedItem {
-  id: string;
-  gone?: boolean;
-  listing: { whisper?: string; in_demand?: boolean; indexed: string; price?: { amount: number; currency: string }; fee?: number; account: { name: string; lastCharacterName?: string; online?: { status?: string } | null } };
-  item: TradeItem & { properties?: { name: string; values: [string, number][] }[] };
-}
-
-interface ExchangeResult {
-  listing: { indexed: string; offers: { exchange: { currency: string; amount: number }; item: { amount: number; stock: number } }[]; account: { name: string; lastCharacterName?: string; online?: { status?: string } | null } };
-}
+export type { BulkRow, ListingRow, NinjaRef } from './price.models';
 
 const NINJA_BASE = 'https://poe.ninja/poe2/economy';
 
@@ -281,21 +208,6 @@ export class PriceService {
     return r.toLocaleString(this.i18n.lang() === 'en' ? 'en-US' : 'pt-BR');
   }
 
-  private ago(iso: string): string {
-    const ms = Date.now() - new Date(iso).getTime();
-    const rtf = new Intl.RelativeTimeFormat(this.i18n.lang() === 'en' ? 'en' : 'pt-BR', { numeric: 'auto', style: 'short' });
-    const min = Math.round(ms / 60000);
-    if (min < 60) return rtf.format(-Math.max(min, 0), 'minute');
-    if (min < 60 * 24) return rtf.format(-Math.round(min / 60), 'hour');
-    const days = Math.round(min / 1440);
-    if (days < 30) return rtf.format(-days, 'day');
-    return rtf.format(-Math.floor(days / 30), 'month');
-  }
-
-  private status(a: { online?: { status?: string } | null }): 'online' | 'afk' | 'offline' {
-    return a.online ? (a.online.status === 'afk' ? 'afk' : 'online') : 'offline';
-  }
-
   private fail(message: string, retry = 0): void {
     this.error.set(message);
     this.retry.set(retry);
@@ -364,8 +276,14 @@ export class PriceService {
           if (i === 0) this.fail(f.error, f.retry);
           return;
         }
-        done[i] = this.toRows(f.data as FetchedItem[]);
-        this.listings.set(this.group(([] as ListingRow[]).concat(...done.filter(Boolean))));
+        done[i] = toListingRows(f.data as FetchedItem[], {
+          accountName: this.cfg.config().price.accountName,
+          league: this.league(),
+          lang: this.i18n.lang(),
+          currency: (id) => this.data.currency(id),
+          toDiv: (id, amount) => this.toDiv(id, amount),
+        });
+        this.listings.set(groupListings(([] as ListingRow[]).concat(...done.filter(Boolean))));
       }),
     );
   }
@@ -374,60 +292,6 @@ export class PriceService {
    * Whisper built in the game format, for when the site does not send the ready-made text (some listings come without it).
    * Needs the character name; without it there is no one to whisper.
    */
-  private buildWhisper(r: FetchedItem, price: { amount: number; currency: string } | undefined, currencyText: string | undefined): string {
-    const ign = r.listing.account.lastCharacterName;
-    const name = r.item.name || r.item.typeLine || r.item.baseType;
-    if (!ign || !name) return '';
-    const cost = price ? ` listed for ${price.amount} ${currencyText ?? price.currency}` : '';
-    return `@${ign} Hi, I would like to buy your ${name}${cost} in ${this.league()}`;
-  }
-
-  private toRows(items: FetchedItem[]): ListingRow[] {
-    const mine = this.cfg.config().price.accountName.trim().toLowerCase();
-    return items.map((r) => {
-      const price = r.listing.price;
-      const cur = price ? this.data.currency(price.currency) : undefined;
-      const prop = (name: string) => r.item.properties?.find((p) => p.name === name)?.values?.[0]?.[0];
-      const num = (v: string | undefined) => (v ? Number(/-?\d+/.exec(v)?.[0]) || null : null);
-      return {
-        id: r.id,
-        amount: price?.amount ?? 0,
-        currency: price?.currency ?? '',
-        currencyText: cur?.text ?? price?.currency ?? '—',
-        image: cur?.image ?? '',
-        div: price ? this.toDiv(price.currency, price.amount) : null,
-        ago: this.ago(r.listing.indexed),
-        agoFull: new Date(r.listing.indexed).toLocaleString(this.i18n.lang() === 'en' ? 'en-US' : 'pt-BR'),
-        status: this.status(r.listing.account),
-        instant: r.listing.fee != null,
-        account: r.listing.account.name,
-        ign: r.listing.account.lastCharacterName ?? '',
-        ilvl: r.item.ilvl ?? null,
-        level: num(prop('Level')),
-        quality: num(prop('Quality')),
-        corrupted: !!r.item.corrupted,
-        count: 1,
-        dps: typeof r.item.extended?.dps === 'number' ? r.item.extended.dps : null,
-        tip: toTip(r.item),
-        mine: !!mine && r.listing.account.name.toLowerCase() === mine,
-        gone: !!r.gone,
-        demand: !!r.listing.in_demand,
-        whisper: typeof r.listing.whisper === 'string' && r.listing.whisper ? r.listing.whisper : this.buildWhisper(r, price, cur?.text),
-      };
-    });
-  }
-
-  /** Merges repeated listings of the same seller at the same price. */
-  private group(rows: ListingRow[]): ListingRow[] {
-    const out: ListingRow[] = [];
-    for (const r of rows) {
-      const same = out.find((o) => o.account === r.account && o.currency === r.currency && o.amount === r.amount);
-      if (same) same.count++;
-      else out.push({ ...r });
-    }
-    return out;
-  }
-
   private async runBulk(plan: PricePlan, listing: Listing, my: number): Promise<void> {
     const league = this.league();
     const item = plan.bulk!;
@@ -454,9 +318,9 @@ export class PriceService {
         lot: offer.item.amount,
         lotPay: offer.exchange.amount,
         stock: offer.item.stock,
-        ago: this.ago(raw.listing.indexed),
+        ago: timeAgo(raw.listing.indexed, this.i18n.lang()),
         agoFull: new Date(raw.listing.indexed).toLocaleString(this.i18n.lang() === 'en' ? 'en-US' : 'pt-BR'),
-        status: this.status(raw.listing.account),
+        status: sellerStatus(raw.listing.account),
         account: raw.listing.account.name,
         ign: raw.listing.account.lastCharacterName ?? '',
         div: this.toDiv(offer.exchange.currency, rate),

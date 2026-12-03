@@ -1,0 +1,12 @@
+<div class="srch">
+  <input type="text" [placeholder]="'eco.search' | t" [ngModel]="state.filter()" (ngModelChange)="onFilter($event)" />
+  <button class="fav-btn" [class.on]="state.view() === 'fav'" (click)="state.setView(state.view() === 'fav' ? 'Currency' : 'fav')">
+    <span class="star">{{ state.view() === 'fav' ? '★' : '☆' }}</span> {{ 'eco.favorites' | t }}
+  </button>
+  <div class="ctl">
+    @if (state.leagues().length) {
+      <app-select [options]="state.leagueOptions()" [value]="state.league()" (valueChange)="state.setLeague($any($event))" [title]="'eco.league' | t" />
+    }
+    <button class="ic" (click)="state.refresh()" [disabled]="state.busy()" [title]="'eco.refresh' | t" [class.spin]="state.busy()"><app-icon name="reset" [size]="20" /></button>
+  </div>
+</div>

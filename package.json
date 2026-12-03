@@ -6,6 +6,7 @@
     "content": "node dataParser/build-content.mjs",
     "build": "npm run content && ng build",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "check:ipc": "node scripts/check-ipc.mjs",
     "test:craft": "node --no-warnings scripts/test-craft-engine.mjs",
     "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",

@@ -1,0 +1,42 @@
+/* Search */
+.srch {
+  display: flex;
+  gap: 12px;
+}
+
+.srch input {
+  flex: 1;
+  height: 2.5rem;
+  padding: 0 20px;
+  font-size: var(--fs-md);
+}
+
+.fav-btn {
+  height: 2.5rem;
+  padding: 0 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #1a1510;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fav-btn:hover {
+  border-color: var(--copper-dim);
+}
+
+.fav-btn.on {
+  border-color: var(--copper);
+  background: rgba(194, 122, 67, 0.2);
+}
+
+.fav-btn .star {
+  color: #f0c25c;
+}
+
+.srch .ctl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

@@ -1,0 +1,19 @@
+<section class="panel">
+  <p class="muted">{{ 'mp.crit.sub' | t }}</p>
+
+  <div class="crit-cols">
+  <app-maps-danger-list />
+  <app-maps-want-list />
+  </div>
+
+  <p class="muted neutral">{{ 'mp.crit.neutral' | t }}</p>
+
+  <!-- Full catalog -->
+  <button class="catalog-toggle" (click)="state.catalogOpen.set(!state.catalogOpen())">
+    <app-icon name="sliders" [size]="18" /> {{ 'mp.crit.catalog' | t }}
+    <span class="chev" [class.up]="state.catalogOpen()">⌄</span>
+  </button>
+  @if (state.catalogOpen()) {
+    <app-maps-catalog />
+  }
+</section>

@@ -1,0 +1,105 @@
+/* ---- Library ---- */
+.lib2 .lib-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.lib2 .lib-top .filters {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  flex: none;
+}
+
+.lib2 .lib-top .filters button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lib2 .lib-top .pill-search {
+  flex: 1;
+  width: auto;
+}
+
+.lib2 .filters button {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+.lib2 .filters button.on {
+  background: #2a221b;
+  color: #f6e6d2;
+}
+
+.lib2 .filters button:hover {
+  color: var(--text);
+}
+
+.lib-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.lib-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lib-cols {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px 8px;
+  border-bottom: 1px solid #5a4733;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.lib-scroll {
+  max-height: calc(100vh - 330px);
+  min-height: 12rem;
+  overflow-y: auto;
+}
+
+.lib-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lib-row b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  color: #ecdfca;
+  font-size: var(--fs-md);
+}
+
+.lib-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.lib-row.sel {
+  background: #2a1e14;
+}
+
+.lib-count {
+  margin: 10px 12px 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

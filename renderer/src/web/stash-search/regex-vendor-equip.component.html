@@ -1,0 +1,13 @@
+<section class="col equip">
+  <h2>{{ 'regex.sec.equip' | t }}</h2>
+  @for (g of classGroups; track g.id) {
+    <div class="grp">
+      <h3>{{ state.groupName(g) }}</h3>
+      <div class="grid3">
+        @for (c of g.options; track c.id) {
+          <button class="eq" [class.on]="state.classes().has(c.id)" (click)="state.toggleClass(c.id)" [title]="c.pattern">{{ state.label(c).main }}</button>
+        }
+      </div>
+    </div>
+  }
+</section>

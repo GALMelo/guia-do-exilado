@@ -1,0 +1,86 @@
+.l-ic.big {
+  width: 44px;
+  height: 44px;
+}
+
+.lib-detail {
+  position: sticky;
+  top: 12px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #110e0b;
+}
+
+.lib-detail .d-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lib-detail .d-head h2 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: #f4ebde;
+}
+
+.lib-detail .d-head small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+
+.lib-detail .d-head div {
+  flex: 1;
+  min-width: 0;
+}
+
+.lib-detail .d-eq {
+  margin: 2px 0 8px;
+  font-size: var(--fs-md);
+  color: #f1e6d6;
+}
+
+.lib-detail .rx-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.lib-detail .d-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.lib-detail .d-buttons .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.lib-detail .d-buttons .grow {
+  flex: 1;
+}
+
+.lib-detail .d-f6 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.lib-detail .d-f6.on {
+  color: #e8c48f;
+}

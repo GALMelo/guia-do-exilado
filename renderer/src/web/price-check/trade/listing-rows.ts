@@ -1,0 +1,85 @@
+// Turns the trade site's listings into the rows of the price window. Pure functions (no Angular, no network).
+import { toTip } from './price-tip';
+import type { FetchedItem, ListingRow } from './price.models';
+
+/** What the row builder needs from the price service. */
+export interface ListingContext {
+  /** The player's account name (Settings), to mark their own listings. */
+  accountName: string;
+  league: string;
+  /** Interface language (dates in the player's language). */
+  lang: string;
+  currency(id: string): { text: string; image: string } | undefined;
+  toDiv(id: string, amount: number): number | null;
+}
+
+/** "5 min ago", "3 h ago"... in the interface language. */
+export function timeAgo(iso: string, lang: string): string {
+  const ms = Date.now() - new Date(iso).getTime();
+  const rtf = new Intl.RelativeTimeFormat(lang === 'en' ? 'en' : 'pt-BR', { numeric: 'auto', style: 'short' });
+  const min = Math.round(ms / 60000);
+  if (min < 60) return rtf.format(-Math.max(min, 0), 'minute');
+  if (min < 60 * 24) return rtf.format(-Math.round(min / 60), 'hour');
+  const days = Math.round(min / 1440);
+  if (days < 30) return rtf.format(-days, 'day');
+  return rtf.format(-Math.floor(days / 30), 'month');
+}
+
+export function sellerStatus(a: { online?: { status?: string } | null }): 'online' | 'afk' | 'offline' {
+  return a.online ? (a.online.status === 'afk' ? 'afk' : 'online') : 'offline';
+}
+
+/** Whisper written by us when the site does not send its own (same text the site uses). */
+export function buildWhisper(r: FetchedItem, price: { amount: number; currency: string } | undefined, currencyText: string | undefined, league: string): string {
+  const ign = r.listing.account.lastCharacterName;
+  const name = r.item.name || r.item.typeLine || r.item.baseType;
+  if (!ign || !name) return '';
+  const cost = price ? ` listed for ${price.amount} ${currencyText ?? price.currency}` : '';
+  return `@${ign} Hi, I would like to buy your ${name}${cost} in ${league}`;
+}
+
+export function toListingRows(items: FetchedItem[], ctx: ListingContext): ListingRow[] {
+  const mine = ctx.accountName.trim().toLowerCase();
+  return items.map((r) => {
+    const price = r.listing.price;
+    const cur = price ? ctx.currency(price.currency) : undefined;
+    const prop = (name: string) => r.item.properties?.find((p) => p.name === name)?.values?.[0]?.[0];
+    const num = (v: string | undefined) => (v ? Number(/-?\d+/.exec(v)?.[0]) || null : null);
+    return {
+      id: r.id,
+      amount: price?.amount ?? 0,
+      currency: price?.currency ?? '',
+      currencyText: cur?.text ?? price?.currency ?? '—',
+      image: cur?.image ?? '',
+      div: price ? ctx.toDiv(price.currency, price.amount) : null,
+      ago: timeAgo(r.listing.indexed, ctx.lang),
+      agoFull: new Date(r.listing.indexed).toLocaleString(ctx.lang === 'en' ? 'en-US' : 'pt-BR'),
+      status: sellerStatus(r.listing.account),
+      instant: r.listing.fee != null,
+      account: r.listing.account.name,
+      ign: r.listing.account.lastCharacterName ?? '',
+      ilvl: r.item.ilvl ?? null,
+      level: num(prop('Level')),
+      quality: num(prop('Quality')),
+      corrupted: !!r.item.corrupted,
+      count: 1,
+      dps: typeof r.item.extended?.dps === 'number' ? r.item.extended.dps : null,
+      tip: toTip(r.item),
+      mine: !!mine && r.listing.account.name.toLowerCase() === mine,
+      gone: !!r.gone,
+      demand: !!r.listing.in_demand,
+      whisper: typeof r.listing.whisper === 'string' && r.listing.whisper ? r.listing.whisper : buildWhisper(r, price, cur?.text, ctx.league),
+    };
+  });
+}
+
+/** Merges repeated listings of the same seller at the same price. */
+export function groupListings(rows: ListingRow[]): ListingRow[] {
+  const out: ListingRow[] = [];
+  for (const r of rows) {
+    const same = out.find((o) => o.account === r.account && o.currency === r.currency && o.amount === r.amount);
+    if (same) same.count++;
+    else out.push({ ...r });
+  }
+  return out;
+}

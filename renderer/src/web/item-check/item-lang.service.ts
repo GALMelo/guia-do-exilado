@@ -26,11 +26,13 @@ export class ItemLangService {
       bridge.price.data(),
       bridge.price.statsPt(),
       fetch('data/names-pt.json')
-        .then((r) => r.json())
-        .catch(() => ({})),
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ]);
     if (!en.ok) return en.error;
     if (!pt.ok) return pt.error;
+    // The names come with the app: if they are missing, item and base names would silently stay untranslated.
+    if (!names || typeof names !== 'object') return 'names-pt.json';
     const tradeNames = buildNameMap(en.data.items as never, pt.data.items as never, en.data.static as never, pt.data.static as never);
     this.dicts = buildDicts(names, buildStatMap(pt.data.stats as never, en.data.stats as never), tradeNames);
     this.ready.set(true);

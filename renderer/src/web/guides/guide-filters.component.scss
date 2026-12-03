@@ -1,0 +1,117 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cats,
+.levels,
+.mine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cats button,
+.levels button,
+.mine button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cats button:hover,
+.levels button:hover,
+.mine button:hover {
+  border-color: var(--copper-dim);
+  color: var(--text);
+}
+
+.cats button.on,
+.levels button.on,
+.mine button.on {
+  border-color: var(--copper);
+  background: rgba(194, 122, 67, 0.24);
+  color: #f4ebde;
+}
+
+.mine button em {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.cats button {
+  border-radius: 12px;
+  padding: 9px 18px;
+}
+
+.lv .bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.lv .bars i {
+  width: 3px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.3;
+}
+
+.lv .bars i:nth-child(1) {
+  height: 5px;
+}
+
+.lv .bars i:nth-child(2) {
+  height: 8px;
+}
+
+.lv .bars i:nth-child(3) {
+  height: 12px;
+}
+
+.lv.iniciante {
+  color: #7fbf8f;
+}
+
+.lv.iniciante .bars i:nth-child(1) {
+  opacity: 1;
+}
+
+.lv.intermediario {
+  color: #e0b25c;
+}
+
+.lv.intermediario .bars i:nth-child(-n + 2) {
+  opacity: 1;
+}
+
+.lv.avancado {
+  color: #e0806b;
+}
+
+.lv.avancado .bars i {
+  opacity: 1;
+}
+
+.mine {
+  margin-top: 14px;
+}
+
+.mine .clear {
+  margin-left: auto;
+  border-color: transparent;
+  color: var(--copper-2);
+}

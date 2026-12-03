@@ -1,0 +1,30 @@
+<header class="set-head">
+  <h2>{{ 'set.nav.about' | t }}</h2>
+</header>
+
+<div class="about-top">
+  <div>
+    <div class="ab-name">Guia do Exilado</div>
+    <div class="ab-by">{{ 'about.by' | t }} Zahduk</div>
+  </div>
+  <div class="ab-badges">
+    <button class="link-btn" (click)="state.openUrl('https://github.com/zahduk/guia-do-exilado')"><app-icon name="branch" [size]="16" /> Open source · MIT</button>
+    <span class="free"><app-icon name="heart" [size]="16" /> {{ 'about.free' | t }}</span>
+  </div>
+</div>
+<p class="set-note">{{ 'about.inspired' | t }}</p>
+
+<h3 class="set-group gap">{{ 'about.safetyTitle' | t }}</h3>
+<p class="para">{{ 'about.safety1' | t }}</p>
+<p class="para">{{ 'about.safety2' | t }}</p>
+
+<h3 class="set-group gap">{{ 'about.sources' | t }}</h3>
+@for (s of sources; track s.name) {
+  <button class="set-row src" (click)="state.openUrl(s.url)">
+    <span class="set-label"><span class="t">{{ s.name }}</span></span>
+    <span class="d">{{ 'about.src.' + s.id | t }}</span>
+  </button>
+}
+
+<p class="set-note foot">{{ 'about.ggg' | t }}</p>
+<p class="set-note small">Exile-UI — Copyright (c) 2022 Lailloken — MIT License.</p>

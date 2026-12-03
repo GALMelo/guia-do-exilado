@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
 .cls {
   display: block;
   margin-bottom: 12px;
@@ -32,14 +37,6 @@
     width: 68px;
     text-align: right;
   }
-}
-.saved-search {
-  margin-bottom: 14px;
-}
-.rename {
-  flex: 1;
-  min-width: 12rem;
-  padding: 6px 10px;
 }
 .seg.small button {
   font-size: var(--fs-sm);

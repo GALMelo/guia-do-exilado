@@ -1,0 +1,36 @@
+<aside class="lib-detail">
+  @if (state.libCurrent(); as e) {
+    @let d = libDetail();
+    <div class="d-head">
+      <span class="l-ic big"><app-icon [name]="e.icon" [size]="26" [stroke]="1.5" /></span>
+      <div>
+        <h2>{{ e.name }}</h2>
+        <small>{{ ('regex.libf.' + (e.section === 'class' ? 'class' : 'essentials')) | t }}</small>
+      </div>
+      <button class="ib star" [class.on]="e.fav" (click)="state.libStar(e)" [title]="'regex.lib.save' | t"><app-icon name="star" [size]="22" /></button>
+    </div>
+    <p class="s-l">{{ 'regex.lib.equip' | t }}</p>
+    @if (d && d.classes.length) {
+      <p class="d-eq">{{ d.classes.join(', ') }}</p>
+    } @else {
+      <p class="d-eq">{{ 'regex.anyEquip' | t }}</p>
+    }
+    @if (d && d.mods.length) {
+      <p class="s-l">{{ 'regex.lib.mods' | t }}</p>
+      <ul class="s-list">
+        @for (m of d.mods; track m) {
+          <li><span>✓ {{ m }}</span></li>
+        }
+      </ul>
+    }
+    <div class="rx-block">
+      <div class="rx-top"><p class="s-l">REGEX</p><span class="count" [class.over]="e.text.length > state.limit">{{ e.text.length }}/{{ state.limit }}</span></div>
+      <div class="rx-box">{{ e.text }}</div>
+    </div>
+    <div class="d-buttons">
+      <button class="btn primary grow" (click)="state.copy(e.text)"><app-icon name="copy" [size]="17" /> {{ 'regex.copy' | t }}</button>
+      <button class="btn grow" (click)="customize(e)"><app-icon name="edit" [size]="16" /> {{ 'regex.lib.customize' | t }}</button>
+    </div>
+    <p class="d-f6" [class.on]="e.fav"><app-icon name="star" [size]="15" /> {{ (e.fav ? 'regex.lib.f6' : 'regex.lib.f6off') | t: { key: cfg.config().hotkeys.regexMenu || 'F6' } }}</p>
+  }
+</aside>

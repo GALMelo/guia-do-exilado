@@ -37,7 +37,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   window: { escMenu: true, startMinimized: false, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
-  regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true } },
+  regex: { saved: [], seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true } },
 };
 
 function merge<T>(base: T, over: unknown): T {
@@ -50,6 +50,16 @@ function merge<T>(base: T, over: unknown): T {
   return out as T;
 }
 
+/**
+ * Defaults completed with what was saved. The farm stars are the player's own list: the saved one replaces the default,
+ * otherwise a star the profile does not have would come back from the default.
+ */
+function withDefaults(stored: unknown): AppConfig {
+  const cfg = merge(structuredClone(DEFAULT_CONFIG), stored ?? {});
+  const interest = (stored as Partial<AppConfig> | null | undefined)?.mapInfo?.interest;
+  return interest ? { ...cfg, mapInfo: { ...cfg.mapInfo, interest: { ...interest } } } : cfg;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ConfigService {
   readonly config = signal<AppConfig>(structuredClone(DEFAULT_CONFIG));
@@ -57,7 +67,7 @@ export class ConfigService {
 
   async load(): Promise<void> {
     const stored = await bridge.config.get();
-    let cfg = merge(structuredClone(DEFAULT_CONFIG), stored ?? {});
+    let cfg = withDefaults(stored);
     if (!stored?.ui?.lang) {
       // 1st launch (or old config without a language): follows the Windows language; whoever already used the app in Portuguese stays in Portuguese.
       const first = !stored || Object.keys(stored).length === 0;
@@ -126,7 +136,7 @@ export class ConfigService {
     this.config.set(cfg);
     this.loaded.set(true);
     // Changes made by the main process (e.g. show/hide HUD hotkey).
-    bridge.config.onChanged((c) => this.config.set(merge(structuredClone(DEFAULT_CONFIG), c)));
+    bridge.config.onChanged((c) => this.config.set(withDefaults(c)));
   }
 
   update(fn: (c: AppConfig) => AppConfig): void {

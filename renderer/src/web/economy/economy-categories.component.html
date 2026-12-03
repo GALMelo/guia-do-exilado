@@ -1,0 +1,7 @@
+<aside class="cats">
+  <span class="cap">{{ 'eco.categories' | t }}</span>
+  <button [class.on]="state.view() === 'fav'" (click)="state.setView('fav')"><span class="star">★</span> {{ 'eco.favorites' | t }} <small>{{ state.favs().length }}</small></button>
+  @for (k of kinds; track k.id) {
+    <button [class.on]="state.view() === k.id" (click)="state.setView(k.id)">{{ k.label | t }}</button>
+  }
+</aside>

@@ -1,0 +1,45 @@
+<header class="set-head">
+  <h2>{{ 'set.nav.hotkeys' | t }}</h2>
+  <p>{{ 'set.hotkeys.sub' | t }}</p>
+</header>
+
+@if (log.env().gameElevated) {
+  <div class="callout">
+    <app-icon name="info" [size]="20" />
+    <div>
+      <b>{{ 'set.hk.admin' | t }}</b>
+      <p>{{ 'set.hk.admin.d' | t }}</p>
+    </div>
+  </div>
+}
+
+@if (log.env().gameMissing) {
+  <div class="callout">
+    <app-icon name="info" [size]="20" />
+    <div>
+      <b>{{ 'set.hk.nogame' | t }}</b>
+      <p>{{ 'set.hk.nogame.d' | t }}</p>
+    </div>
+  </div>
+}
+
+@if (conflicts().length) {
+  <div class="callout">
+    <app-icon name="info" [size]="20" />
+    <div>
+      <b>{{ 'set.hk.conflict' | t }}</b>
+      <p>{{ conflicts().join(', ') }}</p>
+      <p>{{ 'set.hk.conflict.d' | t }}</p>
+    </div>
+  </div>
+}
+
+@for (g of hotkeyGroups; track g.id) {
+  <h3 class="set-group">{{ 'set.hk.group.' + g.id | t }}</h3>
+  @for (h of g.keys; track h) {
+    <div class="set-row">
+      <div class="set-label"><span class="t">{{ 'settings.hk.' + h | t }}</span></div>
+      <div class="set-ctrl"><app-hotkey-field [name]="h" /></div>
+    </div>
+  }
+}

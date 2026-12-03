@@ -1,0 +1,21 @@
+.col.equip {
+  border-left: none;
+  padding-left: 4px;
+}
+
+:host-context(.vendor3) .col {
+  position: static;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #5a4733 transparent;
+}
+
+@media (max-width: 1100px) {
+  :host-context(.vendor3) .col {
+    height: auto;
+    overflow: visible;
+  }
+}

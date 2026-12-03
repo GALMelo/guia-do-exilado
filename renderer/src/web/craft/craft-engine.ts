@@ -479,14 +479,6 @@ export function reveal(src: CraftItem, row: CraftRow, rnd: () => number = Math.r
   return { item, added: m };
 }
 
-/** Families that can also come from essence or desecration (for the pool tags). */
-export function originFamilies(data: CraftClassData): { essence: Set<string>; desecrated: Set<string> } {
-  return {
-    essence: new Set(data.essences.filter((r) => !r.alloy).map((r) => r.fam + '|' + r.gen)),
-    desecrated: new Set(data.desecrated.map((r) => r.fam + '|' + r.gen)),
-  };
-}
-
 /* ------------------------------------------------------------------ chances (pool panel) */
 
 export interface PoolGroup {
