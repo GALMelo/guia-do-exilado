@@ -12,19 +12,11 @@
     <span class="free"><app-icon name="heart" [size]="16" /> {{ 'about.free' | t }}</span>
   </div>
 </div>
-<p class="set-note">{{ 'about.inspired' | t }}</p>
+<p class="set-note">{{ 'about.purpose' | t }}</p>
 
 <h3 class="set-group gap">{{ 'about.safetyTitle' | t }}</h3>
 <p class="para">{{ 'about.safety1' | t }}</p>
 <p class="para">{{ 'about.safety2' | t }}</p>
 
-<h3 class="set-group gap">{{ 'about.sources' | t }}</h3>
-@for (s of sources; track s.name) {
-  <button class="set-row src" (click)="state.openUrl(s.url)">
-    <span class="set-label"><span class="t">{{ s.name }}</span></span>
-    <span class="d">{{ 'about.src.' + s.id | t }}</span>
-  </button>
-}
-
 <p class="set-note foot">{{ 'about.ggg' | t }}</p>
-<p class="set-note small">Exile-UI — Copyright (c) 2022 Lailloken — MIT License.</p>
+<button class="link-btn credits" (click)="state.openUrl(noticeUrl)"><app-icon name="book" [size]="16" /> {{ 'about.credits' | t }}</button>

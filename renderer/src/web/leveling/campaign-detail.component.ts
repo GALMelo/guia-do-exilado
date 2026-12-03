@@ -30,7 +30,7 @@ export class CampaignDetailComponent {
 
   protected readonly step = this.guide.current;
 
-  /** Act illustration: art/act-<n>.webp (see docs/ARTE_PROMPTS.md). */
+  /** Act illustration: art/act-<n>.webp. */
   protected artUrl(act?: number): string | null {
     if (!act) return null;
     // The game has 4 acts + 3 interludes (1–7); the endgame town (act 8 in the data) uses the Interlude 3 art.

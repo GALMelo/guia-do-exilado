@@ -8,7 +8,7 @@
  *    executable name with PROCESS_QUERY_LIMITED_INFORMATION only (no memory reads or writes; see win32.cjs).
  *  - Never reads memory, never injects code, never captures the screen.
  *  - The clipboard is only read because of a player action in the game (copying an item), with PoE2 focused.
- *  - Keys sent to the game, always from ONE player action and only with PoE2 focused (full list in docs/SEGURANCA.md):
+ *  - Keys sent to the game, always from ONE player action and only with PoE2 focused:
  *    omnikey and price check (one Ctrl+Alt+C), chat macros/hideout (one message), quick regex menu (Ctrl+F and Ctrl+V
  *    to paste the search into the field) and the forwarded ESC (a short tap = one ESC).
  *

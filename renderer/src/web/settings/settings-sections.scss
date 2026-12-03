@@ -17,9 +17,8 @@ select.file {
   margin-top: 22px;
 }
 
-.set-note.small {
-  margin-top: 6px;
-  font-size: var(--fs-xs);
+.link-btn.credits {
+  margin-top: 10px;
 }
 
 .kind {
@@ -144,25 +143,6 @@ select.file {
   color: var(--text-2);
   font-size: var(--fs-md);
   line-height: 1.5;
-}
-
-button.set-row.src {
-  width: 100%;
-  border: none;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  padding: 12px 0;
-  .d {
-    color: var(--muted);
-    font-size: var(--fs-sm);
-  }
-  &:hover .t {
-    color: var(--copper-2);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 }
 
 .obs-name {

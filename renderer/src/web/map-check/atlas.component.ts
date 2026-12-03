@@ -11,9 +11,9 @@ function fmt(secs: number): string {
 }
 
 /**
- * Atlas (inspired by Exile-UI's Statlas), without screen reading: pick the map in the list
+ * Atlas without screen reading: pick the map in the list
  * (or let it follow the map you are in, via Client.txt) and see the boss and your runs.
- * Layout images are optional: put them in renderer/public/atlas/<id>.webp (see docs/ARTE_PROMPTS.md).
+ * Layout images are optional: put them in renderer/public/atlas/<id>.webp.
  */
 @Component({
   selector: 'app-atlas',

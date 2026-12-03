@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { IconComponent } from '../ui/icon.component';
 import { TPipe } from '../i18n/i18n';
 import { SettingsState } from './settings.state';
+import { GITHUB_URL } from '../background/channel.service';
 
 @Component({
   selector: 'app-settings-about',
@@ -14,11 +15,6 @@ import { SettingsState } from './settings.state';
 })
 export class SettingsAboutComponent {
   protected readonly state = inject(SettingsState);
-  protected readonly sources = [
-    { id: 'exileui', name: 'Exile-UI', url: 'https://github.com/Lailloken/Exile-UI' },
-    { id: 'pob', name: 'Path of Building', url: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2' },
-    { id: 'poe2db', name: 'PoE2DB', url: 'https://poe2db.tw/' },
-    { id: 'ee2', name: 'Exiled Exchange 2', url: 'https://github.com/kvan7/Exiled-Exchange-2' },
-    { id: 'ninja', name: 'poe.ninja', url: 'https://poe.ninja/' },
-  ];
+  /** Third-party credits and licenses live only in NOTICE.md. */
+  protected readonly noticeUrl = `${GITHUB_URL}/blob/main/NOTICE.md`;
 }

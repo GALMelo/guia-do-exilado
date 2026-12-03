@@ -1,15 +1,10 @@
-# Avisos de terceiros e créditos
+# Créditos e licenças
 
-## Exile-UI
+- [Exile-UI](https://github.com/Lailloken/Exile-UI)
+- [Exiled Exchange 2](https://github.com/kvan7/Exiled-Exchange-2)
+- [poe.re](https://github.com/veiset/poe.re)
 
-O Guia do Exilado reimplementa, em Angular + Electron, ideias e funções do
-[Exile-UI](https://github.com/Lailloken/Exile-UI) (Act-Tracker e search-strings).
-Nenhum código AutoHotkey foi copiado. O arquivo `renderer/public/data/areas.json` foi
-**derivado** dos dados do Exile-UI pelo script
-`dataParser/import-exileui-data.mjs`, e os padrões de modificadores de mapa em
-`renderer/public/data/map-mods.json` foram derivados de `map-info 2.txt` pelo script
-`dataParser/import-map-mods.mjs`. Por isso, o aviso de copyright e a licença
-dele são reproduzidos abaixo:
+## Exile-UI (MIT)
 
 ```
 MIT License
@@ -35,12 +30,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Exiled Exchange 2 e Awakened PoE Trade
-
-A checagem de preço segue o modelo do
-[Exiled Exchange 2](https://github.com/kvan7/Exiled-Exchange-2) (kvan7), fork do
-[Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) (SnosMe). A implementação é própria
-(Angular/Electron); o comportamento de busca, os limites de taxa e os filtros foram estudados no código deles, ambos sob licença MIT:
+## Exiled Exchange 2 (MIT)
 
 ```
 MIT License
@@ -58,67 +48,14 @@ The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED.
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
-## Fontes de dados
+---
 
-- **[Path of Building (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)**:
-  dados de áreas usados pelo Exile-UI.
-- **[poedb / poe2db](https://poe2db.tw/)**: dados de áreas e níveis usados pelo Exile-UI.
-- Faixas de nível recomendadas por área: Exile-UI.
-
-## Buscas de tábuas, relíquias e bases
-
-`renderer/public/data/regex/` (modificadores e bases, em inglês e português) é gerado por `dataParser/import-poe2db-regex.mjs` a partir do
-[poe2db](https://poe2db.tw/). As formas no singular de linhas de tábuas e relíquias, a linha de raridade de monstros de
-Expedição e os dados de joias, frascos e patuás vêm do [poe.re](https://github.com/veiset/poe.re) (poe2.re), de Vegard Veiset;
-o texto do jogo pertence à Grinding Gear Games. As buscas são calculadas pelo app.
-
-## Nomes em português
-
-`renderer/public/data/names-pt.json` (classes, bases, itens únicos e áreas) foi gerado por
-`dataParser/import-poe2db-names.mjs` a partir das páginas em português do
-[poe2db](https://poe2db.tw/pt/), que reproduzem os nomes do cliente oficial em pt-BR.
-
-## Ícones do jogo
-
-Os ícones de minimapa e de itens em `renderer/public/icons/game/` (waypoint, portal, checkpoint, NPC de missão,
-entrada de área, arena, gemas, anel, runa, frascos...) são arte do **Path of Exile 2 © Grinding Gear Games**,
-usados como referência visual nesta ferramenta de fã gratuita, como no Exile-UI (de onde foram copiados).
-Os demais ícones (ouro, livro, pontos de passiva etc.) foram desenhados para este projeto.
-
-## Arte das ascendências (aba Builds)
-
-As ilustrações em `renderer/public/builds/` (Deadeye, Gemling Legionnaire, Tactician, Martial Artist, Disciple of Varashta, Lich, Abyssal Lich e Oracle)
-são arte oficial do **Path of Exile 2 © Grinding Gear Games** (as "BaseClassIllustrations" das ascendências, baixadas do CDN do PoE2DB em
-30/11/2026), usadas nesta ferramenta de fã gratuita e sem fins comerciais.
-
-## Missões e recompensas
-
-`renderer/public/data/quests.json` (missões e recompensas oficiais) foi gerado por
-`dataParser/import-poe2db-quests.mjs` a partir da página Quest do
-[poe2db](https://poe2db.tw/us/Quest). 
-
-## Guia da campanha
-
-`renderer/public/data/guide.json` foi **escrito do zero** para este projeto. O guia padrão
-do Exile-UI não foi usado: o README dele informa que o guia deriva do
-[exile-leveling](https://github.com/HeartofPhos/exile-leveling), e há indicação de
-que a versão de PoE2 deriva do guia de u/xebtria. Contribuições ao guia precisam ser
-autorais, ou ter permissão explícita do autor original.
-
-## Fontes tipográficas
-
-- [Cinzel](https://fonts.google.com/specimen/Cinzel) e
-  [EB Garamond](https://fonts.google.com/specimen/EB+Garamond), sob a SIL Open Font
-  License 1.1 (distribuídas via Fontsource).
-
-## Marca
-
-Path of Exile é marca registrada da Grinding Gear Games. Este projeto não é
-afiliado, endossado nem patrocinado pela Grinding Gear Games. Os nomes de áreas
-aparecem em inglês, como no cliente do jogo, apenas para fins de referência.
-
-
-`renderer/public/data/augments.json` (runas, núcleos d'alma e ídolos por tipo de equipamento) deriva dos dados do Exiled Exchange 2 (MIT, © 2020 Alexander Drozdov, kvan7), via `dataParser/import-ee2-augments.mjs`.
+Path of Exile é marca registrada da Grinding Gear Games. Este projeto não é afiliado, endossado nem patrocinado pela Grinding Gear Games.

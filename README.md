@@ -1,54 +1,54 @@
 # Guia do Exilado
 
-Ferramenta de auxílio para quem joga **Path of Exile 2**, em português do Brasil.
+Ferramenta gratuita para quem joga **Path of Exile 2**, em português e inglês.
 
-Projeto open source (MIT), inspirado no [Exile-UI](https://github.com/Lailloken/Exile-UI) e feito em Angular + Electron.
+**[Baixar a última versão](https://github.com/zahduk/guia-do-exilado/releases/latest)** · [Como usar (Wiki)](https://github.com/zahduk/guia-do-exilado/wiki) · [Discord](https://discord.gg/aby2dDHtgt)
 
-- **Download:** [Releases](https://github.com/zahduk/guia-do-exilado/releases/latest)
-- **Como usar:** [Wiki](https://github.com/zahduk/guia-do-exilado/wiki)
-- **Segurança e privacidade:** [SEGURANCA.md](docs/SEGURANCA.md) · [PRIVACIDADE.md](docs/PRIVACIDADE.md)
-- **Créditos:** [NOTICE.md](NOTICE.md)
+> Na primeira vez, o Windows pode avisar "aplicativo não reconhecido". Clique em **Mais informações → Executar assim mesmo**. Acontece por que o aplicativo ainda não tem licença.
 
-> No primeiro download o Windows pode avisar "aplicativo não reconhecido" (SmartScreen). Clique em **Mais informações → Executar assim mesmo**. O código-fonte completo está aqui.
+## Pra que serve?
 
-## FAQ:
+- **Campanha:** passo a passo dos atos e interlúdios, que avança sozinho conforme você joga, com cronômetro (opcional), tempos por ato e os bônus permanentes que dá para pegar em cada área do joguinho.
+- **Price-check:** aperte Ctrl+D ou CTRL+ALT+D em cima de um item e veja os anúncios do site de trade, já com os filtros montados (alguns vem desligados por padrão).
+- **Regex:** buscas prontas para colar no vendedor e no baú (itens, waystones, tablets, relics, bases) F6 abre um menu rápido.
+- **Mapas:** marca as waystones perigosas ou boas para farm.
+- **Craft:** simulador para testar currencys, essences e omens sem gastar nada (BETA).
+- **Guias e Builds:** guias curtos e builds, num lugar só.
+- **Economia e Ferramentas:** preços do poe.ninja, alarmes, notas e macros de chat.
 
-É pesado? Vai lagar o PC ou o jogo?
-> R: Não, consome aproximadamente 30-50mb de RAM e nada de processador, parece pesado mas é leve.
+## FAQ
 
-Corro risco de tomar ban?
-> Não, segue todas as normas, regras e padrões da GGG, uma ação por clique, sem OCR (leitura de tela) assim como Exiled Exchange 2, PoE Overlay, ExileUI e etc...
+**É pesado? Vai lagar o PC ou o jogo?**
+Não. Não usa praticamente nada de processador, o consumo de RAM é variável.
 
-É vibe code?
-> Sim e não, sou desenvolvedor pleno há 9 anos (trabalho com ERP) e ninguém programa sem I.A hoje em dia, a não ser que seja maluco. Tem coisas feitas a mão e coisas feita com o Claude, normal.
+**Corro risco de tomar ban?**
+O mesmo risco de qualquer outro overlay. Segue as regras da GGG: uma ação por tecla, sem ler a tela (OCR), sem mexer na memória do jogo ou injetar DLLs, assim como Exiled Exchange 2, PoE Overlay e Exile-UI.
+Os detalhes estão em [SEGURANCA.md](docs/SEGURANCA.md) e [PRIVACIDADE.md](docs/PRIVACIDADE.md).
 
-Vai ter pro PoE1?
-> Sim mas por agora é foco total no PoE2.
+**É vibe code?**
+Em parte. O Guia do Exilado começou como um fork do ExileUI, que eu refiz por completo. Fui decidindo como cada ferramenta ia funcionar, escrevendo o código e implementando as funcionalidades. Usei IA em algumas etapas desse processo, principalmente pra montar o design inicial, criar parte dos regex (principalmente em pt-br) e ajudar em alguns trechos da lógica do price check e do simulador de craft.
 
-## Funcionalidades a caminho:
+Sou desenvolvedor há 9 anos e trabalho com ERP. Na empresa a gente usa IA até pra ajudar em tarefas da reforma tributária. Imagina se eu não ia usar pra me poupar um tempo escrevendo regex num app de joguinho, né? Se é tão fácil, faz ai espertão 😅
 
-- **Profit calculator**
-- **POB/Build planner**
-- **Instill Helper**
-- **Estratégias de farm**
-- **ETC**
+**Vai ter para o PoE 1?**
+Sim, mas por enquanto o foco é todo no PoE 2.
 
-## Desenvolvimento
+## Para desenvolvedores
 
 Requisitos: Node.js 22+.
 
-```bash
-npm install
-npm run dev     # Angular + Electron com recarga
-npm run dist    # gera instalador e portátil em release/
-```
-
-Para contribuir, veja [REGRAS.md](docs/REGRAS.md).
-
-## Créditos
-
-Parte dos dados das buscas de tábuas, relíquias e bases de itens vem do [poe.re](https://github.com/veiset/poe.re) (poe2.re), de Vegard Veiset. A lista completa de fontes está no [NOTICE.md](NOTICE.md).
+    npm install
+    npm run dev     # app com recarga
+    npm run dist    # gera instalador e portátil em release/
 
 ## Licença
 
-MIT. Veja [LICENSE](LICENSE). Path of Exile é marca da Grinding Gear Games; este projeto não é afiliado à GGG.
+MIT ([LICENSE](LICENSE)). Licenças de terceiros: [NOTICE.md](NOTICE.md).
+Path of Exile é marca da Grinding Gear Games; este projeto não é afiliado à GGG.
+
+---
+
+## English
+
+Free companion app for **Path of Exile 2**: campaign tracker, price check, search strings (regex), map checks, a craft simulator, guides and builds.
+Follows GGG's rules (one action per key, no screen reading, no memory access). [Download](https://github.com/zahduk/guia-do-exilado/releases/latest) · MIT license.
