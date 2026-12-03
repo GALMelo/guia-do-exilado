@@ -25,6 +25,12 @@ function registerTradeIpc() {
     lastWhisperAt = Date.now();
     chat.sendChatCommand(msg).catch((err) => dlog('whisper: erro', { msg: err.message }));
   });
+  // "Search on Trade" (waystones): Guide modifiers the trade site has no id for. Short and limited (it is only a log).
+  ipcMain.on('price:log-unmatched', (_e, list) => {
+    if (!Array.isArray(list) || !list.length) return;
+    const mods = list.slice(0, 60).map((m) => `${String(m?.id ?? '').slice(0, 8)}: ${String(m?.text ?? '').slice(0, 120)}`);
+    dlog('waystone trade: mods sem id no site', { total: list.length, mods });
+  });
   ipcMain.handle('price:leagues', priceCall((force) => shared.trade.leagues(force === true)));
   ipcMain.handle('price:data', priceCall(() => shared.trade.data()));
   ipcMain.handle('price:stats-pt', priceCall(() => shared.trade.statsPt()));

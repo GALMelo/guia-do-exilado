@@ -3,12 +3,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { MapsSearchResultComponent } from './maps-search-result.component';
+import { MapsTradeComponent } from './maps-trade.component';
 import { MapsState, SearchOpts } from './maps.state';
 
 @Component({
   selector: 'app-maps-search',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent, MapsSearchResultComponent],
+  imports: [TPipe, IconComponent, MapsSearchResultComponent, MapsTradeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maps-search.component.html',
   styleUrls: ['./shared.scss', './maps-search.component.scss'],

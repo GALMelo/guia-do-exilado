@@ -229,7 +229,19 @@ class TradeClient {
     } catch {
       /* no disk cache */
     }
-    const [stats, items, stat] = await Promise.all([this.http(`${GGG}/api/trade2/data/stats`), this.http(`${GGG}/api/trade2/data/items`), this.http(`${GGG}/api/trade2/data/static`)]);
+    let stats, items, stat;
+    try {
+      [stats, items, stat] = await Promise.all([this.http(`${GGG}/api/trade2/data/stats`), this.http(`${GGG}/api/trade2/data/items`), this.http(`${GGG}/api/trade2/data/static`)]);
+    } catch (err) {
+      // Site down: an old copy on disk is better than nothing (it is asked again next time).
+      try {
+        const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+        this.log('preço: dados do site antigos (site falhou)', { msg: err.message });
+        return old;
+      } catch {
+        throw err;
+      }
+    }
     const data = { stats: stats.result, items: items.result, static: stat.result, at: Date.now() };
     try {
       fs.mkdirSync(this.dataDir, { recursive: true });

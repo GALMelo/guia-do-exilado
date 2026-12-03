@@ -10,6 +10,7 @@
     "test:craft": "node --no-warnings scripts/test-craft-engine.mjs",
     "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
     "test:lang": "node --no-warnings scripts/test-item-lang.mjs",
+    "test:trade": "node --no-warnings scripts/test-waystone-trade.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",
     "craft:data": "node dataParser/import-poe2db-craft.mjs",
     "icons": "node dataParser/import-icons.mjs",

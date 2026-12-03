@@ -81,6 +81,8 @@ export interface ExiladoPriceApi {
   ): Promise<PriceReply<{ id: string; total: number; result: unknown[] }>>;
   /** Sends the whisper message of a listing to the game chat (one message per click). */
   whisper(text: string): void;
+  /** Waystone modifiers of the Guide with no trade id ("Search on Trade"): written to debug.log, never silent. */
+  logUnmatched(list: { id: string; text: string }[]): void;
   /** poe.ninja prices (memory only, renewed while in use); `force` downloads now. `at` = download time. */
   ninja(
     league: string,

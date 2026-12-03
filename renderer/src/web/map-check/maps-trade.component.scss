@@ -1,0 +1,58 @@
+/* Quick search: trade filters */
+.trade-box .ico.trade {
+  color: var(--copper-2);
+}
+
+.t-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 18px;
+  align-items: center;
+}
+
+.t-ctrl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.t-ctrl.pmin input {
+  width: 72px;
+}
+
+.tseg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tseg > button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #1a1510;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.tseg > button:hover {
+  border-color: var(--copper-dim);
+}
+
+.tseg > button.on {
+  border-color: var(--copper);
+  background: rgba(194, 122, 67, 0.2);
+  color: #f4ebde;
+}
+
+.tseg .radio {
+  margin-left: 6px;
+}
+
+.tseg .check {
+  width: 20px;
+  height: 20px;
+}

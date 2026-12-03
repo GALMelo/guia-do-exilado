@@ -86,6 +86,7 @@ function browserFallback(): ExiladoBridge {
       exchange: async () => ({ ok: false, error: appOnly() }),
       ninja: async () => ({ ok: false, error: appOnly() }),
       whisper: () => {},
+      logUnmatched: (list) => console.warn('waystone trade: mods sem id no site', list),
     },
     widgets: {
       sendState: () => {},

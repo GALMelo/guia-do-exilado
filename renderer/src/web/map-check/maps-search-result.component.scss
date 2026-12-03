@@ -107,8 +107,21 @@
   grid-column: 1;
 }
 
-.result .copy {
+.result .actions {
   grid-column: 2;
   grid-row: 1 / span 3;
   align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Search on Trade: blue, the color of what goes outside the app */
+.trade-btn {
+  border-color: rgba(110, 170, 230, 0.45);
+  background: linear-gradient(180deg, #24324a, #1a2436);
+}
+
+.trade-btn:hover:not(:disabled) {
+  border-color: #6eaae6;
 }

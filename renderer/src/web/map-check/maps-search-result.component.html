@@ -24,10 +24,18 @@
     <p class="muted">{{ 'map.regex.hint' | t }}</p>
   }
 
-  <button class="copy" (click)="copySearch()" [disabled]="!s.text">
-    <app-icon name="copy" [size]="18" /> {{ 'mp.q.copy' | t }}
-  </button>
+  <div class="actions">
+    <button class="copy" (click)="copySearch()" [disabled]="!s.text">
+      <app-icon name="copy" [size]="18" /> {{ 'mp.q.copy' | t }}
+    </button>
+    <button class="copy trade-btn" (click)="openTrade()" [disabled]="tradeBusy()" [title]="'mp.t.open.d' | t">
+      <app-icon name="globe" [size]="18" /> {{ 'mp.t.open' | t }}
+    </button>
+  </div>
   @if (s.text && (s.noToken.length || s.cut.length) && !state.regexOpen()) {
     <p class="muted warn">{{ 'map.regex.skipped' | t: { list: modLabels([...s.noToken, ...s.cut]).join(', ') } }}</p>
+  }
+  @if (tradeSkipped().length) {
+    <p class="muted warn">{{ 'mp.t.skipped' | t: { list: modLabels(tradeSkipped()).join(', ') } }}</p>
   }
 </div>
