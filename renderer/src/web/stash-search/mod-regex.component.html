@@ -135,7 +135,7 @@
           }
         </div>
 
-        <button class="btn primary wide" [class.ok]="done() === 'copy'" (click)="copyNow()" [disabled]="!result().text">
+        <button class="btn primary wide" [class.ok]="done() === 'copy'" (click)="copyNow()" [disabled]="!result().text || result().over">
           <app-icon [name]="done() === 'copy' ? 'check' : 'copy'" [size]="17" /> {{ (done() === 'copy' ? 'regex.copiedBtn' : 'regex.copyRegex') | t }}
         </button>
 
@@ -143,10 +143,10 @@
           <p class="s-l">{{ 'regex.s.name' | t }}</p>
           <input class="name-in" [placeholder]="suggestedName()" [value]="saveName()" (input)="saveName.set($any($event.target).value)" (keydown.enter)="save(false)" maxlength="80" />
           <div class="save-line">
-            <button class="btn grow" [class.ok]="done() === 'save'" (click)="save(false)" [disabled]="!result().text">
+            <button class="btn grow" [class.ok]="done() === 'save'" (click)="save(false)" [disabled]="!result().text || result().over">
               <app-icon [name]="done() === 'save' ? 'check' : 'bookmark'" [size]="17" /> {{ (done() === 'save' ? 'regex.savedBtn' : 'regex.saveRegex') | t }}
             </button>
-            <button class="btn star-btn" [class.ok]="done() === 'star'" (click)="save(true)" [disabled]="!result().text" [title]="'regex.saveFav' | t">
+            <button class="btn star-btn" [class.ok]="done() === 'star'" (click)="save(true)" [disabled]="!result().text || result().over" [title]="'regex.saveFav' | t">
               <app-icon [name]="done() === 'star' ? 'check' : 'star'" [size]="18" />
             </button>
           </div>

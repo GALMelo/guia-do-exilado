@@ -16,8 +16,8 @@
                 @if (r.icon) {
                   <img [src]="r.icon" alt="" />
                 }
-                <span class="an">{{ r.name }}</span>
-                <span class="at">{{ r.text }}</span>
+                <span class="an">{{ r.name | game }}</span>
+                <span class="at">{{ r.text | game: 'stat' }}</span>
               </button>
             } @empty {
               <p class="note small">{{ 'price.augNone' | t }}</p>

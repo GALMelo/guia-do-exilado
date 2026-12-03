@@ -219,14 +219,15 @@ export class ModRegexComponent implements OnInit {
   }
 
   protected async copyNow(): Promise<void> {
-    if (!this.result().text) return;
+    // Over the game limit the search would be cut in the middle of a term and match the wrong items.
+    if (!this.result().text || this.result().over) return;
     await bridge.clipboard.write(this.result().text);
     this.confirm('copy');
   }
 
   protected save(fav: boolean): void {
     const text = this.result().text;
-    if (!text) return;
+    if (!text || this.result().over) return;
     const item: SavedString = { id: crypto.randomUUID(), kind: this.kind(), name: this.saveName().trim() || this.suggestedName(), category: this.category(), variants: [text], fav };
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: [item, ...c.regex.saved] } }));
     this.confirm(fav ? 'star' : 'save');

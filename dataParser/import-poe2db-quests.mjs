@@ -54,6 +54,13 @@ const ptLines = await get('pt');
 // Finds the Portuguese words by looking at the same position of the first quest.
 const pt = parse(ptLines, { kind: ['Normal', 'Opcional'], act: /^(Ato \d|Interlúdio)/, reward: /^Recompensa:\s*/ });
 
+// The two languages are paired by position: refuse to write a file with shifted or missing translations.
+const actNo = (act) => (/(\d+)/.exec(act ?? '') || [])[1] ?? (/(Interlude|Interlúdio)/.test(act ?? '') ? 'I' : '');
+if (!en.length) throw new Error('poe2db (us): no quest found, the page layout may have changed. quests.json was not touched.');
+if (en.length !== pt.length) throw new Error(`poe2db: ${en.length} quests in English and ${pt.length} in Portuguese. quests.json was not touched.`);
+const shifted = en.findIndex((q, i) => q.optional !== pt[i].optional || actNo(q.act) !== actNo(pt[i].act));
+if (shifted >= 0) throw new Error(`poe2db: English and Portuguese lists do not line up at quest ${shifted + 1} (${en[shifted].name}). quests.json was not touched.`);
+
 const out = en.map((q, i) => ({
   name: q.name,
   namePt: pt[i]?.name,

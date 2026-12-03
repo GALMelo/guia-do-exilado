@@ -35,7 +35,7 @@
 </div>
 
 <nav class="chips">
-  @for (a of actFilters; track a) {
+  @for (a of actFilters(); track a) {
     <button [class.on]="ui.act() === a" [attr.aria-pressed]="ui.act() === a" (click)="ui.act.set(a)">{{ actName(a) }}</button>
   }
 </nav>

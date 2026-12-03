@@ -3,7 +3,7 @@
     <div class="srs">
       @for (s of stats(); track s.key + s.text) {
         <div [class]="'sr k-' + (s.origin ?? s.tag)" [class.off]="!s.enabled" [class.hid]="s.hidden">
-          <button class="rt" [class.on]="s.enabled" (click)="toggleStat(s)" [attr.aria-label]="s.text"></button>
+          <button class="rt" [class.on]="s.enabled" (click)="toggleStat(s)" [attr.aria-label]="game.filter(s)"></button>
           <span class="ri">
             @if (statIcon(s); as src) {
               <img [src]="src" alt="" />
@@ -13,7 +13,7 @@
           </span>
           <div class="rx" (click)="toggleStat(s)">
             <div class="r1">
-              @for (g of segs(s.text); track $index) {
+              @for (g of segs(game.filter(s)); track $index) {
                 @if (g.b) {
                   <b>{{ g.t }}</b>
                 } @else {

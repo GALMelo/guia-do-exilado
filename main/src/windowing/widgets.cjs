@@ -114,7 +114,8 @@ function raiseShownWidgets() {
 
 function registerWidgetIpc() {
   ipcMain.on('widgets:state', (_e, state) => {
-    widgetState = state && typeof state === 'object' ? state : null;
+    // Only a well-formed state is kept: evalWidgets runs every second and reads both lists.
+    widgetState = state && typeof state === 'object' && Array.isArray(state.alarms) && Array.isArray(state.notes) ? state : null;
     for (const kind of WIDGET_KINDS) overlays.send(widgetWins[kind], 'widgets:state', widgetState);
     // Widgets are created on demand: OBS needs the state even when the window does not exist yet.
     if (shared.obs?.running && WIDGET_KINDS.some((k) => !widgetWins[k] || widgetWins[k].isDestroyed())) shared.obs.publish('widgets:state', widgetState);

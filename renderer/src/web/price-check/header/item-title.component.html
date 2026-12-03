@@ -5,10 +5,10 @@
         @if (headIcon(); as ic) {
           <img [src]="ic" alt="" class="hico" />
         }
-        {{ headTitle() }}
+        {{ headTitle() | game }}
       </div>
       @if (p.subtitle && headTitle() === p.title) {
-        <div class="ibase">{{ p.subtitle }}</div>
+        <div class="ibase">{{ p.subtitle | game }}</div>
       } @else if (p.subtitleLevel) {
         <div class="ibase">{{ 'price.gemLevelN' | t: { n: p.subtitleLevel } }}</div>
       }

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ConfigService } from '../../background/config.service';
 import { IconsService } from '../../background/icons.service';
 import { TPipe } from '../../i18n/i18n';
+import { GameTextService } from '../game-text.service';
 import { PriceCheckState } from '../price-check.state';
 import { PriceService } from '../trade/price.service';
 import type { StatFilter } from './interfaces';
@@ -19,6 +20,7 @@ import { applyQuality } from './pseudo/item-property';
 export class StatListComponent {
   protected state = inject(PriceCheckState);
   protected svc = inject(PriceService);
+  protected game = inject(GameTextService);
   private cfg = inject(ConfigService);
   private icons = inject(IconsService);
 

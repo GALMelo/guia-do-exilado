@@ -65,7 +65,7 @@ async function clipboardTickInner() {
   const mayRead = () => {
     const fg = foregroundInfo();
     const priceWanted = priceWindow.priceRequested();
-    return !fg.available || fg.poeFocused || priceWanted || Date.now() < shared.forceShowUntil || !!process.env.GDE_SNAPSHOT_DIR;
+    return fg.poeFocused || priceWanted || Date.now() < shared.forceShowUntil || !!process.env.GDE_SNAPSHOT_DIR;
   };
   if (seq !== null) {
     if (seq !== lastSeq) {
@@ -89,7 +89,7 @@ async function clipboardTickInner() {
       const fg = foregroundInfo();
       shared.lastFg = fg;
       const priceWanted = priceWindow.priceRequested();
-      const ok = !fg.available || fg.poeFocused || priceWanted || Date.now() < shared.forceShowUntil || !!process.env.GDE_SNAPSHOT_DIR;
+      const ok = fg.poeFocused || priceWanted || Date.now() < shared.forceShowUntil || !!process.env.GDE_SNAPSHOT_DIR;
       dlog('item copiado', { ok, poeFocused: fg.poeFocused, cls: fg.className, firstLine: text.split(/\r?\n/)[0] });
       if (ok && fg.poeFocused) detectGameLanguage(text);
       if (ok) {

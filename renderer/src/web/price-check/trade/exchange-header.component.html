@@ -5,7 +5,7 @@
       @if (bulk.image) {
         <img [src]="bulk.image" alt="" class="ico" />
       }
-      <span class="cx-name">{{ bulk.text }}</span>
+      <span class="cx-name">{{ bulk.text | game }}</span>
       @if (svc.reference(); as ref) {
         @let v = svc.parts(ref.div);
         <span class="cx-eq">⇄</span>
@@ -13,7 +13,7 @@
         @if (svc.image(v.id)) {
           <img [src]="svc.image(v.id)" alt="" class="ico" />
         }
-        <span class="cx-name">{{ v.text }}</span>
+        <span class="cx-name">{{ v.text | game }}</span>
         @if (ref.change !== null) {
           <span class="ref-c" [class.up]="ref.change > 0" [class.down]="ref.change < 0">{{ ref.change > 0 ? '+' : '' }}{{ svc.num(ref.change) }}%</span>
         }
@@ -27,7 +27,7 @@
           @if (svc.image(w.id)) {
             <img [src]="svc.image(w.id)" alt="" class="ico s" />
           }
-          {{ w.text }}
+          {{ w.text | game }}
         </div>
       }
       <div class="cx-src">
@@ -43,11 +43,11 @@
       <div class="rel">
         <span class="rel-t">{{ 'price.related' | t }}</span>
         @for (x of ref.related; track x.name) {
-          <span class="rel-i" [title]="x.name">
+          <span class="rel-i" [title]="x.name | game">
             @if (x.image) {
               <img [src]="x.image" alt="" class="ico s" />
             }
-            <span class="rn">{{ x.name }}</span>
+            <span class="rn">{{ x.name | game }}</span>
             <b>{{ svc.format(x.div) }}</b>
           </span>
         }

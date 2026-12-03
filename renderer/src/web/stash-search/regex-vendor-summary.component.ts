@@ -87,7 +87,8 @@ export class RegexVendorSummaryComponent {
 
   protected async copyNow(): Promise<void> {
     const text = this.result().text;
-    if (!text) return;
+    // Over the game limit the search would be cut in the middle of a term and match the wrong items.
+    if (!text || this.result().over) return;
     await bridge.clipboard.write(text);
     this.confirm('copy');
   }
@@ -96,7 +97,7 @@ export class RegexVendorSummaryComponent {
   protected saveVendor(fav: boolean): void {
     const text = this.result().text;
     const name = (this.state.saveName().trim() || this.suggestedName()).trim();
-    if (!text || !name) return;
+    if (!text || !name || this.result().over) return;
     this.cfg.update((c) => ({
       ...c,
       regex: { ...c.regex, saved: [{ id: crypto.randomUUID(), name, category: this.i18n.t('regex.vendor.category'), variants: [text], fav }, ...c.regex.saved] },

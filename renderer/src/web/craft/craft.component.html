@@ -1,4 +1,4 @@
-<div class="bench" [class.carrying]="state.sel()" (mousemove)="onMove($event)" (contextmenu)="onContext($event)">
+<div class="bench" [class.carrying]="state.sel()" (mousemove)="onMove($event)" (contextmenu)="onContext($event)" (mousedown)="onMouseDown($event)">
   <header class="top">
     <div class="ttl">
       <h2>{{ 'craft.title' | t }}</h2>

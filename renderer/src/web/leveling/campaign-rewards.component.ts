@@ -42,8 +42,8 @@ export class CampaignRewardsComponent {
   readonly goTo = output<string>();
 
   protected readonly kindIcon = KIND_ICON;
-  /** Act filter: 0 = all, 1 to 4, 5 = the three interludes. */
-  protected readonly actFilters = [0, 1, 2, 3, 4, 5];
+  /** Act filter: 0 = all, then each act that has rewards (acts 5 and 6 show up once their data is in). */
+  protected readonly actFilters = computed(() => [0, ...[...new Set(this.data.bonuses().map((b) => b.act))].sort((a, b) => a - b)]);
   protected readonly statusFilters: RewardStatus[] = ['all', 'behind', 'ahead'];
   private rewards = inject(RewardsService);
 
@@ -83,7 +83,7 @@ export class CampaignRewardsComponent {
     const query = this.ui.query().trim();
     const match = query ? rewardMatcher(query) : null;
     const shown = rows.filter((r) => {
-      if (act && (act === 5 ? r.b.act < 5 : r.b.act !== act)) return false;
+      if (act && r.b.act !== act) return false;
       if (status !== 'all' && r.behind !== (status === 'behind')) return false;
       return !match || match(r.b.act, this.searchTexts(r));
     });
@@ -105,7 +105,6 @@ export class CampaignRewardsComponent {
 
   protected actName(act: number): string {
     if (act === 0) return this.i18n.t('camp.r.allActs');
-    if (act === 5) return this.i18n.t('camp.r.interludes');
     return this.i18n.actLabel(act);
   }
 

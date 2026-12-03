@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
 import { LogWatcherService } from '../background/log-watcher.service';
+import { CAMPAIGN_ACTS } from './campaign-acts';
 import { PersistedStateService } from './persisted-state.service';
 import type { FlatStep } from '../background/models';
 
@@ -143,8 +144,10 @@ export class GuideEngine {
     const cur = this.current();
     if (!cur) return;
 
-    // Arrived at the destination of the last step (also when the app opens there): the campaign is over.
-    if (this.isLast() && cur.target === areaId) {
+    // Arrived at the destination of the last step, or went past its act (next act not in the guide yet, or the
+    // endgame town): the campaign is over. Also when the app opens there.
+    const reached = this.data.actOf(areaId);
+    if (this.isLast() && (cur.target === areaId || (!!reached && reached > cur.act))) {
       this.setEnded(true);
       return;
     }
@@ -158,7 +161,7 @@ export class GuideEngine {
     // Backwards only when the app opens or after a login, so progress is not undone
     // when the player takes a waypoint back to a previous act.
     const act = this.data.actOf(areaId);
-    if (act && act <= 7 && act !== cur.act && (act > cur.act || backward)) {
+    if (act && act <= CAMPAIGN_ACTS && act !== cur.act && (act > cur.act || backward)) {
       const steps = this.steps();
       let k = steps.findIndex((s) => s.act === act && s.area === areaId);
       if (k < 0) k = steps.findIndex((s) => s.act === act);

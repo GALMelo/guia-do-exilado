@@ -224,7 +224,8 @@ function gameWindowExists() {
  */
 function foregroundInfo() {
   const a = load();
-  if (!a) return { available: false, poeFocused: true, title: '', className: '' };
+  // Fails closed: without focus detection nothing counts as the game (no keys sent, no clipboard read outside PoE2).
+  if (!a) return { available: false, poeFocused: false, title: '', className: '' };
   try {
     const hwnd = a.GetForegroundWindow();
     if (!hwnd) return { available: true, poeFocused: false, title: '', className: '' };
@@ -233,8 +234,8 @@ function foregroundInfo() {
     // The PoE client uses the POEWindowClass class; the PoE2 title is "Path of Exile 2".
     const via = matchGame(className, title) || matchByExe(a, hwnd, title);
     return { available: true, poeFocused: !!via, via: via || '', title, className, gameElevated: !!via && gameElevatedOver(a, hwnd) };
-  } catch (err) {
-    return { available: false, poeFocused: true, title: '', className: '' };
+  } catch {
+    return { available: true, poeFocused: false, title: '', className: '' };
   }
 }
 
@@ -358,13 +359,15 @@ function restoreForeground(hwnd) {
  * command the app put in the clipboard and sends it. One player key = one message,
  * as Exile-UI does. Only called with PoE2 in the foreground.
  */
-function sendChatPaste() {
+function sendChatPaste(heldAccelerator = '') {
   const a = load();
   if (!a) return false;
   const VK_RETURN = 0x0d;
   const VK_CONTROL = 0x11;
   const VK_V = 0x56;
   const KEYUP = 0x0002;
+  // The hotkey's own modifiers may still be held: release them first, or the game gets Alt+Enter / Ctrl+Alt+V.
+  for (const m of modifiersOf(heldAccelerator)) kb(a, MOD_VK[m], KEYUP);
   kb(a, VK_RETURN, 0);
   kb(a, VK_RETURN, KEYUP);
   kb(a, VK_CONTROL, 0);

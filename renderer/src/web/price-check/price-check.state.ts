@@ -7,6 +7,7 @@ import { IconsService } from '../background/icons.service';
 import { I18n } from '../i18n/i18n';
 import { ItemLangService } from '../item-check/item-lang.service';
 import { buildPlan } from './filters/create-plan';
+import { GameTextService } from './game-text.service';
 import type { ItemFilterState, Listing, PricePlan } from './filters/interfaces';
 import { CATALYSTS, applyCatalyst, catalystAmounts, type CatalystType } from './item-editor/price-catalyst';
 import { socketedAugments } from './item-editor/price-extraction';
@@ -24,6 +25,7 @@ export class PriceCheckState {
   private data = inject(PriceDataService);
   private svc = inject(PriceService);
   private itemLang = inject(ItemLangService);
+  private game = inject(GameTextService);
   /** Loads the game icon map (Vaal, Fracturing Orb, bone, essence...). */
   private readonly iconsReady = inject(IconsService).load();
 
@@ -103,7 +105,7 @@ export class PriceCheckState {
     if (orb === null) return null;
     const profit = total - orb;
     if (profit <= 0 || first >= profit) return null;
-    return { total, orb, profit, names: runes.map((r) => (r.count > 1 ? `${r.count}× ${r.name}` : r.name)).join(', ') };
+    return { total, orb, profit, names: runes.map((r) => (r.count > 1 ? `${r.count}× ${this.game.name(r.name)}` : this.game.name(r.name))).join(', ') };
   });
 
   /** Loads what the Σ needs (rune list and prices) when the item has socketed runes. */
@@ -130,6 +132,17 @@ export class PriceCheckState {
   /** Reads the copied item and runs the first search. */
   async start(text: string): Promise<void> {
     const check = ++this.checkNo;
+    try {
+      await this.startCheck(text, check);
+    } catch {
+      // An unexpected error must not leave the window stuck on "preparing" with no message.
+      if (check !== this.checkNo) return;
+      this.preparing.set(false);
+      this.problem.set(this.i18n.t('price.unexpected'));
+    }
+  }
+
+  private async startCheck(text: string, check: number): Promise<void> {
     this.preparing.set(false);
     this.pinned.set(false);
     this.problem.set(null);
@@ -144,6 +157,8 @@ export class PriceCheckState {
     this.catSel.set(null);
     bridge.price.tip(null, 0);
     this.svc.reset();
+    // Game in Portuguese: the lists that show the game text in Portuguese start loading (also for an English item).
+    this.game.prepare();
     // Portuguese client: translates the item text into the English format before reading.
     if (this.itemLang.isPt(text)) {
       this.preparing.set(true); // the first time downloads the Portuguese lists (a few seconds)

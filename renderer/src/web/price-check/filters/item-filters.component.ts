@@ -2,6 +2,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { IconsService } from '../../background/icons.service';
 import { TPipe } from '../../i18n/i18n';
+import { GamePipe } from '../game-text.service';
 import { PriceCheckState } from '../price-check.state';
 import { PriceService } from '../trade/price.service';
 import type { ItemFilterState, NumFilter } from './interfaces';
@@ -21,7 +22,7 @@ interface NumChip {
 
 @Component({
   selector: 'app-item-filters',
-  imports: [TPipe, NumFieldComponent],
+  imports: [TPipe, GamePipe, NumFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './item-filters.component.html',
   styleUrl: './item-filters.component.scss',

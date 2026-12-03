@@ -48,9 +48,14 @@ function titleCase(s) {
     .replace(/'S\b/g, "'s");
 }
 
-const ACT_IDS = [1, 2, 3, 4, 5, 6, 7, 8];
+/**
+ * Act of each list in the source, in order: acts 1 to 4, the three old interludes (left the game, so skipped: null)
+ * and the endgame (8). Check this order when the source adds acts 5 and 6.
+ */
+const ACT_IDS = [1, 2, 3, 4, null, null, null, 8];
 const areas = [];
 areasRaw.forEach((list, i) => {
+  if (!ACT_IDS[i]) return;
   for (const a of list) {
     const id = a.id.toLowerCase();
     if (id.startsWith('expeditionsubarea')) continue;

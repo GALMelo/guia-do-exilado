@@ -7,10 +7,25 @@ import { LogWatcherService } from '../background/log-watcher.service';
 import { PersistedStateService } from './persisted-state.service';
 import type { TimerRun } from '../background/models';
 
-export const TIMER_ACTS = 7; // Acts 1–4 + Interludes 1–3
-const ENDGAME_ACT = 8;
-const LAST_STORY_ACT = 4; // after it come the interludes
+import { CAMPAIGN_ACTS, ENDGAME_ACT } from './campaign-acts';
+
+/** One time slot per story act (1 to 6). */
+export const TIMER_ACTS = CAMPAIGN_ACTS;
+/** Runs saved before 03/12/2026 had 7 slots: acts 1–4 and the three interludes (removed from the game). */
+const LEGACY_SLOTS = 7;
+const LEGACY_LAST_ACT = 4;
 const CSV_FILE = 'campanhas-poe2.csv';
+
+/**
+ * Converts a run saved with the interludes: only acts 1–4 are kept (the campaign now ends there until acts 5 and 6
+ * have a guide). A run that was already past act 4 is done.
+ */
+function migrateRun(r: TimerRun, currentAct = 1): { run: TimerRun; currentAct: number } {
+  if (r.lastAct || r.acts.length !== LEGACY_SLOTS) return { run: r, currentAct };
+  const acts = [...r.acts.slice(0, LEGACY_LAST_ACT), ...Array(TIMER_ACTS - LEGACY_LAST_ACT).fill(0)];
+  const pastLast = currentAct > LEGACY_LAST_ACT;
+  return { run: { ...r, acts, lastAct: LEGACY_LAST_ACT, finished: r.finished || pastLast }, currentAct: Math.min(currentAct, LEGACY_LAST_ACT) };
+}
 
 export function formatSeconds(total: number): string {
   const s = Math.max(0, Math.floor(total));
@@ -67,10 +82,17 @@ export class TimerService {
     return this.pauseReason() ? 'paused' : 'running';
   });
 
+  /** Last act of the campaign right now: the last one with guide steps (4 until acts 5 and 6 get theirs). */
+  readonly lastAct = computed(() => {
+    const steps = this.data.allSteps();
+    // Guide not loaded yet: no act counts as the last one, so an early area change does not end the run.
+    return steps.length ? Math.min(TIMER_ACTS, Math.max(1, ...steps.map((s) => s.act))) : TIMER_ACTS;
+  });
+
   readonly actSeconds = computed(() => {
     const r = this.run();
     if (!r) return 0;
-    return r.finished ? r.acts[TIMER_ACTS - 1] ?? 0 : r.acts[this.currentAct() - 1] ?? 0;
+    return r.finished ? r.acts[(r.lastAct ?? this.lastAct()) - 1] ?? 0 : r.acts[this.currentAct() - 1] ?? 0;
   });
   readonly totalSeconds = computed(() => (this.run()?.acts ?? []).reduce((a, b) => a + b, 0));
   readonly totalLabel = computed(() => formatSeconds(this.totalSeconds()));
@@ -78,10 +100,15 @@ export class TimerService {
 
   init(): void {
     const st = this.state.get().timer;
-    this.run.set(st.run);
-    this.currentAct.set(st.currentAct || 1);
+    const cur = st.run ? migrateRun(st.run, st.currentAct || 1) : { run: null, currentAct: st.currentAct || 1 };
+    this.run.set(cur.run);
+    this.currentAct.set(cur.currentAct);
     this.manualPause.set(!!st.manualPause);
-    this.history.set(this.state.get().history);
+    const history = this.state.get().history.map((r) => migrateRun(r).run);
+    // A run that was in an interlude when the app updated is a finished campaign now: it goes into the records too.
+    const ended = cur.run && cur.run.finished && st.run && !st.run.finished ? cur.run : null;
+    this.history.set(ended && !history.some((r) => r.id === ended.id) ? [ended, ...history].slice(0, 50) : history);
+    if (cur.run !== st.run) this.persist(true);
 
     this.log.areaEntered$.subscribe((ev) => this.onArea(ev.areaId));
     this.log.levelUp$.subscribe((ev) => this.onLevel(ev.character, ev.level));
@@ -95,7 +122,7 @@ export class TimerService {
       this.persist();
       return;
     }
-    const act = Math.min(TIMER_ACTS, Math.max(1, this.data.actOf(this.log.areaId()) ?? 1));
+    const act = Math.min(this.lastAct(), Math.max(1, this.data.actOf(this.log.areaId()) ?? 1));
     this.run.set({ id: crypto.randomUUID(), startedAt: new Date().toISOString(), acts: Array(TIMER_ACTS).fill(0), finished: false, character: this.log.character() || undefined });
     this.currentAct.set(act);
     this.manualPause.set(false);
@@ -138,7 +165,7 @@ export class TimerService {
     if (r.character === character) {
       // The run owner levelling up in a later act confirms a jump that onArea does not accept on its own (app closed for a while).
       const act = this.data.actOf(this.log.areaId()) ?? 0;
-      if (act < ENDGAME_ACT && act > this.currentAct()) this.enterAct(act);
+      if (act <= this.lastAct() && act > this.currentAct()) this.enterAct(act);
       return;
     }
     if (!r.character) {
@@ -183,14 +210,14 @@ export class TimerService {
     if (!r || r.finished) return;
     const act = this.data.actOf(areaId);
     if (!act) return;
-    if (act >= ENDGAME_ACT) {
-      // Only ends a run that got to the last act: another character standing in the endgame town does not finish the campaign.
-      if (this.currentAct() >= TIMER_ACTS) this.finish();
+    if (act >= ENDGAME_ACT || act > this.lastAct()) {
+      // Past the last act (next act without a guide yet, or the endgame town): the campaign is over. Only for a run
+      // that got to the last act: another character standing there does not finish the campaign.
+      if (this.currentAct() >= this.lastAct()) this.finish();
       return;
     }
-    // One act at a time (the interludes, after act 4, in any order): a bigger jump is most likely another character.
-    const next = act === this.currentAct() + 1 || (this.currentAct() >= LAST_STORY_ACT && act > LAST_STORY_ACT);
-    if (act > this.currentAct() && next) this.enterAct(act);
+    // One act at a time: a bigger jump is most likely another character.
+    if (act === this.currentAct() + 1) this.enterAct(act);
   }
 
   /** New act: closes the previous act's split and exports the CSV. */
@@ -203,7 +230,8 @@ export class TimerService {
   private finish(): void {
     const r = this.run();
     if (!r) return;
-    const done = { ...r, finished: true };
+    // A run started before new acts got a guide may have gone further than the last act it was made with.
+    const done = { ...r, finished: true, lastAct: Math.max(r.lastAct ?? this.lastAct(), this.currentAct()) };
     this.run.set(done);
     this.history.update((h) => [done, ...h.filter((x) => x.id !== done.id)].slice(0, 50));
     this.persist(true);

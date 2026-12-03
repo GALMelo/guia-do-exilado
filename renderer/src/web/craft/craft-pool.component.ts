@@ -1,7 +1,7 @@
 // Modifier pool: chance of each modifier and where the others come from.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { I18n, TPipe } from '../i18n/i18n';
-import { essenceType, genericText, poolGroups, sideOf, tierOf } from './craft-engine';
+import { chaosPoolItem, essenceType, genericText, poolGroups, sideOf, tierOf } from './craft-engine';
 import type { CraftMod, Material, Rarity } from './craft-types';
 import { CraftState } from './craft.state';
 
@@ -29,6 +29,8 @@ export class CraftPoolComponent {
     if (rarity === 'normal') rarity = m?.action === 'alchemy' ? 'rare' : 'magic';
     else if (rarity === 'magic' && m?.action === 'regal') rarity = 'rare';
     const side = adds && m && os.length && os.every((o) => o.actions.includes(m.action)) ? sideOf(os) : undefined;
+    // Chaos: the omen picks the side that loses a modifier; the new one can land on either side.
+    if (m?.action === 'chaos') return poolGroups(chaosPoolItem(it, side), d, { minLvl: m.minLvl ?? 0, rarity });
     return poolGroups(it, d, { minLvl: adds ? (m?.minLvl ?? 0) : 0, side, rarity });
   });
 

@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { bridge } from '../background/bridge';
-import { buildDicts, buildNameMap, buildStatMap, isPtItemText, translateItemText, type PtDicts } from '../../parser/item-lang';
+import { buildDicts, buildNameMap, buildStatMap, buildStatTexts, isPtItemText, translateItemText, type PtDicts } from '../../parser/item-lang';
+import { buildGameDicts, type GameDicts } from '../../parser/item-lang-game';
 
 /**
  * Items copied on a Portuguese client are turned into English text before being read (item info, maps, price).
@@ -12,6 +13,7 @@ export class ItemLangService {
   /** Changes when the dictionaries are ready (makes the already open item be read again). */
   readonly ready = signal(false);
   private dicts: PtDicts | null = null;
+  private game: GameDicts | null = null;
   private loading: Promise<string | null> | null = null;
 
   /** Loads once; returns the error message (or null). */
@@ -34,13 +36,19 @@ export class ItemLangService {
     // The names come with the app: if they are missing, item and base names would silently stay untranslated.
     if (!names || typeof names !== 'object') return 'names-pt.json';
     const tradeNames = buildNameMap(en.data.items as never, pt.data.items as never, en.data.static as never, pt.data.static as never);
-    this.dicts = buildDicts(names, buildStatMap(pt.data.stats as never, en.data.stats as never), tradeNames);
+    this.dicts = { ...buildDicts(names, buildStatMap(pt.data.stats as never, en.data.stats as never), tradeNames), byId: buildStatTexts(pt.data.stats as never, en.data.stats as never) };
     this.ready.set(true);
     return null;
   }
 
   isPt(raw: string): boolean {
     return isPtItemText(raw);
+  }
+
+  /** English → Portuguese lists to show game text in Portuguese (null until the dictionaries load). */
+  gameDicts(): GameDicts | null {
+    if (!this.dicts) return null;
+    return (this.game ??= buildGameDicts(this.dicts));
   }
 
   /** English text; if the text is not Portuguese, or the dictionaries have not loaded yet, returns it as it came. */

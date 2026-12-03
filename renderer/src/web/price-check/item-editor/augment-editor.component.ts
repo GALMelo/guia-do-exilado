@@ -2,13 +2,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { bridge } from '../../background/bridge';
 import { TPipe } from '../../i18n/i18n';
+import { GamePipe } from '../game-text.service';
 import { ClickOutsideDirective } from '../../ui/click-outside.directive';
 import { PriceCheckState } from '../price-check.state';
 import { PriceDataService } from '../trade/price-data.service';
 
 @Component({
   selector: 'app-augment-editor',
-  imports: [TPipe, ClickOutsideDirective],
+  imports: [TPipe, GamePipe, ClickOutsideDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './augment-editor.component.html',
   styleUrl: './augment-editor.component.scss',

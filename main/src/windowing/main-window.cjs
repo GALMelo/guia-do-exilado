@@ -103,6 +103,7 @@ function createMainWindow() {
     }
     shared.overGame = false;
     shared.mainWin.setAlwaysOnTop(false);
+    gameFocus.forgetGame();
     // Clicked on the game: the Guide goes away (still in the tray).
     setTimeout(() => {
       if (!shared.overGame && foregroundInfo().poeFocused) shared.mainWin?.hide();

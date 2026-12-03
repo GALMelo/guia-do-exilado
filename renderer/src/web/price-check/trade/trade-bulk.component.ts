@@ -1,6 +1,7 @@
 // Offers of the exchange market (currencies, fragments, essences...).
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { I18n, TPipe } from '../../i18n/i18n';
+import { GamePipe } from '../game-text.service';
 import { PriceService } from './price.service';
 
 /** How many offers of the chosen payment currency are shown. */
@@ -8,7 +9,7 @@ const MAX_ROWS = 12;
 
 @Component({
   selector: 'app-trade-bulk',
-  imports: [TPipe],
+  imports: [TPipe, GamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trade-bulk.component.html',
   styleUrl: './trade-bulk.component.scss',

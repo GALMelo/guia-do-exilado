@@ -94,6 +94,27 @@ app.on('before-quit', () => {
   shared.quitting = true;
 });
 
+/** Errors thrown by a recurring timer are logged once per message instead of breaking every tick. */
+const loggedTickErrors = new Set();
+/** Messages that change on every tick (with a number in them) stop being logged after this many. */
+const MAX_TICK_ERRORS = 50;
+function safeTick(name, fn) {
+  return () => {
+    try {
+      fn();
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (loggedTickErrors.has(name + msg) || loggedTickErrors.size >= MAX_TICK_ERRORS) return;
+      loggedTickErrors.add(name + msg);
+      dlog('erro no timer', { timer: name, msg, at: String(err?.stack || '').split(/\r?\n/)[1]?.trim() || '' });
+    }
+  };
+}
+
+// Last net for errors outside any try: logged (Electron would otherwise show an error dialog over the game).
+process.on('uncaughtException', (err) => dlog('erro não tratado', { msg: String(err?.message || err), at: String(err?.stack || '').split(/\r?\n/)[1]?.trim() || '' }));
+process.on('unhandledRejection', (err) => dlog('promessa rejeitada sem tratamento', { msg: String(err?.message || err) }));
+
 app.whenReady().then(() => {
   splashWindow.showSplash();
   const dataDir = app.getPath('userData');
@@ -131,9 +152,9 @@ app.whenReady().then(() => {
   clipboardWatch.startClipboardWatch();
 
   // Log reading starts when the UI calls `log:restart` (ready to receive events).
-  envTimer = setInterval(gameFocus.pollEnv, 1000);
+  envTimer = setInterval(safeTick('pollEnv', () => gameFocus.pollEnv()), 1000);
   // Game focus is checked every 250 ms so hotkeys apply as soon as the game gains focus.
-  focusTimer = setInterval(() => gameFocus.syncHotkeys(), 250);
+  focusTimer = setInterval(safeTick('syncHotkeys', () => gameFocus.syncHotkeys()), 250);
 
   if (process.env.GDE_SNAPSHOT_DIR) snapshot.runSnapshot();
 });

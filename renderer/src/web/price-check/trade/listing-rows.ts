@@ -1,5 +1,5 @@
 // Turns the trade site's listings into the rows of the price window. Pure functions (no Angular, no network).
-import { toTip } from './price-tip';
+import { cleanMarkup, toTip } from './price-tip';
 import type { FetchedItem, ListingRow } from './price.models';
 
 /** What the row builder needs from the price service. */
@@ -43,7 +43,8 @@ export function toListingRows(items: FetchedItem[], ctx: ListingContext): Listin
   return items.map((r) => {
     const price = r.listing.price;
     const cur = price ? ctx.currency(price.currency) : undefined;
-    const prop = (name: string) => r.item.properties?.find((p) => p.name === name)?.values?.[0]?.[0];
+    // PoE2 names some properties with markup ("[Quality]"), so compare the clean name.
+    const prop = (name: string) => r.item.properties?.find((p) => cleanMarkup(p.name) === name)?.values?.[0]?.[0];
     const num = (v: string | undefined) => (v ? Number(/-?\d+/.exec(v)?.[0]) || null : null);
     return {
       id: r.id,

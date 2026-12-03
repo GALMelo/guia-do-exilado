@@ -13,9 +13,9 @@ const overlays = require('../windowing/overlays.cjs');
 let watcher;
 let autoDetectTimer = null;
 
-/** Campaign areas (Acts 1–4 and Interludes). Atlas, hideout and endgame towns are left out. */
+/** Campaign areas (Acts 1–6). Atlas, hideout and endgame towns are left out. */
 function isCampaignArea(id) {
-  return /^(g[1-4]|p[1-3])_/.test(id || '');
+  return /^g[1-6]_/.test(id || '');
 }
 
 function resolveLogFile() {

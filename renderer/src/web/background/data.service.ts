@@ -185,14 +185,16 @@ export class DataService {
     return swapGameTerms(out, mode);
   }
 
-  /** Act (1..7) of an area from the log; 8 = endgame. */
+  /**
+   * Act (1..6) of an area from the log; 8 = endgame. Areas of acts not in the data yet (5 and 6) come from the id (g5_, g6_).
+   * The old interludes (p1_ to p3_) left the game and no longer count as campaign.
+   */
   actOf(areaId: string | null | undefined): number | null {
     if (!areaId) return null;
     const a = this.area(areaId);
     if (a) return a.act;
-    const m = /^c?_?g(\d)_/.exec(areaId) || /^p(\d)_/.exec(areaId);
-    if (!m) return null;
-    return areaId.startsWith('p') ? 4 + Number(m[1]) : Number(m[1]);
+    const m = /^c?_?g(\d)_/.exec(areaId);
+    return m ? Number(m[1]) : null;
   }
 
   isTown(areaId: string | null | undefined): boolean {

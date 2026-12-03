@@ -17,6 +17,8 @@ const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'br.pathofexile.com', 'poe
 /** Portuguese trade site: only the modifier list, to translate items copied from a Portuguese client. */
 const GGG_PT = 'https://br.pathofexile.com';
 const MAX_WAIT_MS = 1500;
+/** Longest wait for one answer of the trade site or poe.ninja. */
+const REQUEST_TIMEOUT_MS = 15000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 /** poe.ninja prices stay in memory only. Same rhythm as Awakened PoE Trade: checked every 4 min, downloaded
  *  again after 31 min and only for what was used in the last 20 min. */
@@ -152,6 +154,8 @@ class TradeClient {
         body: body ? JSON.stringify(body) : undefined,
         // `fresh`: do not accept a copy still kept by the browser engine.
         ...(fresh ? { cache: 'no-cache' } : {}),
+        // A stalled answer must not leave the price window waiting forever (covers reading the body too).
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (err) {
       throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
@@ -163,7 +167,12 @@ class TradeClient {
       if (g) g.blockedUntil = Date.now() + retry * 1000;
       throw new TradeError(tr(`Limite de pesquisas atingido. Aguarde ${retry} s.`, `Search limit reached. Wait ${retry} s.`), { retry });
     }
-    const text = await res.text();
+    let text = '';
+    try {
+      text = await res.text();
+    } catch (err) {
+      throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
+    }
     let json = null;
     try {
       json = JSON.parse(text);

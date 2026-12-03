@@ -1,12 +1,13 @@
 // Name of the checked item, colored by rarity.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TPipe } from '../../i18n/i18n';
+import { GamePipe } from '../game-text.service';
 import { PriceCheckState } from '../price-check.state';
 import { PriceService } from '../trade/price.service';
 
 @Component({
   selector: 'app-item-title',
-  imports: [TPipe],
+  imports: [TPipe, GamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './item-title.component.html',
   styleUrl: './item-title.component.scss',

@@ -189,6 +189,11 @@ export interface TimerRun {
   finished: boolean;
   /** Character that owns the run (when another new character comes in, the run restarts). */
   character?: string;
+  /**
+   * Last act the campaign had when the run was made (4 while acts 5 and 6 have no guide). Records only compare runs
+   * with the same last act. Missing on runs saved before 03/12/2026 (they are converted on load).
+   */
+  lastAct?: number;
 }
 
 export interface PersistedState {

@@ -1,6 +1,7 @@
 // Catalyst editor (rings, amulets and jewels), like Exiled Exchange 2.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TPipe } from '../../i18n/i18n';
+import { GamePipe } from '../game-text.service';
 import { ClickOutsideDirective } from '../../ui/click-outside.directive';
 import { PriceCheckState } from '../price-check.state';
 import { PriceDataService } from '../trade/price-data.service';
@@ -9,7 +10,7 @@ import { CATALYSTS, canCatalyst } from './price-catalyst';
 
 @Component({
   selector: 'app-catalyst-editor',
-  imports: [TPipe, ClickOutsideDirective],
+  imports: [TPipe, GamePipe, ClickOutsideDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalyst-editor.component.html',
   styleUrl: './catalyst-editor.component.scss',

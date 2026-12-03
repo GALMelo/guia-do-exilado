@@ -74,9 +74,10 @@ export class CampaignState {
     });
   });
 
-  /** Best finished campaign (shortest total time), if any. */
+  /** Best finished campaign (shortest total time), if any. Only runs made with the same last act are comparable. */
   readonly best = computed(() => {
-    const done = this.timer.history().filter((r) => r.finished);
+    const last = this.timer.lastAct();
+    const done = this.timer.history().filter((r) => r.finished && (r.lastAct ?? last) === last);
     if (!done.length) return null;
     return done.reduce((a, b) => (a.acts.reduce((x, y) => x + y, 0) <= b.acts.reduce((x, y) => x + y, 0) ? a : b));
   });

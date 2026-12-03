@@ -26,8 +26,7 @@ export class I18n {
     return text;
   }
 
-  actLabel(act: number, short = false): string {
-    if (act >= 5 && act <= 7) return this.t(short ? 'act.interludeShort' : 'act.interlude', { n: act - 4 });
+  actLabel(act: number): string {
     return this.t('act.short', { n: act });
   }
 }

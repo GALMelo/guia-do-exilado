@@ -11,6 +11,7 @@ import {
 import { bridge } from '../../background/bridge';
 import { ConfigService } from '../../background/config.service';
 import { I18n, TPipe } from '../../i18n/i18n';
+import { GamePipe, GameTextService } from '../game-text.service';
 import type { PricePlan } from '../filters/interfaces';
 import { PriceService, type ListingRow } from './price.service';
 
@@ -40,7 +41,7 @@ export interface Extraction {
 
 @Component({
   selector: 'app-trade-listing',
-  imports: [TPipe],
+  imports: [TPipe, GamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trade-listing.component.html',
   styleUrl: './trade-listing.component.scss',
@@ -49,6 +50,7 @@ export class TradeListingComponent {
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
   protected svc = inject(PriceService);
+  private game = inject(GameTextService);
 
   readonly plan = input.required<PricePlan>();
   readonly extraction = input<Extraction | null>(null);
@@ -59,6 +61,11 @@ export class TradeListingComponent {
   protected readonly rows = computed(() => this.svc.listings().slice(0, MAX_ROWS));
   protected readonly moreOnSite = computed(() => this.svc.total() > this.rows().length);
   protected readonly hasGemCols = computed(() => !!this.plan().gem);
+  /** Support gems have no level: the column only shows when some listing has one. */
+  protected readonly hasGemLevel = computed(() => this.hasGemCols() && this.rows().some((r) => r.level != null));
+  protected readonly hasQuality = computed(() => this.hasGemCols() && this.rows().some((r) => r.quality != null));
+  /** Gems always come with item level 0 and waystones use their tier, so neither shows it. */
+  protected readonly hasItemLevel = computed(() => !this.plan().isWaystone && !this.hasGemCols());
   protected readonly hasDps = computed(() => this.rows().some((r) => r.dps));
   protected readonly showSeller = computed(() => this.cfg.config().price.showSeller);
 
@@ -67,9 +74,10 @@ export class TradeListingComponent {
     [
       COLUMN.preview,
       COLUMN.price,
-      ...(this.hasGemCols() ? [COLUMN.gemLevel, COLUMN.quality] : []),
+      ...(this.hasGemLevel() ? [COLUMN.gemLevel] : []),
+      ...(this.hasQuality() ? [COLUMN.quality] : []),
       ...(this.hasDps() ? [COLUMN.dps] : []),
-      ...(this.plan().isWaystone ? [] : [COLUMN.itemLevel]),
+      ...(this.hasItemLevel() ? [COLUMN.itemLevel] : []),
       ...(this.showSeller() ? [COLUMN.seller] : []),
       COLUMN.listed,
       COLUMN.action,
@@ -87,7 +95,7 @@ export class TradeListingComponent {
     }
     const rowEl = (ev?.currentTarget as HTMLElement | undefined)?.closest('.tr');
     this.tipId.set(row.id);
-    bridge.price.tip(row.tip, rowEl?.getBoundingClientRect().top ?? 0);
+    bridge.price.tip(this.game.tip(row.tip ?? null), rowEl?.getBoundingClientRect().top ?? 0);
   }
 
   protected statusTitle(status: 'online' | 'afk' | 'offline'): string {

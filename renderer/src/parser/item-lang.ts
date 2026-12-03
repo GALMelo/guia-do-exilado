@@ -22,6 +22,23 @@ export interface PtDicts {
   names: Map<string, string>;
   /** Exact English name on the site (with apostrophes), by the name without apostrophes and lowercase. */
   exact?: Map<string, string>;
+  /** Modifier text of each trade id in both languages (to show the game text in Portuguese). */
+  byId?: StatTexts;
+}
+
+export interface StatTexts {
+  pt: Map<string, string>;
+  en: Map<string, string>;
+}
+
+/** Text of each trade id in Portuguese and in English (pseudo mods included). */
+export function buildStatTexts(ptStats: { entries: { id: string; text: string }[] }[], enStats: { entries: { id: string; text: string }[] }[]): StatTexts {
+  const read = (groups: { entries: { id: string; text: string }[] }[]) => {
+    const m = new Map<string, string>();
+    for (const g of groups) for (const e of g.entries) if (!m.has(e.id)) m.set(e.id, e.text);
+    return m;
+  };
+  return { pt: read(ptStats), en: read(enStats) };
 }
 
 export interface StatCand {
@@ -78,8 +95,12 @@ const ESCAPE = /[.*+?^${}()|[\]\\]/g;
 
 /** Expression that recognizes the Portuguese text with numbers in place of the "#" (fixed numbers of the text stay exact). */
 function candRegex(c: StatCand): RegExp {
-  if (c.re) return c.re;
-  const src = c.pt
+  return (c.re ??= templateRegex(c.pt));
+}
+
+/** Expression that recognizes a trade site text ("+#% to X") filled with the item numbers; one group per "#". */
+export function templateRegex(template: string): RegExp {
+  const src = template
     .replace(/ㅤ/g, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -89,7 +110,7 @@ function candRegex(c: StatCand): RegExp {
     .map((p, i, a) => (i < a.length - 1 && (i === 0 || p.length > 1) ? p.replace(/\\\+$|-$/, '') : p))
     .join(NUM)
     .replace(/ /g, '\\s+');
-  return (c.re = new RegExp('^' + src + '$', 'i'));
+  return new RegExp('^' + src + '$', 'i');
 }
 
 type Entries = { id?: string; entries?: { name?: string; type?: string; text?: string }[] }[];
@@ -189,8 +210,8 @@ export function buildDicts(
   return { statPtToEn, classes: rev(names.classes), bases: rev(names.bases), uniques: rev(names.uniques), items: rev(names.items), names: tradeNames, exact };
 }
 
-/** "Key: value" label in Portuguese → English. Used on property lines. */
-const LABELS: Record<string, string> = {
+/** "Key: value" label in Portuguese → English. Used on property lines (and reversed to show them in Portuguese). */
+export const LABELS: Record<string, string> = {
   'Classe do Item': 'Item Class',
   Raridade: 'Rarity',
   'Nível do Item': 'Item Level',
@@ -310,7 +331,9 @@ function translateModLine(line: string, d: PtDicts): string {
   return filled;
   };
   // "Tem 2 espaços de patuá" on the item, "Tem # espaço de patuá" on the site: if not found, tries again with the words in singular.
-  const filled = tryBody(body) || tryBody(body.replace(/\b(\p{L}{3,})s\b/gu, '$1'));
+  // "Alcance de projétil reduzido em 50%": the site only has the "aumentado" text (in English, "reduced" is the same id).
+  const reduced = /\breduzid([oa]s?)\b/.test(body) ? tryBody(body.replace(/\breduzid([oa]s?)\b/, 'aumentad$1')) : '';
+  const filled = tryBody(body) || tryBody(body.replace(/\b(\p{L}{3,})s\b/gu, '$1')) || reduced.replace(/\bincreased\b/, 'reduced');
   if (!filled) return line;
   return filled + unscal + suffix;
 }
@@ -324,6 +347,21 @@ function translateProperty(line: string, d: PtDicts): string | null {
   if (label === 'Rarity') value = RARITY[value.trim()] ?? value;
   if (label === 'Item Class') value = d.classes.get(value.trim()) ?? value;
   return `${label}: ${value}`;
+}
+
+/** English base of a Portuguese magic item name: the longest known base name found whole inside the line. */
+function magicBasePt(line: string, d: PtDicts): string | null {
+  let best = '';
+  for (const pt of d.bases.keys()) {
+    if (pt.length <= best.length) continue;
+    const at = line.indexOf(pt);
+    if (at < 0) continue;
+    // Whole words only ("Anel" must not match inside "Anelado").
+    const before = at === 0 || line[at - 1] === ' ';
+    const after = at + pt.length === line.length || line[at + pt.length] === ' ';
+    if (before && after) best = pt;
+  }
+  return best ? (d.bases.get(best) ?? null) : null;
 }
 
 /**
@@ -357,6 +395,15 @@ export function translateItemText(raw: string, d: PtDicts): string {
       }
       nameLines++;
       const known = d.uniques.get(line) ?? d.bases.get(line) ?? d.items.get(line) ?? d.names.get(line);
+      if (!known && rarity === 'Magic') {
+        // A magic item has one line with the affix names around the base, in Portuguese word order: the line becomes
+        // the English base (the parser would otherwise keep a Portuguese base and the "base" search would find nothing).
+        const base = magicBasePt(line, d);
+        if (base) {
+          out.push(base);
+          continue;
+        }
+      }
       // A rare's random name is not in the lists: stays as it came.
       out.push(known ? (d.exact?.get(known.toLowerCase().replace(/[’']/g, '')) ?? known) : line);
       continue;
@@ -387,6 +434,12 @@ export function translateItemText(raw: string, d: PtDicts): string {
     const prop = translateProperty(line, d);
     if (prop) {
       out.push(prop);
+      continue;
+    }
+    // Tablet: "Restam 8 utilizações" (the site only has it as a pseudo mod, so it is not in the modifier lists).
+    const uses = /^Resta(?:m)? (\d+) utiliza[çc](?:ão|ões)$/.exec(line);
+    if (uses) {
+      out.push(`${uses[1]} ${uses[1] === '1' ? 'use' : 'uses'} remaining`);
       continue;
     }
     if (line.startsWith('Encaixes: ')) {

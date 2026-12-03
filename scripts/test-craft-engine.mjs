@@ -145,5 +145,24 @@ console.log('motor OK');
   assert.equal(E.apply(fresh(), data, serle, [], rnd).ok, true);
   const s2 = E.apply(E.apply(fresh(), data, serle, [], rnd).item, data, serle, [], rnd);
   assert.equal(s2.key, 'craft.err.limited', 'Serle só 1');
+  // Only Serle's Triumph adds the extra suffix; Astrid only adds the 2nd essence.
+  const rare = (it) => ({ ...it, rarity: 'rare' });
+  assert.equal(E.sideMax(rare(s1.item), 2), 3, 'Astrid não dá sufixo extra');
+  assert.equal(E.totalMax(rare(s1.item)), 6);
+  const sr = E.apply(fresh(), data, serle, [], rnd).item;
+  assert.equal(E.sideMax(rare(sr), 2), 4, 'Serle dá +1 sufixo');
+  assert.equal(E.sideMax(rare(sr), 1), 3, 'Serle não mexe nos prefixos');
 }
 console.log('ok (runas presas)');
+
+// Chaos pool: a full rare still shows chances (one modifier taken out first), and the original item is not touched.
+{
+  let full = { ...fresh(), rarity: 'rare', mods: [] };
+  for (let i = 0; i < 6; i++) { const x = E.apply(full, data, cur('exalt'), [], rnd); assert.ok(x.ok, 'exalt cheio ' + i); full = x.item; }
+  assert.equal(full.mods.length, 6);
+  const c = E.chaosPoolItem(full);
+  assert.equal(c.mods.length, 5, 'Chaos tira um modificador antes de sortear');
+  assert.equal(full.mods.length, 6, 'o item original não muda');
+  assert.ok(E.poolGroups(c, data, { rarity: 'rare' }).totalWeight > 0, 'raro cheio ainda mostra chances no Chaos');
+  console.log('ok (chaos)');
+}

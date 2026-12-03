@@ -17,7 +17,7 @@
               @if (r.icon) {
                 <img [src]="r.icon" alt="" />
               }
-              <span class="an">{{ r.name }}</span>
+              <span class="an">{{ r.name | game }}</span>
               <span class="at">{{ r.tags }}{{ r.unit !== null ? ' · ' + svc.format(r.unit) : '' }}</span>
             </button>
           }

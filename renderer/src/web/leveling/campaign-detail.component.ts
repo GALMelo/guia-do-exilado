@@ -7,6 +7,7 @@ import { I18n, TPipe } from '../i18n/i18n';
 import { GuideTextComponent, RewardLineComponent } from '../ui/guide-text.component';
 import { IconComponent } from '../ui/icon.component';
 import { SceneComponent } from '../ui/scene.component';
+import { ENDGAME_ACT } from './campaign-acts';
 import { CampaignState } from './campaign.state';
 import { GuideEngine } from './guide-engine.service';
 import { RewardsService } from './rewards.service';
@@ -33,8 +34,8 @@ export class CampaignDetailComponent {
   /** Act illustration: art/act-<n>.webp. */
   protected artUrl(act?: number): string | null {
     if (!act) return null;
-    // The game has 4 acts + 3 interludes (1–7); the endgame town (act 8 in the data) uses the Interlude 3 art.
-    const file = `art/act-${Math.min(act, 7)}.webp`;
+    // One picture per story act (art/act-<n>.webp); the endgame town (act 8 in the data) has its own.
+    const file = act >= ENDGAME_ACT ? 'art/endgame.webp' : `art/act-${act}.webp`;
     return this.state.artMissing().has(file) ? null : file;
   }
 

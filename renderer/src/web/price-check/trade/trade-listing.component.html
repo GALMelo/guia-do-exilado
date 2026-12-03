@@ -3,14 +3,16 @@
     <div class="th">
       <span></span>
       <span>{{ 'price.th.price' | t }}</span>
-      @if (hasGemCols()) {
+      @if (hasGemLevel()) {
         <span>{{ 'price.lvl' | t }}</span>
+      }
+      @if (hasQuality()) {
         <span>{{ 'price.th.quality' | t }}</span>
       }
       @if (hasDps()) {
         <span>{{ 'price.th.dps' | t }}</span>
       }
-      @if (!plan().isWaystone) {
+      @if (hasItemLevel()) {
         <span>{{ 'price.th.ilvl' | t }}</span>
       }
       @if (showSeller()) {
@@ -30,7 +32,7 @@
           @if (r.image) {
             <img [src]="r.image" alt="" class="ico s" />
           }
-          <small>{{ r.currencyText }}</small>
+          <small>{{ r.currencyText | game }}</small>
           @if (r.instant) {
             <span class="inst" [title]="'price.instant' | t">⚡</span>
           }
@@ -47,14 +49,16 @@
             <small class="x2 bad">{{ 'price.gone' | t }}</small>
           }
         </span>
-        @if (hasGemCols()) {
-          <span class="c-m">{{ r.level ?? '' }}</span>
-          <span class="c-m">{{ r.quality ?? '' }}</span>
+        @if (hasGemLevel()) {
+          <span class="c-m" [class.bad]="r.corrupted">{{ r.level ?? '' }}{{ r.corrupted ? '*' : '' }}</span>
+        }
+        @if (hasQuality()) {
+          <span class="c-m" [class.bad]="r.corrupted && !hasGemLevel()">{{ r.quality ?? '' }}{{ r.corrupted && !hasGemLevel() ? '*' : '' }}</span>
         }
         @if (hasDps()) {
           <span class="c-m dps">{{ r.dps ? rate(r.dps) : '' }}</span>
         }
-        @if (!plan().isWaystone) {
+        @if (hasItemLevel()) {
           <span class="c-m" [class.bad]="r.corrupted">{{ r.ilvl ?? '' }}{{ r.corrupted ? '*' : '' }}</span>
         }
         @if (showSeller()) {
@@ -73,6 +77,9 @@
       </div>
     }
   </div>
+  @if (svc.simplified()) {
+    <p class="note">{{ 'price.simplifiedNote' | t }}</p>
+  }
   @if (svc.likelyFixed() && plan().filters.currency !== 'exalted_divine') {
     <p class="note fixed">
       {{ 'price.fixedNote' | t }}

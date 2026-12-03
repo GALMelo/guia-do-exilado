@@ -18,6 +18,9 @@ const { pipeline } = require('node:stream/promises');
 const { tr } = require('./lang.cjs');
 
 const REPO = 'zahduk/guia-do-exilado';
+/** Longest wait for the release check, and longest time the installer download may go without receiving any data. */
+const CHECK_TIMEOUT_MS = 15000;
+const DOWNLOAD_STALL_MS = 60 * 1000;
 const HEADERS = { 'User-Agent': 'guia-do-exilado-updater', Accept: 'application/vnd.github+json' };
 
 function parseVersion(v) {
@@ -59,7 +62,7 @@ class Updater {
     if (this.busy) return this.status;
     this.set({ state: 'checking', error: undefined });
     try {
-      const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: HEADERS });
+      const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: HEADERS, signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
       if (res.status === 404) {
         this.set({ state: 'none', checkedAt: Date.now() });
         return this.status;
@@ -93,8 +96,24 @@ class Updater {
   async download(asset, dest) {
     const url = new URL(asset.browser_download_url);
     if (url.hostname !== 'github.com') throw new Error(tr('Endereço de download inesperado', 'Unexpected download address'));
-    const res = await fetch(url, { headers: { 'User-Agent': HEADERS['User-Agent'] }, redirect: 'follow' });
-    if (!res.ok || !res.body) throw new Error(tr('Falha no download (', 'Download failed (') + res.status + ')');
+    // Aborts only a stalled download (no data for a while): a slow connection that keeps progressing is not cut.
+    const ctl = new AbortController();
+    let stall = setTimeout(() => ctl.abort(), DOWNLOAD_STALL_MS);
+    const alive = () => {
+      clearTimeout(stall);
+      stall = setTimeout(() => ctl.abort(), DOWNLOAD_STALL_MS);
+    };
+    let res;
+    try {
+      res = await fetch(url, { headers: { 'User-Agent': HEADERS['User-Agent'] }, redirect: 'follow', signal: ctl.signal });
+    } catch (err) {
+      clearTimeout(stall);
+      throw err;
+    }
+    if (!res.ok || !res.body) {
+      clearTimeout(stall);
+      throw new Error(tr('Falha no download (', 'Download failed (') + res.status + ')');
+    }
     const total = Number(res.headers.get('content-length')) || asset.size || 0;
     const tmp = dest + '.part';
     const hash = crypto.createHash('sha256');
@@ -102,6 +121,7 @@ class Updater {
     let lastEmit = 0;
     const meter = new Transform({
       transform: (chunk, _enc, next) => {
+        alive();
         hash.update(chunk);
         done += chunk.length;
         if (Date.now() - lastEmit > 250) {
@@ -119,8 +139,10 @@ class Updater {
       const digest = String(asset.digest || '');
       if (!digest.startsWith('sha256:')) throw new Error(tr('A Release não informa o SHA-256 do arquivo; atualização recusada por segurança.', 'The release does not provide the file SHA-256; update refused for safety.'));
       if (digest.slice(7).toLowerCase() !== hash.digest('hex')) throw new Error(tr('Arquivo corrompido (SHA-256 diferente)', 'Corrupted file (SHA-256 mismatch)'));
+      clearTimeout(stall);
       fs.renameSync(tmp, dest);
     } catch (err) {
+      clearTimeout(stall);
       try {
         fs.rmSync(tmp, { force: true });
       } catch {

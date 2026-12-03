@@ -34,6 +34,8 @@ export class PriceService {
   readonly reference = signal<NinjaRef | null>(null);
   readonly queryId = signal('');
   readonly searched = signal(false);
+  /** The site found the search too complex and it ran again simpler ("any origin" mods as normal, unchecked ones left out). */
+  readonly simplified = signal(false);
   /** Currencies (id → value in Divine) and poe.ninja rates. */
   private values = new Map<string, number>();
   /** Price (in Divine) of the distilled emotions, for the anoint cost; loaded only when an anointed item shows up. */
@@ -43,17 +45,16 @@ export class PriceService {
   private leagueFromSetting = false;
   /** The saved league was already compared with the site list in this session. */
   private leagueChecked = false;
-  private currencyReady: Promise<void> = Promise.resolve();
-
   /** How many Exalted are worth 1 Divine in the chosen core currency (to show small prices). */
   readonly core = computed(() => this.cfg.config().price.coreCurrency);
 
   /** Loads site data, league and exchange prices. Returns an error (or null). */
   async prepare(): Promise<string | null> {
-    // Site data and league go together; the currency exchange loads in parallel with the search.
+    // Site data and league go together. Like Exiled Exchange 2, poe.ninja loads in the background and the search never
+    // waits for it: where poe.ninja does not answer, the listings still show (only the value in Divine is missing).
     const [err, lerr] = await Promise.all([this.data.load(), this.resolveLeague()]);
     if (err || lerr) return err || lerr;
-    this.currencyReady = this.loadCurrency();
+    void this.loadCurrency();
     return null;
   }
 
@@ -100,7 +101,7 @@ export class PriceService {
     this.values.clear();
     this.rates = {};
     this.oilValues.set({});
-    this.currencyReady = this.loadCurrency();
+    void this.loadCurrency();
     this.cfg.patch('price', { league: id });
   }
 
@@ -136,11 +137,27 @@ export class PriceService {
   /** Asked on every check: the main process answers from memory unless the prices are old. */
   private async loadCurrency(): Promise<void> {
     const league = this.league();
-    const r = await bridge.price.ninja(league, 'Currency');
-    if (!r.ok || !r.data || league !== this.league()) return;
-    this.rates = r.data.rates;
-    for (const [id, l] of Object.entries(r.data.lines)) this.values.set(id, l.value);
-    this.values.set(r.data.primary || 'divine', 1);
+    try {
+      const r = await bridge.price.ninja(league, 'Currency');
+      if (!r.ok || !r.data || league !== this.league()) return;
+      this.rates = r.data.rates;
+      for (const [id, l] of Object.entries(r.data.lines)) this.values.set(id, l.value);
+      this.values.set(r.data.primary || 'divine', 1);
+      this.refreshDiv();
+    } catch {
+      // Without poe.ninja the listings still show, only without the value in Divine.
+    }
+  }
+
+  /** Listings already on screen when the poe.ninja prices arrive late get their value in Divine. */
+  private refreshDiv(): void {
+    const rows = this.listings();
+    if (rows.some((x) => x.div === null)) this.listings.set(rows.map((x) => (x.div === null && x.currency ? { ...x, div: this.toDiv(x.currency, x.amount) } : x)));
+    const bulk = this.bulk();
+    if (bulk.some((x) => x.div === null)) {
+      const done = bulk.map((x) => (x.div === null ? { ...x, div: this.toDiv(x.have, x.rate) } : x));
+      this.bulk.set(done.sort((a, b) => (a.div ?? Infinity) - (b.div ?? Infinity)));
+    }
   }
 
   /** Price (in Divine) of runes and soul cores by name, from poe.ninja; used in the extraction value. */
@@ -246,10 +263,14 @@ export class PriceService {
     this.total.set(0);
     this.reference.set(null);
     this.queryId.set('');
+    this.simplified.set(false);
     try {
       if (plan.mode === 'bulk' && plan.bulk) await this.runBulk(plan, listing, my);
       else if (plan.mode === 'search') await this.runSearch(plan, listing, my);
       if (my === this.token) this.searched.set(true);
+    } catch {
+      // A malformed answer must end in a message, not in a search that never finishes.
+      if (my === this.token) this.fail(this.i18n.t('price.unexpected'));
     } finally {
       if (my === this.token) this.busy.set(false);
     }
@@ -259,12 +280,14 @@ export class PriceService {
     const league = this.league();
     let s = await bridge.price.search(league, buildSearchQuery(plan, listing));
     // The site refuses searches with many filters (each "special OR normal" group counts as 2): tries again without those groups.
-    if (!s.ok && /too complex/i.test(s.error) && plan.stats.some((x) => (x.enabled && x.anyOrigin && x.alt) || (!x.enabled && x.kind === 'stat'))) s = await bridge.price.search(league, buildSearchQuery(plan, listing, undefined, true));
+    if (!s.ok && /too complex/i.test(s.error) && plan.stats.some((x) => (x.enabled && x.anyOrigin && x.alt) || (!x.enabled && x.kind === 'stat'))) {
+      s = await bridge.price.search(league, buildSearchQuery(plan, listing, undefined, true));
+      if (s.ok && my === this.token) this.simplified.set(true);
+    }
     if (my !== this.token) return;
     if (!s.ok) return this.fail(s.error, s.retry);
     this.total.set(s.data.total);
     this.queryId.set(s.data.id);
-    await this.currencyReady;
     // Like Exiled Exchange 2: the first two pages (10 + 10 listings) go together; the list shows as soon as the first arrives.
     const pages = [s.data.result.slice(0, 10), s.data.result.slice(10, 20)].filter((p) => p.length);
     const done: ListingRow[][] = [];
@@ -283,7 +306,10 @@ export class PriceService {
           currency: (id) => this.data.currency(id),
           toDiv: (id, amount) => this.toDiv(id, amount),
         });
-        this.listings.set(groupListings(([] as ListingRow[]).concat(...done.filter(Boolean))));
+        // Only the pages that arrived in order from the first one: page 2 alone would pass for the cheapest listings.
+        const ready: ListingRow[] = [];
+        for (let k = 0; k < pages.length && done[k]; k++) ready.push(...done[k]);
+        if (ready.length) this.listings.set(groupListings(ready));
       }),
     );
   }

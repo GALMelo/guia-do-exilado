@@ -18,11 +18,22 @@ const get = async (url) => {
 
 fs.mkdirSync(outDir, { recursive: true });
 const state = await (await get('https://poe.ninja/poe2/api/data/index-state')).json();
-const league = (state.economyLeagues ?? []).find((l) => !l.hardcore && l.name !== 'Standard')?.name ?? 'Standard';
+// No silent fallback: icons and names would come from the wrong league. Standard only when asked (--standard).
+const league = process.argv.includes('--standard') ? 'Standard' : (state.economyLeagues ?? []).find((l) => !l.hardcore && l.name !== 'Standard')?.name;
+if (!league) throw new Error('poe.ninja did not list the current league (index-state changed?). icons.json was not touched; use --standard to force Standard.');
 console.log('liga:', league);
 
+const iconsFile = path.join(root, 'renderer', 'public', 'data', 'icons.json');
+// Entries of the previous run stay when a category fails this time (a partial answer must not erase good icons).
+let previous = {};
+try {
+  previous = JSON.parse(fs.readFileSync(iconsFile, 'utf8')).names ?? {};
+} catch {
+  /* first run */
+}
 const names = {};
 const jobs = [];
+const failedKinds = [];
 for (const kind of KINDS) {
   try {
     const j = await (await get(`https://poe.ninja/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${kind}`)).json();
@@ -35,9 +46,12 @@ for (const kind of KINDS) {
     console.log(kind, (j.items ?? []).length);
   } catch (e) {
     console.log('ERRO', kind, e.message);
+    failedKinds.push(kind);
   }
   await sleep(400);
 }
+
+if (failedKinds.length === KINDS.length) throw new Error('poe.ninja: no category answered. icons.json was not touched.');
 
 let done = 0;
 let fresh = 0;
@@ -70,6 +84,11 @@ for (const [n, f] of Object.entries(ALLOY)) {
   names[n] = `icons/misc/${f}.webp`;
 }
 
-fs.writeFileSync(path.join(root, 'renderer', 'public', 'data', 'icons.json'), JSON.stringify({ league, generated: new Date().toISOString().slice(0, 10), names }));
+const merged = { ...previous, ...names };
+fs.writeFileSync(iconsFile, JSON.stringify({ league, generated: new Date().toISOString().slice(0, 10), names: merged }));
+if (failedKinds.length) {
+  console.log('ATENÇÃO: categorias com erro (ficaram os ícones da execução anterior):', failedKinds.join(', '));
+  process.exitCode = 1;
+}
 const total = fs.readdirSync(outDir).reduce((s, f) => s + fs.statSync(path.join(outDir, f)).size, 0);
-console.log(`${Object.keys(names).length} nomes, ${done} arquivos (${fresh} novos), ${(total / 1048576).toFixed(1)} MB em renderer/public/icons/ninja`);
+console.log(`${Object.keys(merged).length} nomes, ${done} arquivos (${fresh} novos), ${(total / 1048576).toFixed(1)} MB em renderer/public/icons/ninja`);

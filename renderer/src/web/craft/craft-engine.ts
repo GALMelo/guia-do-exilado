@@ -17,7 +17,7 @@ export const essenceMax = (item: CraftItem): number => 1 + ((item.socketed ?? []
 
 /** Side limit (1 = prefix, 2 = suffix). A socketed Serle's Triumph adds +1 suffix (rarity not confirmed: only applied on rare). */
 export const sideMax = (item: CraftItem, gen: 1 | 2, rarity: Rarity = item.rarity): number =>
-  MAX_PER_SIDE[rarity] + (rarity === 'rare' && gen === 2 && (item.socketed ?? []).some(isBound) ? 1 : 0);
+  MAX_PER_SIDE[rarity] + (rarity === 'rare' && gen === 2 && (item.socketed ?? []).some((s) => s.fam === SERLE_FAM) ? 1 : 0);
 
 /** Total number of modifiers the rare item accepts. */
 export const totalMax = (item: CraftItem): number => sideMax(item, 1, 'rare') + sideMax(item, 2, 'rare');
@@ -243,6 +243,16 @@ function removeOne(item: CraftItem, rnd: () => number, side?: 1 | 2, lowest = fa
   const m = lowest ? cand.reduce((a, b) => (b.row.lvl < a.row.lvl ? b : a)) : cand[Math.floor(rnd() * cand.length)];
   item.mods.splice(item.mods.indexOf(m), 1);
   return m;
+}
+
+/**
+ * Item the Chaos Orb rolls on: one removable modifier (of the omen's side, when there is one) already taken out.
+ * Which one is random in the game; the pool uses the lowest-level one as a stand-in, so a full item still shows chances.
+ */
+export function chaosPoolItem(item: CraftItem, side?: 1 | 2): CraftItem {
+  const copy: CraftItem = { ...item, mods: [...item.mods] };
+  removeOne(copy, () => 0, side, true);
+  return copy;
 }
 
 export const sideOf = (omens: Omen[]): 1 | 2 | undefined => (omens.some((o) => o.effect === 'sinistral') ? 1 : omens.some((o) => o.effect === 'dextral') ? 2 : undefined);

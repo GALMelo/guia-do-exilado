@@ -73,6 +73,9 @@ export function buildSearchQuery(plan: PricePlan, listing: Listing, currencyOpti
     if (s.kind === 'stat' && s.anyOrigin && s.alt && !simple) {
       // Fractured/crafted/desecrated OR normal: "count" group with at least one.
       (query['stats'] as unknown[]).push({ type: 'count', value: { min: 1 }, filters: [{ id: s.tradeId, value, disabled: false }, { id: s.alt, value, disabled: false }] });
+    } else if (s.kind === 'stat' && s.anyOrigin && s.alt) {
+      // Simplified search (the site found it too complex): keeps the normal version, which most listings have.
+      list.push({ id: s.alt, value, disabled: false });
     } else if (s.kind === 'stat') list.push({ id: s.tradeId, value, disabled: false });
     else if (s.kind === 'prop') set('equipment_filters', s.propKey!, value);
     else set('map_filters', s.propKey!, value);

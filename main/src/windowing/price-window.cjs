@@ -127,8 +127,14 @@ function hidePrice() {
   priceState.visible = false;
   stopPriceWatch();
   priceTipWindow.hidePriceTip();
+  // Closed while the player was typing in it (Esc, × or a click): hiding a focused window does not hand focus back
+  // to the game, and hotkeys only work with the game in front ("Ctrl+Alt+D does nothing until I click the game").
+  const hadFocus = shared.priceWin.isFocused();
+  const back = priceState.prevFg || priceState.gameHwnd;
+  priceState.prevFg = null;
   shared.priceWin.setFocusable(false);
   shared.priceWin.hide();
+  if (hadFocus && back) restoreForeground(back);
 }
 
 /**
@@ -144,7 +150,10 @@ function startPriceCheck(locked) {
   priceState.lastKey = now;
   const fg = foregroundInfo();
   const ours = !!shared.priceWin && !shared.priceWin.isDestroyed() && shared.priceWin.isFocused();
-  if (!fg.poeFocused && !ours) return;
+  if (!fg.poeFocused && !ours) {
+    dlog('preço: atalho ignorado (jogo sem foco)', { cls: fg.className || '' });
+    return;
+  }
   if (priceState.visible && priceState.locked && locked) {
     hidePrice();
     return;
@@ -158,6 +167,8 @@ function startPriceCheck(locked) {
   if (pricePoll) clearInterval(pricePoll);
   pricePoll = setInterval(() => {
     if (!priceState.pending || Date.now() > priceState.pending.until) {
+      // The game did not answer the item copy in time (no item under the cursor, or the keys did not reach it).
+      if (priceState.pending) dlog('preço: o jogo não copiou o item a tempo', { locked: priceState.pending.locked });
       clearInterval(pricePoll);
       pricePoll = null;
       priceState.pending = null;

@@ -170,7 +170,20 @@ export class ToolsService {
     const def: Persisted = { alarms: [], notes: [], sound: true, volume: 0.6, overlay: true, presets: DEFAULT_PRESETS, sw: { acc: 0, since: null } };
     try {
       const raw = localStorage.getItem(KEY);
-      return raw ? { ...def, ...(JSON.parse(raw) as Partial<Persisted>) } : def;
+      if (!raw) return def;
+      const p = JSON.parse(raw) as Partial<Persisted> | null;
+      if (!p || typeof p !== 'object') return def;
+      // Each field is checked: a broken or older value (alarms: null...) would break alarms and notes on every tick.
+      const sw = p.sw && typeof p.sw === 'object' && typeof p.sw.acc === 'number' ? { acc: p.sw.acc, since: typeof p.sw.since === 'number' ? p.sw.since : null } : def.sw;
+      return {
+        alarms: Array.isArray(p.alarms) ? p.alarms.filter((a) => a && typeof a === 'object') : def.alarms,
+        notes: Array.isArray(p.notes) ? p.notes.filter((n) => n && typeof n === 'object') : def.notes,
+        sound: typeof p.sound === 'boolean' ? p.sound : def.sound,
+        volume: typeof p.volume === 'number' && p.volume >= 0 && p.volume <= 1 ? p.volume : def.volume,
+        overlay: typeof p.overlay === 'boolean' ? p.overlay : def.overlay,
+        presets: Array.isArray(p.presets) ? p.presets.filter((x) => x && typeof x === 'object') : def.presets,
+        sw,
+      };
     } catch {
       return def;
     }

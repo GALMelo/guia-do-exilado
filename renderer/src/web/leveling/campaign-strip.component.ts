@@ -2,6 +2,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { ACT_ROMAN } from './campaign-acts';
 import { CampaignState } from './campaign.state';
 import { GuideEngine } from './guide-engine.service';
 import { TimerService } from './timer.service';
@@ -31,9 +32,8 @@ export class CampaignStripComponent {
     });
   });
 
-  /** Short act name on the strip: I, II, III, IV, Int. I... */
+  /** Short act name on the strip: I to VI. */
   protected short(act: number): string {
-    const rom = ['I', 'II', 'III', 'IV', 'I', 'II', 'III'][act - 1] ?? String(act);
-    return act >= 5 ? (this.i18n.lang() === 'en' ? 'Int. ' : 'Int. ') + rom : rom;
+    return ACT_ROMAN[act - 1] ?? String(act);
   }
 }

@@ -6,9 +6,9 @@
     <div class="fr">
       <span class="fl">{{ 'price.category' | t }}</span>
       @if (p.canToggleBase) {
-        <button class="fv" (click)="state.setFilter('byBase', !p.filters.byBase)" [title]="'price.catHint' | t">{{ p.filters.byBase ? p.baseType : p.categoryLabel }} <i>⌄</i></button>
+        <button class="fv" (click)="state.setFilter('byBase', !p.filters.byBase)" [title]="'price.catHint' | t">{{ (p.filters.byBase ? p.baseType : p.categoryLabel) | game }} <i>⌄</i></button>
       } @else {
-        <span class="fv static">{{ p.fixedLabel }}</span>
+        <span class="fv static">{{ p.fixedLabel | game }}</span>
       }
     </div>
     @if (showFlags()) {
@@ -80,7 +80,7 @@
     <div class="cand">
       <span class="rel-t">{{ 'price.candidates' | t }}</span>
       @for (c of p.candidates; track c) {
-        <button class="tg" (click)="pickUnique(c)">{{ c }}</button>
+        <button class="tg" (click)="pickUnique(c)">{{ c | game }}</button>
       }
     </div>
   }

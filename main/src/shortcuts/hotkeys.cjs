@@ -37,7 +37,7 @@ function registerHotkeys() {
   const bindFn = (accel, fn) => {
     if (accel) tryRegister(accel, fn);
   };
-  bindFn(hk.hideout, () => chat.sendChatCommand('/hideout').catch((err) => dlog('hideout: erro', { msg: err.message })));
+  bindFn(hk.hideout, () => chat.sendChatCommand('/hideout', hk.hideout).catch((err) => dlog('hideout: erro', { msg: err.message })));
   if (shared.config?.window?.escMenu !== false) bindFn('Escape', escapeKey.onEscHotkey);
   bindFn(hk.macroMenu, () => (macroMenu.isMacroOpen() ? macroMenu.closeMacroMenu() : macroMenu.openMacroMenu()));
   bindFn(hk.regexMenu, () => (regexMenu.isRegexOpen() ? regexMenu.closeRegexMenu() : regexMenu.openRegexMenu()));

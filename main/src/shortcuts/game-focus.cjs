@@ -16,12 +16,13 @@ const widgets = require('../windowing/widgets.cjs');
 /** Turns global hotkeys on/off depending on whether the game (or the price window) is in the foreground. */
 function syncHotkeys(fg = stableForeground()) {
   const priceFocused = !!shared.priceWin && !shared.priceWin.isDestroyed() && shared.priceWin.isFocused();
-  const want = !fg.available || fg.poeFocused || priceFocused;
+  // No focus detection = no hotkeys (fails closed: keys must never reach another window).
+  const want = fg.poeFocused || priceFocused;
   if (want !== shared.hotkeysActive) {
     // Only the window class (never the title, which may hold personal data): used to find what steals focus from the game.
     dlog('foco', { jogo: want, via: fg.via || '', classe: fg.className || '(nenhuma)', nossa: BrowserWindow.getFocusedWindow() !== null });
-    // Recognized by a tolerant strategy: logs the title (the game's, no personal data) to help tune detection.
-    if (fg.via && fg.via !== 'classe+título') dlog('jogo reconhecido por estratégia alternativa', { via: fg.via, titulo: fg.title, classe: fg.className });
+    // Recognized by a tolerant strategy: logs how (never the window title, which may hold personal data).
+    if (fg.via && fg.via !== 'classe+título') dlog('jogo reconhecido por estratégia alternativa', { via: fg.via, classe: fg.className });
     shared.hotkeysActive = want;
     hotkeys.registerHotkeys();
   }
@@ -37,7 +38,14 @@ let returnHwnd = null;
 
 /** Called when the Guide shows up: remembers the game (if it was focused recently) to give focus back on hide. */
 function rememberGame() {
-  returnHwnd = lastPoeHwnd && Date.now() - lastPoeAt < 3000 ? lastPoeHwnd : returnHwnd;
+  if (lastPoeHwnd && Date.now() - lastPoeAt < 3000) returnHwnd = lastPoeHwnd;
+  // Opened from elsewhere (tray, another app): an old handle would pull the game over what the player is using.
+  else if (!shared.mainWin || shared.mainWin.isDestroyed() || !shared.mainWin.isVisible()) returnHwnd = null;
+}
+
+/** The player went back to the game by themselves (clicked it): nothing to give back later. */
+function forgetGame() {
+  returnHwnd = null;
 }
 
 /** Gives focus back to the game when the Guide is hidden/minimized (otherwise the game stayed unfocused until a click). */
@@ -157,4 +165,4 @@ function pollEnv() {
   }
 }
 
-Object.assign(exports, { rememberGame, giveBackToGame, pollEnv, syncHotkeys });
+Object.assign(exports, { rememberGame, forgetGame, giveBackToGame, pollEnv, syncHotkeys });

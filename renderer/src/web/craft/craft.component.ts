@@ -152,6 +152,15 @@ export class CraftComponent implements OnInit {
     }
   }
 
+  /** Shift+click repeats a material; stop the browser from extending a text selection on that click. */
+  protected onMouseDown(ev: MouseEvent): void {
+    if (!ev.shiftKey) return;
+    const tag = (ev.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    ev.preventDefault();
+    window.getSelection()?.removeAllRanges();
+  }
+
   @HostListener('window:keydown', ['$event'])
   protected onKey(ev: KeyboardEvent): void {
     if (ev.key === 'Escape' && this.state.openReveal()) {

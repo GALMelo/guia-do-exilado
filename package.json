@@ -9,6 +9,7 @@
     "check:ipc": "node scripts/check-ipc.mjs",
     "test:craft": "node --no-warnings scripts/test-craft-engine.mjs",
     "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
+    "test:lang": "node --no-warnings scripts/test-item-lang.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",
     "craft:data": "node dataParser/import-poe2db-craft.mjs",
     "icons": "node dataParser/import-icons.mjs",
@@ -80,6 +81,11 @@
       "node_modules/koffi/**",
       "node_modules/@koromix/**"
     ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false
+    },
     "win": {
       "target": [
         {
