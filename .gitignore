@@ -43,9 +43,9 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 
-# Generated from content/ by scripts/build-content.mjs
-/public/data/builds.json
-/src/app/features/guides/guides.generated.ts
+# Generated from content/ by dataParser/build-content.mjs
+/renderer/public/data/builds.json
+/renderer/src/web/guides/guides.generated.ts
 
 # Electron
 /release
@@ -54,7 +54,7 @@ Thumbs.db
 /.claude/settings.local.json
 /scripts/.privacy-patterns.txt
 /.claude/
-scripts/.cache-poe2db/
+dataParser/.cache-poe2db/
 
 # Internal documentation: only rules (GGG, security, project) and privacy stay on GitHub
 docs/*

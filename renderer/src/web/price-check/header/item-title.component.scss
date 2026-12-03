@@ -1,0 +1,75 @@
+/* Item name, colored by rarity. */
+
+:host {
+  display: contents;
+}
+
+.iname {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.iname.r-unique {
+  color: #ff9a3c;
+}
+
+.iname.r-rare {
+  color: #f1c453;
+}
+
+.iname.r-magic {
+  color: #8fb6ff;
+}
+
+.iname.r-currency,
+.iname.r-gem {
+  color: #7fe0d0;
+}
+
+.ibase {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.ihead {
+  text-align: center;
+  margin: 0 0 6px;
+  margin-bottom: 6px;
+}
+
+.ihead .iname {
+  line-height: 1.1;
+}
+
+.ihead.hero .ibase {
+  font-size: 12px;
+}
+
+.ihead.hero {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: center;
+  text-align: center;
+  margin: 0 0 3px;
+}
+
+.ihead.hero .ititle {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.ihead.hero .iname {
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  font-size: 19px;
+}
+
+.hico {
+  height: 26px;
+  max-width: 34px;
+  margin-right: 8px;
+  vertical-align: middle;
+  object-fit: contain;
+}

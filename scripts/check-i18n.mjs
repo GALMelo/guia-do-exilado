@@ -1,10 +1,10 @@
 // Checks that the app is complete in both interface languages (Portuguese and English). Usage: npm run check:i18n
 // 1) the same keys in both dictionaries, with the same {parameters};
 // 2) the content folders (guides and builds) are valid and complete in both languages (see build-content.mjs);
-// 3) the English campaign (public/data/en) covers every step and bonus.
+// 3) the English campaign (renderer/public/data/en) covers every step and bonus.
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildContent } from './build-content.mjs';
+import { buildContent } from '../dataParser/build-content.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 let errors = 0;
@@ -15,7 +15,7 @@ const fail = (msg) => {
 
 /* 1) dictionaries */
 const dict = (file) => {
-  const s = fs.readFileSync(path.join(root, 'src/app/core/i18n', file), 'utf8');
+  const s = fs.readFileSync(path.join(root, 'renderer/src/web/i18n', file), 'utf8');
   const out = new Map();
   for (const m of s.matchAll(/^\s*'([^']+)':\s*(.*?),?\s*$/gm)) out.set(m[1], m[2]);
   return out;
@@ -30,12 +30,12 @@ const accent = /[ãõçáéíóúâêôà]/i;
 const loan = new Set(['app.name', 'set.hk.admin']);
 for (const [k, v] of en) if (!loan.has(k) && accent.test(v)) fail(`texto com cara de português no inglês: ${k} = ${v.slice(0, 60)}`);
 /* 1b) game term markers: {g:key:forms} and {n:Name} (see REGRAS 4) */
-const termsSrc = fs.readFileSync(path.join(root, 'src/app/core/game-terms.ts'), 'utf8');
+const termsSrc = fs.readFileSync(path.join(root, 'renderer/src/web/background/game-terms.ts'), 'utf8');
 const termKeys = new Set([...termsSrc.matchAll(/^\s*'?([A-Za-z0-9_.]+)'?:\s*\{\s*en:/gm)].map((m) => m[1]));
 const forms = new Set(['pl', 'f', 'l', 'u', 'o', 'um', 'do', 'no', 'ao', 'pelo']);
 let itemNames = {};
 try {
-  const n = JSON.parse(fs.readFileSync(path.join(root, 'public/data/names-pt.json'), 'utf8'));
+  const n = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/names-pt.json'), 'utf8'));
   itemNames = { ...n.items, ...n.uniques, ...n.bases };
 } catch {
   /* without the file: the {n:} are not checked */
@@ -56,7 +56,7 @@ content.errors.forEach(fail);
 console.log(`conteúdo: ${content.guides} guias e ${content.builds} builds conferidos`);
 
 /* 3) English campaign */
-const data = (f) => JSON.parse(fs.readFileSync(path.join(root, 'public/data', f), 'utf8'));
+const data = (f) => JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data', f), 'utf8'));
 const guide = data('guide.json');
 const guideEn = data('en/guide.json');
 for (const act of guide.acts)
@@ -76,7 +76,7 @@ else
 console.log(`campanha: ${Object.keys(guideEn).length} passos e ${bonusesEn.length} bônus em inglês`);
 
 /* 3b) craft: every class in the index has a name in both languages */
-const craftIndex = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/index.json'), 'utf8'));
+const craftIndex = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/index.json'), 'utf8'));
 for (const c of craftIndex.classes) if (!pt.has('craft.class.' + c.slug) || !en.has('craft.class.' + c.slug)) fail(`craft: falta o nome da classe ${c.slug} (craft.class.${c.slug})`);
 
 console.log(errors ? `\n${errors} problema(s).` : '\nTudo certo nos dois idiomas.');

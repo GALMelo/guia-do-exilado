@@ -18,7 +18,7 @@ Valem para qualquer pessoa (ou IA) que contribua com o Guia do Exilado.
 ## 1.1 Git e releases
 
 - Commit e push **só quando o autor autorizar**: o trabalho fica local e sobe em lotes, sem encher o histórico.
-- **Mensagem de commit:** mostrar ao autor antes e esperar o ok; curta e direta (título + tópicos de uma linha), sem `Co-Authored-By`.
+- **Mensagem de commit:** mostrar ao autor antes e esperar o ok; em letra minúscula, informal e com pouca informação (título e uma frase por linha, sem marcadores), sem `Co-Authored-By`.
 - **Markdown no GitHub:** só `README.md`, `NOTICE.md`, `docs/REGRAS.md`, `docs/SEGURANCA.md`, `docs/POLITICAS_GGG.md` e `docs/PRIVACIDADE.md`.
 - Todo push vem com um **Release no GitHub** contendo o EXE pronto (portátil + instalador), para quem só quer baixar e usar.
 - **Como publicar**: atualizar `package.json` e `docs/releases/vX.Y.Z.md`, rodar `npm run dist`, commitar, `git push origin main` e `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md` (faz a varredura de privacidade e envia os EXEs). O workflow `release.yml` é só uma conferência manual do build.
@@ -48,31 +48,31 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 
 - **Texto simples e amigável** em toda a interface e nos guias: escrito para quem joga, sem termos técnicos nem explicação de como o app funciona por dentro.
 - **Comentários no código em inglês** (decisão do autor, 02/12/2026).
-- Interface em **pt-BR e English**: todo texto visível vai em `src/app/core/i18n/pt-BR.ts` **e** `en.ts` (mesma chave nos dois, mesmos `{parâmetros}`).
+- Interface em **pt-BR e English**: todo texto visível vai em `renderer/src/web/i18n/pt-BR.ts` **e** `en.ts` (mesma chave nos dois, mesmos `{parâmetros}`).
   **Nada de texto fixo em português no código** (template, `confirm()`, mensagem de erro, nome de arquivo exportado): use `i18n.t()`. Datas e números: `i18n.locale()`.
-  No processo principal (bandeja, diálogos, erros do trade e do atualizador) use `tr('português', 'English')` de `electron/lang.cjs`.
+  No processo principal (bandeja, diálogos, erros do trade e do atualizador) use `tr('português', 'English')` de `main/src/lang.cjs`.
   Conteúdo escrito (guias, passos da campanha, builds): sempre as duas versões (ver `docs/funcionalidades/guias.md`). **Antes de entregar rode `npm run check:i18n`**: ele falha se faltar chave, guia, passo ou resumo em algum idioma.
-  Nomes que o app cria sozinho e ficam gravados na config (macros e buscas iniciais, alarmes prontos) estão em `core/default-names.ts` e são traduzidos ao trocar o idioma.
+  Nomes que o app cria sozinho e ficam gravados na config (macros e buscas iniciais, alarmes prontos) estão em `web/background/default-names.ts` e são traduzidos ao trocar o idioma.
 - **Idioma do app × idioma do jogo** (Configurações → Idioma). O idioma do app (pt-BR ou English) vale para a interface: menus,
   botões e explicações. O **idioma do jogo** (padrão: inglês, porque a maioria joga assim) vale para **tudo o que é do jogo**:
   nomes de itens, currencies, gemas, modificadores de mapa e de item, áreas, chefes, classes, raridades e estados (Magic, Rare,
   Corrupted...). Em inglês, mostrar sempre o texto oficial do jogo. Em português, o nome oficial em português do PoE2DB
   (`poe2db.tw/pt/`), caindo para o inglês só quando não existir nome em português.
 - **Nunca** decidir o idioma de um nome do jogo por `i18n.lang()`. Use `DataService.gameName()` (itens, áreas, chefes, classes),
-  `DataService.term()` (raridades, estados, categorias; `core/game-terms.ts`) e `MapInfoService.label()` (modificadores de mapa).
-- **Termos do jogo dentro de frases da interface** (decisão do autor, 30/11/2026: tudo que é do jogo segue o idioma do jogo, em todas as telas, mesmo com o app no outro idioma): nas chaves de `i18n` escreva marcadores em vez da palavra. `{g:waystone}`, `{g:essence:pl}`, `{g:rarity.rare:l}` trazem o termo de `core/game-terms.ts` (`GAME_TERMS`); `{n:Vaal Orb}` traz o nome oficial de um item (`DataService.gameName`). Formas: `pl` plural, `f` feminino (adjetivos), `l` minúsculas, `u` inicial maiúscula e artigo/preposição com o gênero certo em português (`o`, `um`, `do`, `no`, `ao`, `pelo`), por exemplo `{g:waystone:pl:no:l}` = "nos Waystones" ou "nas pedras-guia". Termo novo: acrescente em `GAME_TERMS` (en, pt, gênero `g`, e `ge` se o gênero em português mudar quando a palavra fica em inglês). Rótulos que são só o termo (abas, selos, categorias) podem usar `DataService.term()`. Texto livre de guia, campanha e builds passa por `DataService.localize()` (nomes de itens e `core/game-text.ts` para os termos).
+  `DataService.term()` (raridades, estados, categorias; `web/background/game-terms.ts`) e `MapInfoService.label()` (modificadores de mapa).
+- **Termos do jogo dentro de frases da interface** (decisão do autor, 30/11/2026: tudo que é do jogo segue o idioma do jogo, em todas as telas, mesmo com o app no outro idioma): nas chaves de `i18n` escreva marcadores em vez da palavra. `{g:waystone}`, `{g:essence:pl}`, `{g:rarity.rare:l}` trazem o termo de `web/background/game-terms.ts` (`GAME_TERMS`); `{n:Vaal Orb}` traz o nome oficial de um item (`DataService.gameName`). Formas: `pl` plural, `f` feminino (adjetivos), `l` minúsculas, `u` inicial maiúscula e artigo/preposição com o gênero certo em português (`o`, `um`, `do`, `no`, `ao`, `pelo`), por exemplo `{g:waystone:pl:no:l}` = "nos Waystones" ou "nas pedras-guia". Termo novo: acrescente em `GAME_TERMS` (en, pt, gênero `g`, e `ge` se o gênero em português mudar quando a palavra fica em inglês). Rótulos que são só o termo (abas, selos, categorias) podem usar `DataService.term()`. Texto livre de guia, campanha e builds passa por `DataService.localize()` (nomes de itens e `core/game-text.ts` para os termos).
 - **Nomes oficiais**: sempre do PoE2DB (`/us/` e `/pt/`), nunca inventados nem traduzidos por nós. Os dados ficam em
-  `public/data/names-pt.json`, gerados por `scripts/import-poe2db-names.mjs` e `scripts/merge-names-extra.mjs` (currencies,
-  essências, presságios, runas e núcleos d'alma, a partir de `scripts/names-pt-extra.txt`). Limite conhecido: os modificadores de
+  `renderer/public/data/names-pt.json`, gerados por `dataParser/import-poe2db-names.mjs` e `dataParser/merge-names-extra.mjs` (currencies,
+  essências, presságios, runas e núcleos d'alma, a partir de `dataParser/names-pt-extra.txt`). Limite conhecido: os modificadores de
   mapa em português ainda são rótulos curtos nossos (em inglês usam o texto oficial); mods de item vêm do texto copiado do jogo.
-- **Ícones e imagens do jogo ficam dentro do app** (decisão do autor, 30/11/2026): moedas, essências, presságios, runas, ossos etc. em `public/icons/ninja` (`npm run icons`, mapa nome → arquivo em `public/data/icons.json`, lido pelo `IconsService`) e as imagens das bases do Craft em `public/icons/bases` (`npm run craft:data`). Para um ícone novo, **procure no `IconsService` antes de pedir à internet**; a internet só entra como reserva para item novo que ainda não foi baixado. Rode `npm run icons` ao trocar de liga/patch.
+- **Ícones e imagens do jogo ficam dentro do app** (decisão do autor, 30/11/2026): moedas, essências, presságios, runas, ossos etc. em `renderer/public/icons/ninja` (`npm run icons`, mapa nome → arquivo em `renderer/public/data/icons.json`, lido pelo `IconsService`) e as imagens das bases do Craft em `renderer/public/icons/bases` (`npm run craft:data`). Para um ícone novo, **procure no `IconsService` antes de pedir à internet**; a internet só entra como reserva para item novo que ainda não foi baixado. Rode `npm run icons` ao trocar de liga/patch.
 - Arquivos sempre em **UTF-8 sem BOM**. No Windows PowerShell 5.1, não use `Get-Content`/`Set-Content`
   sem `-Encoding` para editar código: isso corrompe acentos.
 
 ## 4b. Tamanho do texto e layout
 
 - **Escala de texto única**: use só os tokens `--fs-xs`, `--fs-sm`, `--fs-md`, `--fs-lg`, `--fs-xl`, `--fs-2xl`, `--fs-3xl` e
-  `--fs-display` (definidos em `src/styles.scss`) para `font-size`. Não escreva tamanhos soltos em rem/px nas páginas.
+  `--fs-display` (definidos em `renderer/src/assets/styles.scss`) para `font-size`. Não escreva tamanhos soltos em rem/px nas páginas.
   Os overlays por cima do jogo (HUD, item, preço, menus, alarmes) usam px e o zoom próprio de cada janela.
 - **Janela principal responsiva**: o texto raiz é fluido (`clamp(15px, 8px + 0.68vw, 24px)`: 17px na janela padrão, até 24px
   maximizada) e as páginas **não têm largura máxima fixa**. Colunas laterais usam `rem` e áreas de conteúdo usam `minmax(0, 1fr)`,
@@ -80,7 +80,7 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 
 ## 4c. Pastas do código
 
-- Cada função do app fica em `src/app/features/<função>/` (nomes em inglês); `core/` e `shared/` só para o que várias funções usam.
+- Cada função do app fica em `renderer/src/web/<função>/` (nomes em inglês); `web/background/` e `web/ui/` só para o que várias funções usam.
   O mapa das pastas está em [ARQUITETURA](ARQUITETURA.md).
 - Arquivo leva o nome do que faz, sem numeração. Identificadores de guias e builds (nome da pasta em `content/`) não mudam depois de
   publicados: as favoritas dos jogadores dependem deles.
@@ -148,7 +148,7 @@ pelas Releases, o que importa é **ler com atenção antes de aceitar**. Confira
 
 1. **Tamanho e assunto:** o que o PR promete bate com o que ele altera? Alterações enormes, arquivos que nada têm a ver ou "limpezas"
    misturadas com funções novas são sinal para pedir que o PR seja dividido.
-2. **Arquivos de risco** (olhar linha por linha): `electron/` (atalhos, teclas, área de transferência, rede, janelas), `scripts/`,
+2. **Arquivos de risco** (olhar linha por linha): `main/src/` (atalhos, teclas, área de transferência, rede, janelas), `scripts/`, `dataParser/`,
    `.github/workflows/`, `package.json` e `package-lock.json` (dependências novas ou trocadas), `electron-builder`/`build`, `cloudflare/`.
 3. **Dependências novas:** é realmente necessária? Tem muitos downloads, mantenedor conhecido e licença compatível com a MIT? Não aceitar
    pacote desconhecido só para economizar poucas linhas. Conferir se o `package-lock.json` só mudou o que devia.

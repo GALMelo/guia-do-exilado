@@ -1,0 +1,38 @@
+@if (state.plan(); as p) {
+  <div class="drow">
+    @if (p.mode === 'search') {
+      <div class="dd">
+        <button class="dd-b" (click)="toggleDd('currency')" [title]="'price.currencyLabel' | t">{{ 'price.currency.' + (p.filters.currency || 'any') | t }} <i>⌄</i></button>
+        @if (state.dd() === 'currency') {
+          <div class="dd-l">
+            @for (c of currencyOptions; track c) {
+              <button class="dd-i" [class.on]="c === p.filters.currency" (click)="state.setCurrency(c)">{{ 'price.currency.' + (c || 'any') | t }}</button>
+            }
+          </div>
+        }
+      </div>
+    }
+    <div class="dd">
+      <button class="dd-b" (click)="toggleDd('listing')" [title]="'price.listing' | t">{{ 'price.listing.' + state.listing() | t }} <i>⌄</i></button>
+      @if (state.dd() === 'listing') {
+        <div class="dd-l">
+          @for (l of listings; track l) {
+            <button class="dd-i" [class.on]="l === state.listing()" (click)="setListing(l)">{{ 'price.listing.' + l | t }}</button>
+          }
+        </div>
+      }
+    </div>
+    @if (p.mode === 'search') {
+      <div class="dd">
+        <button class="dd-b" (click)="toggleDd('listed')" [title]="'price.listedLabel' | t">{{ 'price.listed.' + (p.filters.listed || 'any') | t }} <i>⌄</i></button>
+        @if (state.dd() === 'listed') {
+          <div class="dd-l">
+            @for (l of listedOptions; track l) {
+              <button class="dd-i" [class.on]="l === p.filters.listed" (click)="setListed(l)">{{ 'price.listed.' + (l || 'any') | t }}</button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

@@ -6,9 +6,10 @@
     "types": []
   },
   "include": [
-    "src/**/*.ts"
+    "renderer/src/**/*.ts",
+    "ipc/**/*.ts"
   ],
   "exclude": [
-    "src/**/*.spec.ts"
+    "renderer/src/**/*.spec.ts"
   ]
 }

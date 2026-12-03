@@ -4,11 +4,11 @@
 
 O Guia do Exilado reimplementa, em Angular + Electron, ideias e funções do
 [Exile-UI](https://github.com/Lailloken/Exile-UI) (Act-Tracker e search-strings).
-Nenhum código AutoHotkey foi copiado. Os arquivos `public/data/areas.json` e
-`public/data/gems.json` foram **derivados** dos dados do Exile-UI pelo script
-`scripts/import-exileui-data.mjs`, e os padrões de modificadores de mapa em
-`public/data/map-mods.json` foram derivados de `map-info 2.txt` pelo script
-`scripts/import-map-mods.mjs`. Por isso, o aviso de copyright e a licença
+Nenhum código AutoHotkey foi copiado. Os arquivos `renderer/public/data/areas.json` e
+`renderer/public/data/gems.json` foram **derivados** dos dados do Exile-UI pelo script
+`dataParser/import-exileui-data.mjs`, e os padrões de modificadores de mapa em
+`renderer/public/data/map-mods.json` foram derivados de `map-info 2.txt` pelo script
+`dataParser/import-map-mods.mjs`. Por isso, o aviso de copyright e a licença
 dele são reproduzidos abaixo:
 
 ```
@@ -70,39 +70,39 @@ IMPLIED.
 
 ## Buscas de tábuas, relíquias e bases
 
-`public/data/regex/` (modificadores e bases, em inglês e português) é gerado por `scripts/import-poe2db-regex.mjs` a partir do
+`renderer/public/data/regex/` (modificadores e bases, em inglês e português) é gerado por `dataParser/import-poe2db-regex.mjs` a partir do
 [poe2db](https://poe2db.tw/). As formas no singular de linhas de tábuas e relíquias, a linha de raridade de monstros de
 Expedição e os dados de joias, frascos e patuás vêm do [poe.re](https://github.com/veiset/poe.re) (poe2.re), de Vegard Veiset;
 o texto do jogo pertence à Grinding Gear Games. As buscas são calculadas pelo app.
 
 ## Nomes em português
 
-`public/data/names-pt.json` (classes, bases, itens únicos e áreas) foi gerado por
-`scripts/import-poe2db-names.mjs` a partir das páginas em português do
+`renderer/public/data/names-pt.json` (classes, bases, itens únicos e áreas) foi gerado por
+`dataParser/import-poe2db-names.mjs` a partir das páginas em português do
 [poe2db](https://poe2db.tw/pt/), que reproduzem os nomes do cliente oficial em pt-BR.
 
 ## Ícones do jogo
 
-Os ícones de minimapa e de itens em `public/icons/game/` (waypoint, portal, checkpoint, NPC de missão,
+Os ícones de minimapa e de itens em `renderer/public/icons/game/` (waypoint, portal, checkpoint, NPC de missão,
 entrada de área, arena, gemas, anel, runa, frascos...) são arte do **Path of Exile 2 © Grinding Gear Games**,
 usados como referência visual nesta ferramenta de fã gratuita, como no Exile-UI (de onde foram copiados).
 Os demais ícones (ouro, livro, pontos de passiva etc.) foram desenhados para este projeto.
 
 ## Arte das ascendências (aba Builds)
 
-As ilustrações em `public/builds/` (Deadeye, Gemling Legionnaire, Tactician, Martial Artist, Disciple of Varashta, Lich, Abyssal Lich e Oracle)
+As ilustrações em `renderer/public/builds/` (Deadeye, Gemling Legionnaire, Tactician, Martial Artist, Disciple of Varashta, Lich, Abyssal Lich e Oracle)
 são arte oficial do **Path of Exile 2 © Grinding Gear Games** (as "BaseClassIllustrations" das ascendências, baixadas do CDN do PoE2DB em
 30/11/2026), usadas nesta ferramenta de fã gratuita e sem fins comerciais.
 
 ## Missões e recompensas
 
-`public/data/quests.json` (missões e recompensas oficiais) foi gerado por
-`scripts/import-poe2db-quests.mjs` a partir da página Quest do
+`renderer/public/data/quests.json` (missões e recompensas oficiais) foi gerado por
+`dataParser/import-poe2db-quests.mjs` a partir da página Quest do
 [poe2db](https://poe2db.tw/us/Quest). 
 
 ## Guia da campanha
 
-`public/data/guide.json` foi **escrito do zero** para este projeto. O guia padrão
+`renderer/public/data/guide.json` foi **escrito do zero** para este projeto. O guia padrão
 do Exile-UI não foi usado: o README dele informa que o guia deriva do
 [exile-leveling](https://github.com/HeartofPhos/exile-leveling), e há indicação de
 que a versão de PoE2 deriva do guia de u/xebtria. Contribuições ao guia precisam ser
@@ -121,4 +121,4 @@ afiliado, endossado nem patrocinado pela Grinding Gear Games. Os nomes de áreas
 aparecem em inglês, como no cliente do jogo, apenas para fins de referência.
 
 
-`public/data/augments.json` (runas, núcleos d'alma e ídolos por tipo de equipamento) deriva dos dados do Exiled Exchange 2 (MIT, © 2020 Alexander Drozdov, kvan7), via `scripts/import-ee2-augments.mjs`.
+`renderer/public/data/augments.json` (runas, núcleos d'alma e ídolos por tipo de equipamento) deriva dos dados do Exiled Exchange 2 (MIT, © 2020 Alexander Drozdov, kvan7), via `dataParser/import-ee2-augments.mjs`.

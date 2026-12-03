@@ -1,0 +1,49 @@
+<div class="card">
+  <app-price-topbar />
+
+  <div class="body">
+    @if (state.preparing()) {
+      <p class="note">{{ 'price.loading' | t }}</p>
+    }
+    @if (state.problem(); as pr) {
+      <p class="note bad">{{ pr }}</p>
+    }
+
+    @if (state.plan(); as p) {
+      <app-item-title />
+
+      <!-- Currencies, fragments... -->
+      @if (p.mode === 'bulk' && p.bulk) {
+        <app-exchange-header />
+      }
+
+      <!-- Search filters of the item -->
+      @if (p.mode === 'search') {
+        <app-item-filters />
+        <app-augment-editor />
+        <app-catalyst-editor />
+        <app-stat-list />
+      }
+
+      <app-action-bar />
+      <app-price-estimate />
+      @if (p.mode === 'search' || p.mode === 'bulk') {
+        <app-result-options />
+      }
+
+      @if (svc.error(); as e) {
+        <p class="note bad">{{ e }}</p>
+      }
+
+      <!-- Exchange offers -->
+      @if (p.mode === 'bulk') {
+        <app-trade-bulk />
+      }
+
+      <!-- Item listings -->
+      @if (p.mode === 'search' && (svc.listings().length || svc.searched())) {
+        <app-trade-listing [plan]="p" [extraction]="state.extraction()" (currency)="state.setCurrency($event)" (openSite)="state.openTrade()" />
+      }
+    }
+  </div>
+</div>

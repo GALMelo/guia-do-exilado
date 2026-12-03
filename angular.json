@@ -37,19 +37,19 @@
         }
       },
       "root": "",
-      "sourceRoot": "src",
+      "sourceRoot": "renderer/src",
       "prefix": "app",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "browser": "src/main.ts",
+            "browser": "renderer/src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "renderer/public"
               },
               {
                 "glob": "**/*.{webp,png,jpg,jpeg,svg}",
@@ -70,8 +70,9 @@
               "node_modules/@fontsource/source-sans-3/600.css",
               "node_modules/@fontsource/source-sans-3/700.css",
               "node_modules/@fontsource/source-sans-3/400-italic.css",
-              "src/styles.scss"
-            ]
+              "renderer/src/assets/styles.scss"
+            ],
+            "index": "renderer/src/index.html"
           },
           "configurations": {
             "production": {

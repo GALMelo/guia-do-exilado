@@ -1,0 +1,87 @@
+@if (state.plan(); as p) {
+  @if (p.reason) {
+    <p class="note">{{ p.reason | t: { cls: p.reasonArg ?? '?' } }}</p>
+  }
+  <div class="fgrid">
+    <div class="fr">
+      <span class="fl">{{ 'price.category' | t }}</span>
+      @if (p.canToggleBase) {
+        <button class="fv" (click)="state.setFilter('byBase', !p.filters.byBase)" [title]="'price.catHint' | t">{{ p.filters.byBase ? p.baseType : p.categoryLabel }} <i>⌄</i></button>
+      } @else {
+        <span class="fv static">{{ p.fixedLabel }}</span>
+      }
+    </div>
+    @if (showFlags()) {
+      <div class="fr">
+        <span class="fl">{{ 'price.rarityLabel' | t }}</span>
+        <button class="fv" [class.on]="p.filters.rarity.enabled" (click)="cycleRarity()" [title]="'price.rarityHint' | t">{{ (p.filters.rarity.enabled ? 'price.rarity.' + p.filters.rarity.value : 'price.rarityAnyShort') | t }} <i>⌄</i></button>
+      </div>
+    }
+    @for (c of numChips(); track c.key) {
+      @let nf = p.filters[c.key];
+      <div class="fr" [class.off]="!nf.enabled">
+        <span class="fl tg-l" (click)="toggleNum(c.key)">{{ c.label | t }}{{ c.maxOnly ? ' ≤' : '' }}</span>
+        <span class="fn">
+          @if (!c.maxOnly) {
+            <app-num [inline]="true" [value]="nf.min" [hint]="'price.numHint' | t" [placeholder]="'price.min' | t" (valueChange)="setNum(c.key, { min: $event })" />
+          }
+          @if (c.max || c.maxOnly) {
+            <app-num [inline]="true" [value]="nf.max" [hint]="'price.numHint' | t" [placeholder]="'price.max' | t" (valueChange)="setNum(c.key, { max: $event })" />
+          }
+        </span>
+      </div>
+    }
+    @if (p.canBase) {
+      <div class="fr">
+        <span class="fl">{{ 'price.presetLabel' | t }}</span>
+        <button class="fv" [class.on]="p.preset === 'base'" (click)="togglePreset()" [title]="'price.presetBaseHint' | t">{{ (p.preset === 'base' ? 'price.presetBase' : 'price.presetMods') | t }} <i>⌄</i></button>
+      </div>
+    }
+  </div>
+  <div class="srow">
+    @if (!p.isWaystone) {
+      <button class="cp" [class.on]="p.filters.corrupted !== 'any'" [class.red]="p.filters.corrupted === 'yes'" [class.grn]="p.filters.corrupted === 'no'" (click)="cycleCorrupted()" [title]="'price.corrHint' | t">
+        @if (icon('Vaal Orb'); as v) {
+          <img [src]="v" alt="" class="ico s" />
+        }
+        {{ (p.filters.corrupted === 'yes' ? 'price.corrupted' : p.filters.corrupted === 'no' ? 'price.clean' : 'price.corruptedAny') | t }}
+      </button>
+    }
+    @if (p.foilItem) {
+      <button class="cp" [class.on]="p.filters.foil === 'yes'" [class.red]="p.filters.foil === 'yes'" (click)="cycleFlag('foil')" [title]="'price.flagHint' | t">
+        {{ 'price.foil.' + p.filters.foil | t }}
+      </button>
+    }
+    @if (showFlags()) {
+      <button class="cp" [class.on]="p.filters.mirrored !== 'any'" [class.red]="p.filters.mirrored === 'yes'" [class.grn]="p.filters.mirrored === 'no'" (click)="cycleFlag('mirrored')" [title]="'price.flagHint' | t">
+        @if (icon('Mirror of Kalandra'); as v) {
+          <img [src]="v" alt="" class="ico s" />
+        }
+        {{ 'price.mirrored.' + p.filters.mirrored | t }}
+      </button>
+      <button class="cp" [class.on]="p.filters.sanctified !== 'any'" [class.red]="p.filters.sanctified === 'yes'" [class.grn]="p.filters.sanctified === 'no'" (click)="cycleFlag('sanctified')" [title]="'price.flagHint' | t">
+        @if (icon('Omen of Sanctification'); as v) {
+          <img [src]="v" alt="" class="ico s" />
+        }
+        {{ 'price.sanctified.' + p.filters.sanctified | t }}
+      </button>
+    }
+  </div>
+  @if (state.totalCount()) {
+    <button class="mhead" (click)="state.collapsed.set(!state.collapsed())">
+      <span class="mt">{{ 'price.filtersTitle' | t }}</span>
+      <span class="grow"></span>
+      <span class="mc">{{ 'price.countOf' | t: { n: enabledCount(), m: state.totalCount() } }}</span>
+      <i [class.up]="!state.collapsed()">⌄</i>
+    </button>
+  }
+
+  @if (p.candidates.length) {
+    <div class="cand">
+      <span class="rel-t">{{ 'price.candidates' | t }}</span>
+      @for (c of p.candidates; track c) {
+        <button class="tg" (click)="pickUnique(c)">{{ c }}</button>
+      }
+    </div>
+  }
+}

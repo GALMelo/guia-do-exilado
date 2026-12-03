@@ -1,0 +1,146 @@
+/* Exact/broad switch, listing count and main buttons. */
+
+@use '../shared';
+
+:host {
+  display: contents;
+}
+
+.matched b {
+  color: var(--text);
+}
+
+.go {
+  padding: 3px 14px;
+  border-radius: 5px;
+  border: 1px solid var(--copper-dim);
+  background: linear-gradient(180deg, #2a1c12, #1a110b);
+  color: #f3dcc0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.go.hot {
+  border-color: var(--copper-2);
+  box-shadow: 0 0 12px rgba(227, 120, 50, 0.35);
+}
+
+.go:hover:not(:disabled) {
+  border-color: var(--copper-2);
+}
+
+.go:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.trade {
+  padding: 3px 12px;
+  border-radius: 5px;
+  border: 1px solid #8a6a3d;
+  background: linear-gradient(180deg, #4a3520, #33240f);
+  color: #ffe6bf;
+  font-family: var(--font-title);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.trade:hover {
+  border-color: var(--copper-2);
+  background: linear-gradient(180deg, #5a4026, #3c2a14);
+}
+
+.matched .go.hot {
+  background: #a9602d;
+}
+
+.rm.on {
+  color: var(--text, #e8dccb);
+}
+
+.rm.on i {
+  background: var(--copper, #d6803a);
+  border-color: var(--copper, #d6803a);
+  box-shadow: 0 0 6px var(--copper, #d6803a);
+}
+
+.rm {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--text-dim, #a89886);
+  font: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+  gap: 5px;
+}
+
+.rm i {
+  transform: rotate(45deg);
+  border: 1.5px solid currentColor;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+}
+
+.matched .go {
+  border: 1px solid #c27a43;
+  background: #8a4f26;
+  color: #fff3dc;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+  padding: 4px 11px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+
+.matched .trade {
+  border: 1px solid #5a4733;
+  background: transparent;
+  color: #e0a36a;
+  white-space: nowrap;
+  flex: none;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.rmode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 0;
+}
+
+.matched {
+  display: flex;
+  align-items: center;
+  color: var(--text-2);
+  white-space: normal;
+  margin: 8px 0;
+  font-size: 15px;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: #16110d;
+  border-top: 1px solid #2e251c;
+  padding: 4px 0 3px;
+  margin-top: 3px;
+  gap: 6px;
+  row-gap: 3px;
+  flex-wrap: nowrap;
+}
+
+.matched .m-l {
+  min-width: 0;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  flex: none;
+  overflow: visible;
+  white-space: nowrap;
+}

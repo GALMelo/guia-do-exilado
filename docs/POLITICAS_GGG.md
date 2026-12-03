@@ -29,12 +29,12 @@ transferência só **uma vez por tecla apertada** (a frase "uma ação por tecla
   Mesmo handle limitado também abre o token (`OpenProcessToken`, `TOKEN_QUERY`) só para ler o bit de elevação e avisar quando o jogo roda como administrador (decisão do autor em 30/11/2026); nada é lido da memória do jogo.
 - Pedidos automáticos na abertura (dados públicos do trade): aceitos pelo autor.
 - **Decisão do autor (2026-11-29): ícones e imagens da GGG e do PoE2 podem ser usados** (o app é gratuito, sem assinatura, pagamento
-  ou monetização; a regra da GGG é contra receita comercial com a propriedade intelectual). Os ícones de `public/icons/game/`, as
-  imagens de `web.poecdn.com` e a arte oficial das ascendências em `public/builds/` (aba Builds) ficam. Continua valendo: manter o aviso de não afiliação e nunca monetizar.
+  ou monetização; a regra da GGG é contra receita comercial com a propriedade intelectual). Os ícones de `renderer/public/icons/game/`, as
+  imagens de `web.poecdn.com` e a arte oficial das ascendências em `renderer/public/builds/` (aba Builds) ficam. Continua valendo: manter o aviso de não afiliação e nunca monetizar.
 
 ## Auditoria de 2026-11-30 (revisão completa do código)
 
-Revisão de todo o código do processo principal (`electron/`), dos serviços do app e dos arquivos novos, conferida contra as seções 2, 3, 5 e 6 abaixo.
+Revisão de todo o código do processo principal (`main/src/`), dos serviços do app e dos arquivos novos, conferida contra as seções 2, 3, 5 e 6 abaixo.
 
 **Corrigido nesta auditoria**
 - A área de transferência era lida **uma vez ao ligar** o app, sem o PoE2 em foco. Agora só o número de sequência do Windows é consultado ao ligar; o conteúdo só é lido por ação do jogador no jogo.
@@ -137,7 +137,7 @@ Outras cláusulas:
 
 ## 7. Observação sobre as ilustrações da Campanha
 
-As artes de fundo (uma por ato, em `public/art/`, ver [ARTE_PROMPTS.md](ARTE_PROMPTS.md)) eram pensadas como **originais**
+As artes de fundo (uma por ato, em `renderer/public/art/`, ver [ARTE_PROMPTS.md](ARTE_PROMPTS.md)) eram pensadas como **originais**
 (geradas por IA a partir de texto). A imagem dos interlúdios (`act-5/6/7.webp`) parece uma captura do jogo; com a decisão do autor
 da seção "Auditoria de 2026-11-29" (imagens da GGG/PoE2 liberadas, app gratuito e sem monetização) isso deixou de ser pendência
 obrigatória, só uma preferência estética.

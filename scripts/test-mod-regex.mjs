@@ -9,10 +9,10 @@ import { registerHooks } from 'node:module';
 registerHooks({
   resolve: (spec, ctx, next) => (spec.startsWith('./') && !path.extname(spec) && ctx.parentURL?.endsWith('.ts') ? next(spec + '.ts', ctx) : next(spec, ctx)),
 });
-const { statLines, modTokens, numberAtLeast, hasMin } = await import('../src/app/features/regex/mod-regex.ts');
+const { statLines, modTokens, numberAtLeast, hasMin } = await import('../renderer/src/web/stash-search/mod-regex.ts');
 
 const root = path.resolve(import.meta.dirname, '..');
-const dir = path.join(root, 'public', 'data', 'regex');
+const dir = path.join(root, 'renderer', 'public', 'data', 'regex');
 let errors = 0;
 let checked = 0;
 const fail = (msg) => {

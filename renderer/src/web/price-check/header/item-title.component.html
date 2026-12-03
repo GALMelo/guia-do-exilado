@@ -1,0 +1,17 @@
+@if (state.plan(); as p) {
+  <div class="ihead" [class.hero]="p.mode === 'search'">
+    <div class="ititle">
+      <div class="iname" [class]="rarityClass()">
+        @if (headIcon(); as ic) {
+          <img [src]="ic" alt="" class="hico" />
+        }
+        {{ headTitle() }}
+      </div>
+      @if (p.subtitle && headTitle() === p.title) {
+        <div class="ibase">{{ p.subtitle }}</div>
+      } @else if (p.subtitleLevel) {
+        <div class="ibase">{{ 'price.gemLevelN' | t: { n: p.subtitleLevel } }}</div>
+      }
+    </div>
+  </div>
+}

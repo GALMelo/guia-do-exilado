@@ -1,0 +1,41 @@
+@if (svc.bulk().length) {
+  <div class="cx-chips">
+    <span class="cx-lbl">{{ 'price.cx.payWith' | t }}</span>
+    @for (c of bulkChips(); track c.id) {
+      <button class="cx-chip" [class.on]="c.id === bulkHave()" (click)="bulkSel.set(c.id)">
+        @if (c.image) {
+          <img [src]="c.image" alt="" class="ico s" />
+        }
+        {{ c.text }} <b>{{ c.count }}</b>
+      </button>
+    }
+  </div>
+  <div class="tbl bulk">
+    <div class="th">
+      <span>{{ 'price.cx.price' | t }}</span>
+      <span [title]="'price.cx.lotHint' | t">{{ 'price.cx.lot' | t }}</span>
+      <span>{{ 'price.stock' | t }}</span>
+      <span>{{ 'price.th.listed' | t }}</span>
+    </div>
+    @for (r of bulkRows(); track $index) {
+      <div class="tr">
+        <span class="c-price">
+          <span class="dot" [class]="r.status" [title]="statusTitle(r.status)"></span>
+          <b>{{ rate(r.rate) }}</b>
+          @if (r.image) {
+            <img [src]="r.image" alt="" class="ico s" />
+          }
+          <small>{{ r.haveText }}</small>
+          @if (r.have !== 'divine' && r.div !== null) {
+            <small class="norm">(≈ {{ svc.format(r.div) }})</small>
+          }
+        </span>
+        <span class="c-m" [title]="'price.cx.lotHint' | t">{{ rate(r.lotPay) }} / {{ rate(r.lot) }}</span>
+        <span class="c-m">{{ rate(r.stock) }}</span>
+        <span class="c-m">{{ r.ago }}</span>
+      </div>
+    }
+  </div>
+} @else if (svc.searched() && !svc.busy() && !svc.error()) {
+  <p class="note">{{ 'price.noResults' | t }}</p>
+}

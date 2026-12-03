@@ -2,10 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import * as E from '../src/app/features/craft/craft-engine.ts';
+import * as E from '../renderer/src/web/craft/craft-engine.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
-const data = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/Bows.json'), 'utf8'));
+const data = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Bows.json'), 'utf8'));
 const base = data.bases.find((b) => b.name === 'Fanatic Bow') ?? data.bases[data.bases.length - 1];
 const fresh = () => ({ slug: data.slug, base, ilvl: 82, rarity: 'normal', mods: [], sockets: 2, socketed: [] });
 const cur = (id) => E.CURRENCIES.find((m) => m.id === id);
@@ -100,7 +100,7 @@ assert.equal(E.apply(si, data, socks[0], [], rnd).key, 'craft.err.socketsFull');
 assert.equal(E.apply({ ...fresh(), sockets: 0 }, data, socks[0], [], rnd).key, 'craft.err.noSockets');
 // Fluxes: converts resistances (ring)
 {
-  const ring = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/Rings.json'), 'utf8'));
+  const ring = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Rings.json'), 'utf8'));
   const row = (fam, lvl) => ring.mods.filter((m) => m.fam === fam && m.gen === 2).sort((a, b) => b.lvl - a.lvl)[lvl];
   const it0 = { slug: 'Rings', base: ring.bases[0], ilvl: 82, rarity: 'rare', mods: [], sockets: 0, socketed: [] };
   const mk = (r, v) => ({ uid: Math.random(), row: r, vals: [v], src: 'explicit', fractured: false });
@@ -120,7 +120,7 @@ assert.equal(E.apply({ ...fresh(), sockets: 0 }, data, socks[0], [], rnd).key, '
 {
   const mg = E.apply(fresh(), data, cur('transmute'), [], rnd).item;
   assert.equal(E.apply(mg, data, cur('annul'), [], rnd).item.rarity, 'normal', 'annul tira o último mod do mágico');
-  const ring2 = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/Rings.json'), 'utf8'));
+  const ring2 = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Rings.json'), 'utf8'));
   const rw = (fam) => ring2.mods.filter((m) => m.fam === fam && m.gen === 2).sort((a, b) => b.lvl - a.lvl)[0];
   const mk2 = (r, v) => ({ uid: Math.random(), row: r, vals: [v], src: 'explicit', fractured: false });
   const fx = E.apply({ slug: 'Rings', base: ring2.bases[0], ilvl: 82, rarity: 'rare', mods: [mk2(rw('ColdResistance'), 40), mk2(rw('LightningResistance'), 38)], sockets: 0, socketed: [] }, ring2, E.FLUXES.find((x) => x.id === 'flux:fire'), [], rnd);
